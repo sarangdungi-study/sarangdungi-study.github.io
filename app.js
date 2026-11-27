@@ -1561,6 +1561,8 @@
       </div>
       ${unitSeg(base)}
       <div id="plist"></div>`
+    const PAGE = 30
+    let pio = null
     const paint = () => {
       const q = ui.q.trim().toLowerCase()
       let list = base.filter(
@@ -1574,9 +1576,45 @@
         .map((p, i) => [p, i])
         .sort((a, b) => SORTS[ui.sort][1](a[0], b[0]) || a[1] - b[1])
         .map((x) => x[0])
-      document.getElementById('plist').innerHTML = list.length
-        ? `<div class="pcount small muted">${list.length}문제</div><div class="pgrid">${list.map((p) => pCard(p)).join('')}</div>`
-        : '<div class="empty">맞는 문제가 없어요.</div>'
+      // 2천 문제를 한 번에 그리면 휴대폰에서 몇 초씩 멈춰서 30장씩 나눠 그려요. 내리면 이어서 붙어요
+      if (pio) pio.disconnect()
+      const box = document.getElementById('plist')
+      if (!list.length) {
+        box.innerHTML = '<div class="empty">맞는 문제가 없어요.</div>'
+        return
+      }
+      let shown = Math.min(PAGE, list.length)
+      box.innerHTML = `<div class="pcount small muted">${list.length}문제</div><div class="pgrid">${list
+        .slice(0, shown)
+        .map((p) => pCard(p))
+        .join('')}</div>${shown < list.length ? '<button type="button" class="btn ghost pmore"></button>' : ''}`
+      const more = box.querySelector('.pmore')
+      if (!more) return
+      const label = () => (more.textContent = `더 보기 · ${list.length - shown}문제 남음`)
+      const add = () => {
+        const n = Math.min(shown + PAGE, list.length)
+        box.querySelector('.pgrid').insertAdjacentHTML(
+          'beforeend',
+          list
+            .slice(shown, n)
+            .map((p) => pCard(p))
+            .join(''),
+        )
+        shown = n
+        if (shown >= list.length) {
+          pio.disconnect()
+          more.remove()
+          return
+        }
+        label()
+        // 붙인 뒤에도 버튼이 화면 근처면 다시 알려 주도록 다시 걸어요
+        pio.unobserve(more)
+        pio.observe(more)
+      }
+      label()
+      more.onclick = add
+      pio = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && add(), { rootMargin: '800px 0px' })
+      pio.observe(more)
     }
     // 카드 위 과목 · 단원 칩을 누르면 그 단원만 보기
     document.getElementById('plist').onclick = (e) => {

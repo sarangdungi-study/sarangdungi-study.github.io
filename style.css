@@ -2673,6 +2673,11 @@ textarea:focus,
 .pcount {
   margin: 4px 0 10px;
 }
+.pmore {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+}
 .pcard .chip.subj[data-fu] {
   cursor: pointer;
 }
