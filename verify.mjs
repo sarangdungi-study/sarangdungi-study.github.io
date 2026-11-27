@@ -38,6 +38,53 @@ const frac = (n, d) => {
 const fadd = (a, b) => [a[0] * b[1] + b[0] * a[1], a[1] * b[1]]
 // 분모가 d일 때의 분자
 const fnum = (f, d) => (f[0] * d) / f[1]
+// m12 도우미
+// m12 검산: 문제 조건을 코드로 직접 확인 (초1 · 초2 수학)
+const count = (arr, x) => arr.filter((v) => v === x).length
+// 선택지 중 조건에 맞는 것이 정확히 하나인지 확인하고 번호(1~5)를 돌려준다
+const pick = (choices, ok) => {
+  const hits = choices.map((c, i) => (ok(c) ? i + 1 : 0)).filter(Boolean)
+  if (hits.length !== 1) throw new Error('맞는 선택지가 하나가 아님: ' + hits)
+  return hits[0]
+}
+const argmax = (vals) => {
+  const mx = Math.max(...vals)
+  if (count(vals, mx) !== 1) throw new Error('최댓값이 둘 이상')
+  return vals.indexOf(mx) + 1
+}
+// "a시 b분" / "a시" → 분
+const toMin = (s) => {
+  const h = +(s.match(/(\d+)시/) || [0, 0])[1]
+  const mm = +(s.match(/(\d+)분/) || [0, 0])[1]
+  return h * 60 + mm
+}
+// "a시간 b분" → 분
+const durMin = (s) => +(s.match(/(\d+)시간/) || [0, 0])[1] * 60 + +(s.match(/(\d+)분/) || [0, 0])[1]
+// "a m b cm" → cm
+const cm = (s) => {
+  const mm = s.match(/(\d+) m/)
+  const c = s.match(/(\d+) cm/)
+  return (mm ? +mm[1] * 100 : 0) + (c ? +c[1] : 0)
+}
+// 시계 바늘 자리: 시각(분) → 긴바늘 숫자, 짧은바늘 위치(0~12, 소수)
+const longHand = (t) => ((t % 60) / 5 === 0 ? 12 : (t % 60) / 5)
+const shortPos = (t) => ((t / 60) % 12 === 0 ? 12 : (t / 60) % 12)
+
+// 모양 성질 표
+const SHAPE = {
+  주사위: { kind: '상자', flat: true, round: false },
+  '휴지 상자': { kind: '상자', flat: true, round: false },
+  '과자 상자': { kind: '상자', flat: true, round: false },
+  '선물 상자': { kind: '상자', flat: true, round: false },
+  책: { kind: '상자', flat: true, round: false },
+  '음료수 캔': { kind: '둥근기둥', flat: true, round: true },
+  구슬: { kind: '공', flat: false, round: true },
+  축구공: { kind: '공', flat: false, round: true },
+  야구공: { kind: '공', flat: false, round: true },
+}
+const CORNER = { 네모: 4, 세모: 3, 동그라미: 0 }
+const SIDES = { 삼각형: 3, 사각형: 4, 오각형: 5, 육각형: 6, 원: 0 }
+
 const checks = {
   m1: () => {
     const f = (x) => x ** 3 - 3 * x ** 2 + 2
@@ -4868,6 +4915,798 @@ const checks = {
     }
     return c / 7
   },
+  // m12 초등 (2026-11-27)
+
+  // ── 초1
+  e1m1: () => 6 * 10 + 8,
+  e1m2: () => {
+    // 79 다음 수를 세어 찾기
+    let n = 0
+    while (n <= 79) n++
+    return n
+  },
+  e1m3: () => argmax([59, 61, 48, 60, 56]),
+  e1m4: () => 8 * 10 + 3, // 여든 = 10이 8개, 셋 = 3
+  e1m5: () => {
+    let total = 0
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 10; j++) total++
+    for (let j = 0; j < 15; j++) total++
+    return total
+  },
+  e1m6: () => {
+    // n명 줄에서 앞에서 7째 = 뒤에서 3째인 n
+    const ok = []
+    for (let n = 1; n <= 30; n++) if (n >= 7 && n - 7 + 1 === 3) ok.push(n)
+    if (ok.length !== 1) throw new Error('e1m6')
+    return ok[0]
+  },
+  e1m7: () => pick(['주사위', '음료수 캔', '구슬', '휴지 상자', '책'], (c) => !SHAPE[c].flat),
+  e1m8: () => CORNER.세모,
+  e1m9: () => pick(['축구공', '과자 상자', '구슬', '주사위', '음료수 캔'], (c) => SHAPE[c].flat && SHAPE[c].round),
+  e1m10: () => CORNER.네모 + CORNER.세모,
+  e1m11: () => ['주사위', '야구공', '휴지 상자', '음료수 캔', '선물 상자', '구슬'].filter((c) => SHAPE[c].kind === '상자').length,
+  e1m12: () => 2 * CORNER.세모 + 3 * CORNER.동그라미,
+  e1m13: () => {
+    for (let x = 0; x <= 10; x++) if (6 + x === 10) return x
+  },
+  e1m14: () => 8 + 5,
+  e1m15: () => 15 - 8,
+  e1m16: () => 4 + 6 + 7,
+  e1m17: () => 9 + 6,
+  e1m18: () => {
+    const ok = []
+    for (let x = 0; x <= 13; x++) if (13 - x === 5) ok.push(x)
+    return ok.length === 1 ? ok[0] : NaN
+  },
+  e1m19: () => {
+    // 긴바늘 12, 짧은바늘 3 → 몇 시
+    for (let t = 0; t < 720; t += 30) if (longHand(t) === 12 && shortPos(t) === 3) return t / 60
+  },
+  e1m20: () => {
+    const ch = ['7시 30분', '6시 30분', '7시', '8시 30분', '8시']
+    return pick(ch, (c) => {
+      const t = toMin(c)
+      const s = shortPos(t)
+      return longHand(t) === 6 && s > 7 && s < 8
+    })
+  },
+  e1m21: () => longHand(toMin('9시 30분')),
+  e1m22: () => {
+    const t = toMin('11시')
+    const desc = (L, S) => `긴바늘이 ${L}, 짧은바늘이 ${S}`
+    const truth = desc(longHand(t), shortPos(t))
+    return pick(
+      [
+        '긴바늘이 11, 짧은바늘이 12',
+        '긴바늘이 6, 짧은바늘이 11',
+        '긴바늘과 짧은바늘이 모두 11',
+        '긴바늘이 12, 짧은바늘이 11',
+        '긴바늘이 12, 짧은바늘이 11과 12 사이',
+      ],
+      (c) => c === truth,
+    )
+  },
+  e1m23: () => {
+    const rec = { 다온: '8시 30분', 민호: '7시 30분', 서연: '7시', 준이: '8시', 하늘: '6시 30분' }
+    const names = ['다온', '민호', '서연', '준이', '하늘']
+    return argmax(names.map((n) => toMin(rec[n])))
+  },
+  e1m24: () => {
+    const s = shortPos(toMin('2시 30분'))
+    const ch = [
+      [1, 2],
+      [2, 3],
+      [3, 4],
+      [12, 1],
+      [6, 7],
+    ]
+    return pick(ch, ([a, b]) => (a < b ? s > a && s < b : s > a || s < b))
+  },
+  e1m25: () => {
+    const a = [2, 4, 6, 8]
+    const d = a[1] - a[0]
+    if (!a.every((v, i) => i === 0 || v - a[i - 1] === d)) throw new Error('e1m25')
+    return a[3] + d
+  },
+  e1m26: () => {
+    const a = [5, 10, 15, 20]
+    const d = a[1] - a[0]
+    if (!a.every((v, i) => i === 0 || v - a[i - 1] === d)) throw new Error('e1m26')
+    return a[3] + d
+  },
+  e1m27: () => {
+    const unit = ['빨강', '노랑', '노랑']
+    const seq = Array.from({ length: 9 }, (_, i) => unit[i % 3])
+    const next = seq.slice(6, 9).join(', ')
+    return pick(['노랑, 빨강, 노랑', '노랑, 노랑, 빨강', '빨강, 빨강, 노랑', '노랑, 노랑, 노랑', '빨강, 노랑, 노랑'], (c) => c === next)
+  },
+  e1m28: () => {
+    const a = [30, 28, 26, 24]
+    const d = a[1] - a[0]
+    if (!a.every((v, i) => i === 0 || v - a[i - 1] === d)) throw new Error('e1m28')
+    return a[3] + d
+  },
+  e1m29: () => {
+    // 10칸씩 줄을 바꾼 1~100 배열표를 만들어 자리로 찾기
+    const grid = Array.from({ length: 10 }, (_, r) => Array.from({ length: 10 }, (_, c) => r * 10 + c + 1))
+    let rr, cc
+    grid.forEach((row, r) =>
+      row.forEach((v, c) => {
+        if (v === 34) {
+          rr = r
+          cc = c
+        }
+      }),
+    )
+    if (grid[rr][cc + 1] !== 35 || grid[rr + 1][cc] !== 44) throw new Error('e1m29 표 규칙')
+    return grid[rr + 2][cc]
+  },
+  e1m30: () => {
+    const unit = ['동그라미', '세모', '세모']
+    return Array.from({ length: 12 }, (_, i) => unit[i % 3]).filter((x) => x === '세모').length
+  },
+
+  // ── 초2
+  e2m1: () => 3 * 100 + 7 * 10 + 5,
+  e2m2: () => {
+    const s = String(485)
+    const i = s.indexOf('8')
+    return 8 * 10 ** (s.length - 1 - i)
+  },
+  e2m3: () => {
+    const a = [370, 380, 390]
+    const v = a[2] + 10
+    if (v + 10 !== 410) throw new Error('e2m3')
+    return v
+  },
+  e2m4: () => {
+    const d = [3, 0, 7, 5]
+    let best = Infinity
+    for (const a of d)
+      for (const b of d)
+        for (const c of d)
+          for (const e of d) {
+            const used = [a, b, c, e]
+            if (new Set(used).size !== 4 || a === 0) continue
+            best = Math.min(best, a * 1000 + b * 100 + c * 10 + e)
+          }
+    return best
+  },
+  e2m5: () => 72 - 35,
+  e2m6: () => {
+    const ok = []
+    for (let x = 0; x <= 100; x++) if (x + 26 === 61) ok.push(x)
+    return ok.length === 1 ? ok[0] : NaN
+  },
+  e2m7: () => 45 + 18 - 27,
+  e2m8: () => {
+    const ok = []
+    for (let x = 0; x <= 200; x++) if (x - 19 === 34) ok.push(x)
+    if (ok.length !== 1) throw new Error('e2m8')
+    return ok[0] + 19
+  },
+  e2m9: () => SIDES.육각형,
+  e2m10: () => {
+    // 원: 변 0, 꼭짓점 0, 곧은 선 없음
+    const circle = { sides: SIDES.원, vertices: 0, straight: false }
+    const ch = [
+      () => circle.sides === 1,
+      () => circle.vertices === 1,
+      () => circle.straight,
+      () => !circle.straight && circle.vertices === 0,
+      () => circle.sides === 4 && circle.vertices === 4,
+    ]
+    return pick(ch, (f) => f())
+  },
+  e2m11: () => ['삼각형', '사각형', '원', '사각형', '오각형', '사각형', '육각형', '삼각형'].filter((x) => SIDES[x] === 4).length,
+  e2m12: () => [3, 2, 1].reduce((a, b) => a + b, 0),
+  e2m13: () => 3 * SIDES.사각형 + 2 * SIDES.육각형,
+  e2m14: () => cm('1 m 35 cm'),
+  e2m15: () => {
+    // 교실 문 높이는 대략 180~250 cm 사이
+    const ch = ['약 2 cm', '약 20 cm', '약 2 m', '약 20 m', '약 200 m']
+    return pick(ch, (c) => {
+      const v = cm(c.replace('약 ', ''))
+      return v >= 180 && v <= 250
+    })
+  },
+  e2m16: () => cm('1 m 20 cm') + 85,
+  e2m17: () => {
+    const left = cm('5 m 80 cm') - cm('2 m 35 cm')
+    return pick(['3 m 45 cm', '3 m 55 cm', '2 m 45 cm', '8 m 15 cm', '3 m 35 cm'], (c) => cm(c) === left)
+  },
+  e2m18: () => {
+    let s = 0
+    for (let i = 0; i < 6; i++) s += 7
+    return s
+  },
+  e2m19: () => {
+    let s = 0
+    for (let i = 0; i < 5; i++) s += 4
+    return s
+  },
+  e2m20: () =>
+    argmax(
+      ['8 × 0', '9 × 1', '6 × 7', '5 × 9', '7 × 7'].map((c) =>
+        c
+          .split(' × ')
+          .map(Number)
+          .reduce((a, b) => a * b),
+      ),
+    ),
+  e2m21: () => {
+    let s = 0
+    for (let i = 0; i < 4; i++) s += 6
+    return s
+  },
+  e2m22: () => {
+    let w = 0
+    for (let i = 0; i < 4; i++) w += 3
+    for (let i = 0; i < 3; i++) w += 2
+    return w
+  },
+  e2m23: () => {
+    // 짧은바늘 4와 5 사이, 긴바늘 7
+    const ch = ['4시 7분', '7시 20분', '4시 35분', '5시 35분', '4시 40분']
+    return pick(ch, (c) => {
+      const t = toMin(c)
+      const s = shortPos(t)
+      return longHand(t) === 7 && s > 4 && s < 5
+    })
+  },
+  e2m24: () => 1 * 60 + 20,
+  e2m25: () => 1 * 24 + 6,
+  e2m26: () => {
+    const start = 10 * 60 + 40 // 오전 10:40
+    const end = (12 + 1) * 60 + 10 // 오후 1:10 = 13:10
+    const d = end - start
+    return pick(['2시간 10분', '1시간 30분', '3시간 30분', '2시간 30분', '3시간 10분'], (c) => durMin(c) === d)
+  },
+  e2m27: () => count(['사과', '귤', '포도', '사과', '딸기', '귤', '사과', '포도', '사과', '귤'], '사과'),
+  e2m28: () => {
+    const t = { 동화책: 245, 과학책: 312, 위인전: 198, 만화책: 306 }
+    const names = ['동화책', '과학책', '위인전', '만화책']
+    const vals = names.map((n) => t[n])
+    if (new Set(vals).size !== vals.length) throw new Error('같은 수 있음') // ⑤ "모두 같아요"는 틀림
+    return argmax(vals)
+  },
+  e2m29: () => {
+    const total = 22
+    const known = { 봄: 7, 가을: 5, 겨울: 4 }
+    const summer = total - Object.values(known).reduce((a, b) => a + b, 0)
+    const all = [known.봄, summer, known.가을, known.겨울]
+    return summer - Math.min(...all)
+  },
+  e2m30: () => {
+    const d = [20, 30, 25, 15].reduce((a, b) => a + b, 0)
+    return pick(['1시간 30분', '1시간', '1시간 20분', '1시간 50분', '2시간'], (c) => durMin(c) === d)
+  },
+  // m34 초등 (2026-11-27): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // m34 검산: 문제 조건을 코드로 직접 확인 (풀이를 따라 쓰지 않음)
+    const only = (arr) => {
+      const idx = arr.map((ok, i) => (ok ? i + 1 : 0)).filter(Boolean)
+      if (idx.length !== 1) throw new Error('정답이 하나가 아님: ' + idx)
+      return idx[0]
+    }
+    // "a와 b/c", "b/c", "b/c L" → [분자, 분모]
+    const frac = (s) => {
+      s = s.replace(/\s*L$/, '')
+      let w = 0
+      const m = s.match(/^(\d+)[와과] (.+)$/)
+      if (m) {
+        w = +m[1]
+        s = m[2]
+      }
+      const [n, d] = s.split('/').map(Number)
+      return [w * d + n, d]
+    }
+    const feq = ([a, b], [c, d]) => a * d === b * c
+    // 큰 수 "9억 9900만", "10억 100", "987654321"
+    const bigParse = (s) => {
+      const U = { 조: 1e12, 억: 1e8, 만: 1e4 }
+      let total = 0
+      for (const tok of s.split(' ')) {
+        const m = tok.match(/^(\d+)(조|억|만)?$/)
+        total += +m[1] * (m[2] ? U[m[2]] : 1)
+      }
+      return total
+    }
+    // 1부터 세어 조건을 만족하는 가장 작은 수
+    const firstN = (ok) => {
+      for (let n = 1; n < 100000; n++) if (ok(n)) return n
+    }
+    const remOf = (a, b) => {
+      let r = a
+      while (r >= b) r -= b
+      return r
+    }
+
+    return {
+      // ---------- 초3 ----------
+      e3m1: () => 456 + 378,
+      e3m2: () => 803 - 457,
+      e3m3: () => 625 - 148 + 76,
+      e3m4: () => {
+        const ch = ['56 ÷ 8 = 6', '56 ÷ 7 = 8', '8 ÷ 7 = 56', '7 ÷ 56 = 8', '56 ÷ 6 = 8']
+        // 7 × 8 = 56에서 나온 식이어야 하고, 식 자체도 맞아야 함
+        return only(
+          ch.map((c) => {
+            const [a, b, q] = c.match(/\d+/g).map(Number)
+            return a === 7 * 8 && (b === 7 || b === 8) && a / b === q
+          }),
+        )
+      },
+      e3m5: () => remOf(47, 6),
+      e3m6: () => firstN((n) => 7 * n >= 58),
+      e3m7: () => {
+        let s = 0
+        for (let i = 0; i < 6; i++) s += 43
+        return s
+      },
+      e3m8: () => {
+        let s = 0
+        for (let i = 0; i < 4; i++) s += 327
+        return s
+      },
+      e3m9: () => {
+        let s = 0
+        for (let i = 0; i < 24; i++) s += 36
+        return s
+      },
+      e3m10: () => 12 * 15 - 23,
+      e3m11: () => {
+        // 끝점 수: 선분 2, 반직선 1, 직선 0. 직각·꼭짓점은 선이 아님
+        const ch = [{ line: true, ends: 2 }, { line: true, ends: 1 }, { line: true, ends: 0 }, { line: false }, { line: false }]
+        return only(ch.map((c) => c.line && c.ends === 0))
+      },
+      e3m12: () => {
+        // 도형 성질: 직각 수, 네 변이 항상 같은가
+        const S = { 직각삼각형: { right: 1 }, 직사각형: { right: 4, eqSides: false }, 정사각형: { right: 4, eqSides: true } }
+        const isRect = (sh) => S[sh].right === 4
+        const st = [
+          isRect('정사각형'),
+          S['직사각형'].eqSides === true, // 직사각형이 모두 정사각형이려면 네 변이 항상 같아야
+          S['직각삼각형'].right === 2,
+          S['직사각형'].eqSides === true,
+          S['정사각형'].right === 2,
+        ]
+        return only(st)
+      },
+      e3m13: () => {
+        const right = { 직사각형: 4, 직각삼각형: 1, 정사각형: 4 }
+        return right['직사각형'] * 3 + right['직각삼각형'] * 4 + right['정사각형'] * 2
+      },
+      e3m14: () => 4 * 10 + 7,
+      e3m15: () => 3 * 60 + 20,
+      e3m16: () => {
+        const end = 13 * 60 + 50 + (1 * 60 + 35) // 분
+        const ch = ['오후 2시 25분', '오후 3시 15분', '오후 3시 35분', '오후 4시 25분', '오후 3시 25분']
+        return only(
+          ch.map((c) => {
+            const [h, m] = c.match(/\d+/g).map(Number)
+            return (h + 12) * 60 + m === end
+          }),
+        )
+      },
+      e3m17: () => 1 * 1000 + 250 + 870,
+      e3m18: () => 7 / 10,
+      e3m19: () => {
+        const v = ['1.1', '0.9', '1.2', '0.6', '1.3'].map(Number)
+        const mx = Math.max(...v)
+        return only(v.map((x) => x === mx))
+      },
+      e3m20: () => (10 - 3 - 4) / 10,
+      e3m21: () => 6 * 2,
+      e3m22: () => {
+        // 반지름 5인 원을 각도별로 따져 본다
+        const r = 5,
+          N = 360
+        const pts = Array.from({ length: N }, (_, k) => [r * Math.cos((2 * Math.PI * k) / N), r * Math.sin((2 * Math.PI * k) / N)])
+        const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1])
+        const radiiSame = pts.every((p) => Math.abs(dist(p, [0, 0]) - r) < 1e-9)
+        // 지름 = 중심을 지나며 원 위 두 점을 이은 선분: k와 k+180
+        let diameters = 0,
+          diaThroughCenter = true,
+          diaIs2r = true
+        for (let k = 0; k < N / 2; k++) {
+          const p = pts[k],
+            q = pts[k + N / 2]
+          const mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
+          if (Math.hypot(...mid) < 1e-9) diameters++
+          else diaThroughCenter = false
+          if (Math.abs(dist(p, q) - 2 * r) > 1e-9) diaIs2r = false
+        }
+        let longest = 0
+        for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) longest = Math.max(longest, dist(pts[i], pts[j]))
+        const st = [radiiSame, diaThroughCenter, diaIs2r, diameters === 1, Math.abs(longest - 2 * r) < 1e-9]
+        return only(st.map((t) => !t)) // 옳지 않은 것
+      },
+      e3m23: () => firstN((r) => 3 * (2 * r) === 36),
+      e3m24: () => 2 * 1000 + 300,
+      e3m25: () => 3 * 1000 + 450 + (1 * 1000 + 780),
+      e3m26: () => 4 * 1000 + 200 - (1 * 1000 + 650),
+
+      // ---------- 초4 ----------
+      e4m1: () => 10000 * 7 + 1000 * 3 + 10 * 5,
+      e4m2: () => {
+        const v = ['9억 9900만', '10억 100', '987654321', '9999만', '1000000000'].map(bigParse)
+        const mx = Math.max(...v)
+        return only(v.map((x) => x === mx))
+      },
+      e4m3: () => 10000000 * 6 + 1000000 * 23 + 100000 * 8,
+      e4m4: () => only(['45°', '90°', '120°', '180°', '75°'].map(parseFloat).map((a) => a > 90 && a < 180)),
+      e4m5: () => 360 - (85 + 100 + 75),
+      e4m6: () => {
+        const hour = 4 * 30 + 0 * 0.5,
+          minute = 0 * 6 // 4시 정각
+        const d = Math.abs(hour - minute)
+        return Math.min(d, 360 - d)
+      },
+      e4m7: () => {
+        let s = 0
+        for (let i = 0; i < 36; i++) s += 254
+        return s
+      },
+      e4m8: () => firstN((q) => 24 * q === 768),
+      e4m9: () => remOf(527, 23),
+      e4m10: () => firstN((n) => 36 * n >= 925),
+      e4m11: () => {
+        const cells = { 사과: 6, 포도: 9, 귤: 4, 배: 3 }
+        const v = Object.values(cells).map((c) => c * 2)
+        return Math.max(...v) - Math.min(...v)
+      },
+      e4m12: () => {
+        const h = [3, 5, 8, 12, 13] // 월~금
+        const grow = h.map((x, i) => (i === 0 ? -Infinity : x - h[i - 1]))
+        const mx = Math.max(...grow)
+        return only(grow.map((g) => g === mx))
+      },
+      e4m13: () => 28 - (11 + 7 + 4),
+      e4m14: () => {
+        const a = [1205, 1305, 1405, 1505]
+        const d = a[1] - a[0]
+        if (!a.every((x, i) => !i || x - a[i - 1] === d)) throw 0
+        return a[3] + d
+      },
+      e4m15: () => {
+        const a = [3, 6, 12, 24]
+        const r = a[1] / a[0]
+        if (!a.every((x, i) => !i || x / a[i - 1] === r)) throw 0
+        return a[3] * r
+      },
+      e4m16: () => {
+        // n째 식: (1부터 n까지 이어 붙인 수) × 9 + (n + 1). 주어진 4줄로 규칙 확인
+        const line = (n) => Number(Array.from({ length: n }, (_, i) => i + 1).join('')) * 9 + (n + 1)
+        ;[11, 111, 1111, 11111].forEach((v, i) => {
+          if (line(i + 1) !== v) throw new Error('규칙 불일치')
+        })
+        return line(6)
+      },
+      e4m17: () => (345 + 278) / 100,
+      e4m18: () => (5200 - 1860) / 1000,
+      e4m19: () => (4500 - 1375 - 860) / 1000,
+      e4m20: () => 7 + 7 + 5,
+      e4m21: () => firstN((x) => 40 + x + x === 180),
+      e4m22: () => {
+        const a = [35, 40, 180 - 35 - 40]
+        const mx = Math.max(...a)
+        const eq = new Set(a).size
+        const ch = [a.every((x) => x < 90), a.some((x) => x === 90), eq === 1, eq <= 2, mx > 90 && mx < 180]
+        return only(ch)
+      },
+      e4m23: () => {
+        // 정의(꼭 있어야 하는 성질)와 항상 갖는 성질로 "A는 B이다"를 판단
+        const def = { 사다리꼴: ['par1'], 평행사변형: ['par2'], 마름모: ['eq4'], 직사각형: ['ang90'], 정사각형: ['eq4', 'ang90'] }
+        const close = (ps) => {
+          const s = new Set(ps)
+          if (s.has('eq4') || s.has('ang90')) s.add('par2') // 네 변이 같거나 네 각이 직각인 사각형은 두 쌍이 평행
+          if (s.has('par2')) s.add('par1')
+          return s
+        }
+        const isA = (a, b) => {
+          const s = close(def[a])
+          return def[b].every((p) => s.has(p))
+        }
+        // 반례: 평행한 변이 한 쌍뿐인 사다리꼴이 있다 → close(['par1'])에 par2 없음
+        const st = [
+          isA('사다리꼴', '평행사변형'),
+          isA('정사각형', '마름모'),
+          isA('직사각형', '평행사변형'),
+          close(def['마름모']).has('eq4'),
+          isA('평행사변형', '사다리꼴'),
+        ]
+        return only(st.map((t) => !t))
+      },
+      e4m24: () => {
+        const n = 6
+        let c = 0
+        for (let i = 0; i < n; i++)
+          for (let j = i + 1; j < n; j++) {
+            const d = j - i
+            if (d !== 1 && d !== n - 1) c++
+          }
+        return c
+      },
+      e4m25: () => {
+        const names = { 6: '정육각형', 7: '정칠각형', 8: '정팔각형', 9: '정구각형', 10: '정십각형' }
+        const ch = ['정육각형', '정칠각형', '정팔각형', '정구각형', '정십각형']
+        return only(
+          ch.map((c) => {
+            const n = +Object.keys(names).find((k) => names[k] === c)
+            return 6 * n === 48
+          }),
+        )
+      },
+      e4m26: () => {
+        const t = [4 + 3, 9]
+        return only(['7/18', '7/9', '1/9', '12/9', '7/81'].map((c) => feq(frac(c), t)))
+      },
+      e4m27: () => {
+        const [a, b] = [frac('3과 2/5'), frac('1과 4/5')]
+        const t = [a[0] - b[0], 5]
+        return only(['1과 2/5', '2와 2/5', '1과 4/5', '1과 3/5', '2와 3/5'].map((c) => feq(frac(c), t)))
+      },
+      e4m28: () => {
+        const t = [frac('2와 3/8')[0] - frac('5/8')[0] - frac('1과 1/8')[0], 8]
+        return only(['5/8 L', '1과 5/8 L', '3/8 L', '7/8 L', '1과 1/8 L'].map((c) => feq(frac(c), t)))
+      },
+    }
+  })(),
+  // m56 초등 (2026-11-27): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // m56 검산: 문제 조건을 코드로 직접 확인 (풀이를 따라 쓰지 않음)
+    const only = (arr) => {
+      const idx = arr.map((ok, i) => (ok ? i + 1 : 0)).filter(Boolean)
+      if (idx.length !== 1) throw new Error('정답이 하나가 아님: ' + idx)
+      return idx[0]
+    }
+    const near = (a, b) => Math.abs(a - b) < 1e-9
+    // 보기 식 문자열을 그대로 계산 (×, ÷, − 를 JS 연산자로 바꿔 우선순위는 JS에 맡김)
+    const ev = (s) => Function(`return (${s.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-')});`)()
+
+    // 도형 대칭: 꼭짓점 집합이 대칭 이동 후 자기 자신과 겹치는지
+    const sameSet = (A, B) =>
+      A.length === B.length && A.every(([x, y]) => B.some(([u, v]) => Math.abs(x - u) < 1e-9 && Math.abs(y - v) < 1e-9))
+    const center = (P) => [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length]
+    const pointSym = (P) => {
+      const [cx, cy] = center(P)
+      return sameSet(
+        P,
+        P.map(([x, y]) => [2 * cx - x, 2 * cy - y]),
+      )
+    }
+    const reflect = ([x, y], [ax, ay], [dx, dy]) => {
+      const L = Math.hypot(dx, dy)
+      const ux = dx / L,
+        uy = dy / L
+      const px = x - ax,
+        py = y - ay
+      const t = px * ux + py * uy
+      return [ax + 2 * t * ux - px, ay + 2 * t * uy - py]
+    }
+    const lineSym = (P) => {
+      // 볼록 다각형의 대칭축은 무게중심을 지나고 꼭짓점이나 변의 중점을 지난다
+      const c = center(P)
+      const targets = [
+        ...P,
+        ...P.map((p, i) => {
+          const q = P[(i + 1) % P.length]
+          return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
+        }),
+      ]
+      return targets.some((t) => {
+        const d = [t[0] - c[0], t[1] - c[1]]
+        if (Math.hypot(...d) < 1e-12) return false
+        return sameSet(
+          P,
+          P.map((p) => reflect(p, c, d)),
+        )
+      })
+    }
+    const regular = (n) =>
+      Array.from({ length: n }, (_, k) => [Math.cos((2 * Math.PI * k) / n + 0.3), Math.sin((2 * Math.PI * k) / n + 0.3)])
+
+    // 직육면체 꼭짓점 · 모서리 (좌표로 직접 만들기)
+    const box = (a, b, h) => {
+      const V = []
+      for (const x of [0, a]) for (const y of [0, b]) for (const z of [0, h]) V.push([x, y, z])
+      const E = []
+      for (let i = 0; i < 8; i++)
+        for (let j = i + 1; j < 8; j++) {
+          const diff = [0, 1, 2].filter((k) => V[i][k] !== V[j][k]).length
+          if (diff === 1) E.push([V[i], V[j]])
+        }
+      return { V, E }
+    }
+
+    // 각기둥 · 각뿔: 꼭짓점과 모서리를 직접 만들어 세기
+    const prism = (n) => {
+      const V = []
+      for (let k = 0; k < n; k++) {
+        V.push(['b', k])
+        V.push(['t', k])
+      }
+      const E = []
+      for (let k = 0; k < n; k++) {
+        E.push(['b', k, 'b', (k + 1) % n])
+        E.push(['t', k, 't', (k + 1) % n])
+        E.push(['b', k, 't', k])
+      }
+      return { v: V.length, e: E.length }
+    }
+    const pyramid = (n) => {
+      const V = ['apex']
+      for (let k = 0; k < n; k++) V.push(k)
+      const E = []
+      for (let k = 0; k < n; k++) {
+        E.push([k, (k + 1) % n])
+        E.push(['apex', k])
+      }
+      return { v: V.length, e: E.length }
+    }
+
+    // 1 cm 쌓기나무로 쌓고 밖으로 드러난 정사각형 면을 하나씩 센다
+    const exposed = (a, b, h) => {
+      const inside = (x, y, z) => x >= 0 && x < a && y >= 0 && y < b && z >= 0 && z < h
+      let n = 0
+      for (let x = 0; x < a; x++)
+        for (let y = 0; y < b; y++)
+          for (let z = 0; z < h; z++)
+            for (const [dx, dy, dz] of [
+              [1, 0, 0],
+              [-1, 0, 0],
+              [0, 1, 0],
+              [0, -1, 0],
+              [0, 0, 1],
+              [0, 0, -1],
+            ])
+              if (!inside(x + dx, y + dy, z + dz)) n++
+      return n
+    }
+    return {
+      // ---------- 초5 ----------
+      e5m1: () => ev('36 − 4 × 5 + 8 ÷ 2'),
+      e5m2: () => {
+        const ch = ['24 ÷ (2 + 4) × 3', '24 ÷ 2 + 4 × 3', '(24 − 4) ÷ 2 × 3', '24 − 4 × 3 + 2', '24 ÷ (4 × 3) + 2']
+        const v = ch.map(ev)
+        const mx = Math.max(...v)
+        return only(v.map((x) => x === mx))
+      },
+      e5m3: () => {
+        const sq = [1, 2, 3, 4],
+          tr = [5, 6, 7, 8]
+        const d = tr.map((t, i) => t - sq[i])
+        if (new Set(d).size !== 1) throw new Error('차가 일정하지 않음')
+        const hits = []
+        for (let s = 0; s <= 100; s++) if (s + d[0] === 20) hits.push(s)
+        if (hits.length !== 1) throw new Error('답 여러 개')
+        return hits[0]
+      },
+      e5m4: () => {
+        const pairs = Array.from({ length: 10 }, (_, i) => [i + 1, 4 * (i + 1)]) // [탁자, 의자]
+        const f = [(s, t) => s + 4 === t, (s, t) => s * 4 === t, (s, t) => t * 4 === s, (s, t) => s - 4 === t, (s, t) => t + 4 === s]
+        return only(f.map((g) => pairs.every(([s, t]) => g(s, t))))
+      },
+      e5m5: () => {
+        // 백의 자리까지: 아래·위 두 후보 중 가까운 쪽, 같으면 위(반올림 규칙)
+        const n = 4372,
+          lo = n - (n % 100),
+          hi = lo + 100
+        return n - lo < hi - n ? lo : hi
+      },
+      e5m6: () => only([23, 25, 31, 30, 35].map((x) => x > 25 && x <= 30)),
+      e5m7: () => {
+        const shapes = [
+          regular(3), // 정삼각형
+          [
+            [0, 0],
+            [4, 0],
+            [2, 5],
+          ], // 이등변삼각형 (반례 하나면 '항상'이 깨짐)
+          [
+            [0, 0],
+            [4, 0],
+            [5, 2],
+            [1, 2],
+          ], // 평행사변형 (일반형)
+          regular(5), // 정오각형
+          regular(4), // 정사각형
+        ]
+        return only(shapes.map((s) => lineSym(s) && pointSym(s)))
+      },
+      e5m8: () => box(8, 5, 3).E.reduce((s, [p, q]) => s + Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), 0),
+      e5m9: () => {
+        const dice = [1, 2, 3, 4, 5, 6]
+        const ev2 = [(d) => d % 2 === 0, (d) => d >= 7, (d) => d <= 6, (d) => d >= 5, (d) => d >= 1]
+        return only(ev2.map((f) => dice.filter(f).length * 2 === dice.length))
+      },
+      e5m10: () => {
+        const A = { ㄱ: 50 },
+          B = { ㅁ: 70 }
+        const corr = { ㄱ: 'ㄹ', ㄴ: 'ㅁ', ㄷ: 'ㅂ' }
+        for (const [k, v] of Object.entries(A)) B[corr[k]] = v
+        const known = ['ㄹ', 'ㅁ'].map((k) => B[k])
+        if (known.some((x) => x === undefined)) throw new Error('각 모자람')
+        return 180 - known[0] - known[1]
+      },
+      e5m11: () => {
+        let money = 10000
+        for (let i = 0; i < 3; i++) money -= 1200
+        for (let i = 0; i < 4; i++) money -= 700
+        return money
+      },
+
+      // ---------- 초6 ----------
+      e6m1: () => prism(6).e,
+      e6m2: () => {
+        const names = { 팔각뿔: 8, 칠각뿔: 7, 육각뿔: 6, 사각뿔: 4, 구각뿔: 9 }
+        return only(['팔각뿔', '칠각뿔', '육각뿔', '사각뿔', '구각뿔'].map((nm) => pyramid(names[nm]).v === 8))
+      },
+      e6m3: () => {
+        const hits = []
+        for (let x = 1; x <= 1000; x++) if (4 * 35 === 7 * x) hits.push(x)
+        if (hits.length !== 1) throw new Error('답 여러 개')
+        return hits[0]
+      },
+      e6m4: () => {
+        const hits = []
+        for (let a = 0; a <= 56; a++) {
+          const b = 56 - a
+          if (a * 3 === b * 4) hits.push(a)
+        }
+        if (hits.length !== 1) throw new Error('답 여러 개')
+        return hits[0]
+      },
+      e6m5: () => 2 * 5 * 3.14,
+      e6m6: () => (12 / 2) ** 2 * 3,
+      e6m7: () => {
+        // 원기둥 모형: 밑면 두 개(원, 반지름 4, 높이 0과 10), 옆면은 굽은 면, 꼭짓점 0개
+        const cyl = {
+          bases: [
+            { shape: '원', r: 4, z: 0 },
+            { shape: '원', r: 4, z: 10 },
+          ],
+          lateralCurved: true,
+          apex: 0,
+        }
+        // 옆면을 펼치면: 위·아래 변은 원주(곧은 선분), 옆 변은 높이 → 네 각이 직각인 사각형
+        const net = { w: 2 * 3.14 * cyl.bases[0].r, h: cyl.bases[1].z - cyl.bases[0].z, rightAngles: 4 }
+        const st = [
+          cyl.bases.every((b) => b.shape === '원') && cyl.bases[0].r === cyl.bases[1].r && cyl.bases[0].z !== cyl.bases[1].z,
+          cyl.lateralCurved === true,
+          cyl.apex === 1,
+          net.rightAngles === 4 && net.w > 0 && net.h > 0,
+          net.h === Math.abs(cyl.bases[1].z - cyl.bases[0].z),
+        ]
+        return only(st.map((ok) => !ok)) // 옳지 않은 것
+      },
+      e6m8: () => {
+        const w = 2 * 4 * 3.14,
+          h = 10
+        return w + h + w + h
+      },
+      e6m9: () => {
+        const pct = { 축구: 30, 야구: 25, 농구: 20, 배구: 15, 기타: 10 }
+        if (Object.values(pct).reduce((a, b) => a + b) !== 100) throw new Error('합 100 아님')
+        return (200 * pct.축구) / 100
+      },
+      e6m10: () => {
+        const n = { 사과: 14, 바나나: 10, 포도: 8, 귤: 6, 기타: 2 }
+        const tot = Object.values(n).reduce((a, b) => a + b)
+        if (tot !== 40) throw new Error('합 40 아님')
+        const p = Object.fromEntries(Object.entries(n).map(([k, v]) => [k, (v / tot) * 100]))
+        return only([near(p.사과, 35), near(p.바나나, 20), near(p.포도 + p.귤, 30), near(p.기타, 2), near(p.사과, 2 * p.귤)])
+      },
+      e6m11: () => exposed(5, 5, 5),
+      e6m12: () => {
+        const hits = []
+        for (let h = 1; h <= 40; h++) if (exposed(6, 4, h) === 148) hits.push(h)
+        if (hits.length !== 1) throw new Error('답 여러 개')
+        return hits[0]
+      },
+    }
+  })(),
 }
 
 let bad = 0

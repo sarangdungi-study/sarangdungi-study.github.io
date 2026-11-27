@@ -5,6 +5,12 @@
   const C = (id) => CONCEPTS[id]
   const S = (id) => SUBJECTS.find((s) => s.id === id) || { name: id, color: 'var(--pink)', units: [] }
   const unitName = (s, u) => (S(s).units.find((x) => x.id === u) || {}).name || u
+  // 초등은 단원 대신 학년으로 보여 줘요 (초1, 초3~4)
+  const gradeLabel = (g) => {
+    const gs = [].concat(g)
+    return gs.length > 1 ? `${gs[0]}~${gs[gs.length - 1].slice(1)}` : gs[0]
+  }
+  const pUnit = (p) => (p.unit === 'elem' && p.grade ? gradeLabel(p.grade) : unitName(p.subject, p.unit))
   const usedBy = (cid) => PROBLEMS.filter((p) => p.concepts.includes(cid))
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
   // 만든 날: 2026-11-02 → 11.02
@@ -39,7 +45,12 @@
   // 내 학년: 이름마다 따로 기억 (동생은 중1, 형은 고2·고3)
   const GRADES = [
     ['all', '전체'],
-    ['초등', '초등'],
+    ['초1', '초1'],
+    ['초2', '초2'],
+    ['초3', '초3'],
+    ['초4', '초4'],
+    ['초5', '초5'],
+    ['초6', '초6'],
     ['중1', '중1'],
     ['중2', '중2'],
     ['중3', '중3'],
@@ -57,17 +68,19 @@
     'b-quadfunc': '중3',
   }
   // 문제 하나가 어느 학년 것인지 (여러 학년일 수 있음)
+  const ELEM = ['초1', '초2', '초3', '초4', '초5', '초6']
   function gradesOf(p) {
-    if (p.unit === 'elem') return ['초등']
-    if (p.unit === 'bridge') return ['초등', '중1']
+    if (p.grade) return [].concat(p.grade)
+    if (p.unit === 'elem') return ELEM
+    if (p.unit === 'bridge') return ['초6', '중1']
     if (p.unit === 'mid') return [(p.slot || '').slice(0, 2)]
     if (p.unit === 'basic') return ['고1']
     if (p.subject === 'math') return ['고2·3']
     return ['고1', '고2·3']
   }
   function gradesOfUnit(subject, unit) {
-    if (unit === 'elem') return ['초등']
-    if (unit === 'bridge') return ['초등', '중1']
+    if (unit === 'elem') return ELEM
+    if (unit === 'bridge') return ['초6', '중1']
     if (unit === 'mid') return ['중1', '중2', '중3']
     if (unit === 'basic') return ['고1']
     if (subject === 'math') return ['고2·3']
@@ -75,7 +88,7 @@
   }
   function gradesOfConcept(id) {
     const c = C(id)
-    if (c.grade) return [c.grade]
+    if (c.grade) return [].concat(c.grade)
     if (c.unit === 'mid') return [MID_CONCEPT_GRADE[id] || '중1']
     return gradesOfUnit(c.subject, c.unit)
   }
@@ -90,7 +103,8 @@
     }
     ui.grade = Store.getSetting('grade') || local || 'all'
   }
-  const inGrade = (gs) => ui.grade === 'all' || gs.includes(ui.grade)
+  // 예전에 '초등'으로 저장한 사람은 초1~초6을 다 보여 줘요
+  const inGrade = (gs) => ui.grade === 'all' || gs.includes(ui.grade) || (ui.grade === '초등' && gs.some((g) => ELEM.includes(g)))
   const gradeSeg = () =>
     `<div class="seg" id="gradeSeg"><span class="seg-label">내 학년</span>${GRADES.map(([v, n]) => `<button data-v="${v}" class="${ui.grade === v ? 'on' : ''}">${n}</button>`).join('')}</div>`
   function bindGrade(cb) {
@@ -513,15 +527,22 @@
       pool: (p) => p.subject === 'math' && inG('중1')(p),
       count: 10,
     },
-    {
-      id: 'g-elem',
-      name: '초등 수학 단원평가',
-      grade: '초등',
-      min: 30,
-      desc: '분수 · 약수와 배수 · 비율 · 넓이 10문항',
-      pool: (p) => p.subject === 'math' && inG('초등')(p),
+    ...[
+      ['초1', 20, '100까지의 수 · 덧셈과 뺄셈 · 시계 · 규칙'],
+      ['초2', 25, '네 자리 수 · 곱셈구구 · 길이 · 시각과 시간'],
+      ['초3', 30, '나눗셈 · 곱셈 · 분수와 소수 · 원 · 들이와 무게'],
+      ['초4', 30, '큰 수 · 각도 · 곱셈과 나눗셈 · 삼각형 · 사각형'],
+      ['초5', 30, '약수와 배수 · 약분과 통분 · 분수의 곱셈 · 넓이 · 평균'],
+      ['초6', 30, '분수 · 소수의 나눗셈 · 비와 비율 · 부피 · 원의 넓이'],
+    ].map(([g, min, topics]) => ({
+      id: `g-e${g[1]}`,
+      name: `${g} 수학 단원평가`,
+      grade: g,
+      min,
+      desc: `${topics} 10문항`,
+      pool: (p) => p.subject === 'math' && inG(g)(p),
       count: 10,
-    },
+    })),
   ]
   const unitOk = (u) => (p) => (u === 'calc' ? p.unit.startsWith('calc1') : u === 'sci' || u === 'soc' ? p.subject === u : p.unit === u)
   const shuffle = (a) => {
@@ -604,7 +625,7 @@
               .reverse()
               .map((x) => {
                 const E = EXAMS.find((e) => e.id === x.eid)
-                return `<a class="exam-row" href="#/exam/${x.eid}?r=${x.ts}"><span>${E ? E.name : x.eid}</span><span class="small muted">${new Date(x.ts).toLocaleDateString('ko-KR')}</span><b class="mono">${x.score}/${x.total}</b></a>`
+                return `<a class="exam-row" href="#/exam/${x.eid}?r=${x.ts}"><span>${E ? E.name : x.eid === 'g-elem' ? '초등 수학 단원평가' : x.eid}</span><span class="small muted">${new Date(x.ts).toLocaleDateString('ko-KR')}</span><b class="mono">${x.score}/${x.total}</b></a>`
               })
               .join('')}</div></div>`
           : ''
@@ -662,7 +683,7 @@
           )
           .join('')}</div>
         <div class="solve" style="--c:${sub.color}">
-          <div class="card qcard"><div class="head"><span class="chip pink mono">${i + 1}번</span><span class="chip subj">${sub.name} · ${unitName(p.subject, p.unit)}</span><span class="chip mono">${p.points}점</span></div>
+          <div class="card qcard"><div class="head"><span class="chip pink mono">${i + 1}번</span><span class="chip subj">${sub.name} · ${pUnit(p)}</span><span class="chip mono">${p.points}점</span></div>
             <div class="qbox">${p.body}</div>
             ${p.type === 'choice' ? `<div class="choices">${p.choices.map((c, k) => `<button data-i="${k + 1}" class="${Number(a) === k + 1 ? 'on' : ''}"><span class="n">${k + 1}</span><span>${c}</span></button>`).join('')}</div>` : ''}
           </div>
@@ -768,7 +789,7 @@
     const ps = r.pids.map(P).filter(Boolean)
     const byUnit = {}
     ps.forEach((p) => {
-      const k = `${S(p.subject).name} · ${unitName(p.subject, p.unit)}`
+      const k = `${S(p.subject).name} · ${pUnit(p)}`
       byUnit[k] = byUnit[k] || { ok: 0, n: 0, c: S(p.subject).color }
       byUnit[k].n++
       if (isRight(p, r.ans[p.id])) byUnit[k].ok++
@@ -791,7 +812,7 @@
           const has = a !== undefined && a !== '' && a !== '-'
           const ok = isRight(p, a)
           const show = (v) => (p.type === 'choice' ? `${v}번` : String(v).replace('-', '−'))
-          return `<a class="exam-row ${ok ? 'ok' : 'bad'}" href="#/p/${p.id}"><span class="mark">${ok ? '○' : has ? '✕' : '–'}</span><span><b>${k + 1}번</b> <span class="small muted">${unitName(p.subject, p.unit)} · ${p.points}점</span></span>
+          return `<a class="exam-row ${ok ? 'ok' : 'bad'}" href="#/p/${p.id}"><span class="mark">${ok ? '○' : has ? '✕' : '–'}</span><span><b>${k + 1}번</b> <span class="small muted">${pUnit(p)} · ${p.points}점</span></span>
             <span class="small">내 답 <b>${has ? show(a) : '안 풂'}</b>${ok ? '' : ` · 정답 <b>${show(p.answer)}</b>`}</span></a>`
         })
         .join('')}</div></div>
@@ -1099,7 +1120,7 @@
     if (po.t === 'reel') {
       const c = C(po.id)
       media = `<div class="ig-reel" data-scene="${po.id}"></div>`
-      cap = `<b>${c.name}</b> ${strip(c.easy || c.summary)}${MEMOS[po.id] ? `<div class="ig-memo">외우는 법 · ${strip(MEMOS[po.id])}</div>` : ''}<div class="ig-tags">${tag(c.name.split(' (')[0])} ${tag(unitName(c.subject, c.unit))} #사랑둥이</div>`
+      cap = `<b>${c.name}</b> ${strip(c.easy || c.summary)}${MEMOS[po.id] ? `<div class="ig-memo">외우는 법 · ${strip(MEMOS[po.id])}</div>` : ''}<div class="ig-tags">${tag(c.name.split(' (')[0])} ${tag(pUnit(c))} #사랑둥이</div>`
       link = `<a href="#/c/${po.id}">개념 자세히 →</a>`
     } else if (po.t === 'quiz') {
       const p = P(po.id)
@@ -1109,7 +1130,7 @@
               .map((ch, i) => `<button type="button" data-a="${i + 1}" data-ok="${p.answer}">${'①②③④⑤'[i]} ${ch}</button>`)
               .join('')}</div><div class="ig-res"></div></div>`
           : `<div class="ig-quiz"><div class="ig-q">${p.body}</div><button type="button" class="ig-reveal" data-ans="${String(p.answer).replace('-', '−')}">머릿속으로 풀고, 정답 보기</button><div class="ig-res"></div></div>`
-      cap = `<b>오늘의 퀴즈</b> ${p.type === 'choice' ? '보기를 눌러 바로 확인해요.' : '연습장에 풀어 보고 정답을 확인해요.'} ${tag(unitName(p.subject, p.unit))} #퀴즈`
+      cap = `<b>오늘의 퀴즈</b> ${p.type === 'choice' ? '보기를 눌러 바로 확인해요.' : '연습장에 풀어 보고 정답을 확인해요.'} ${tag(pUnit(p))} #퀴즈`
       link = `<a href="#/p/${p.id}">풀이까지 보기 →</a>`
     } else if (po.t === 'his') {
       const e = HISTORY_EVENTS[po.i]
@@ -1266,7 +1287,12 @@
       /* 저장 못 해도 이번 화면에서는 보임 */
     }
   }
-  const missionCourse = () => lsGet(`mcourse:${myName()}`) || (ui.grade !== 'all' ? ui.grade : '')
+  // '초등'은 초1~초6으로 나누기 전 값이라 버려요
+  const missionCourse = () => {
+    const v = lsGet(`mcourse:${myName()}`)
+    if (v && v !== '초등') return v
+    return ui.grade !== 'all' && ui.grade !== '초등' ? ui.grade : ''
+  }
   function missionPick(course, reroll) {
     const key = `mission:${myName()}:${dayKey(Date.now())}:${course}`
     if (!reroll) {
@@ -1310,7 +1336,7 @@
           r = res[i]
         return `<a class="m-item ${r ? (r.correct ? 'ok' : 'bad') : ''}" style="--c:${sub.color}" href="#/p/${id}?mission=${encodeURIComponent(course)}&i=${i}">
           <span class="m-n">${r ? (r.correct ? '○' : '✕') : i + 1}</span>
-          <div class="m-b"><span class="small muted">${sub.name} · ${unitName(p.subject, p.unit)}</span><div class="m-q">${esc(strip(p.body))}</div></div></a>`
+          <div class="m-b"><span class="small muted">${sub.name} · ${pUnit(p)}</span><div class="m-q">${esc(strip(p.body))}</div></div></a>`
       })
       .join('')
     return `<div class="sec-h"><h2>오늘의 랜덤 미션</h2><span class="m-count hand">${n} / ${ids.length}</span></div>${seg}
@@ -1374,7 +1400,7 @@
           <a class="btn main" href="#/p/${(due[0] || next).id}">${due.length ? '복습 시작' : '다음 문제 풀기'}</a>
         </div>
         <div class="stats">
-          <div class="stat"><div class="k">푼 문제${ui.grade === 'all' ? '' : ` (${GRADES.find((g) => g[0] === ui.grade)[1]})`}</div><div class="v">${mySolved}<small>/${mine.length}</small></div></div>
+          <div class="stat"><div class="k">푼 문제${ui.grade === 'all' ? '' : ` (${(GRADES.find((g) => g[0] === ui.grade) || [0, ui.grade])[1]})`}</div><div class="v">${mySolved}<small>/${mine.length}</small></div></div>
           <div class="stat"><div class="k">정답률</div><div class="v">${st.rate}<small>%</small></div></div>
           <div class="stat"><div class="k">오답노트</div><div class="v">${st.notes}</div></div>
           <div class="stat ${st.due ? 'hot' : ''}"><div class="k">오늘 복습</div><div class="v">${st.due}</div></div>
@@ -1542,7 +1568,7 @@
       )
       if (q)
         list = list.filter((p) =>
-          (strip(p.body) + ' ' + p.concepts.map((k) => C(k).name).join(' ') + ' ' + unitName(p.subject, p.unit)).toLowerCase().includes(q),
+          (strip(p.body) + ' ' + p.concepts.map((k) => C(k).name).join(' ') + ' ' + pUnit(p)).toLowerCase().includes(q),
         )
       list = list
         .map((p, i) => [p, i])
@@ -1581,7 +1607,7 @@
       sub = S(p.subject)
     const mark = !s.tries ? '' : s.last.correct ? '<span class="chip ok">맞힘</span>' : '<span class="chip bad">틀림</span>'
     return `<a class="pcard" style="--c:${sub.color}" href="#/p/${p.id}${from ? `?from=${from}` : ''}">
-      <div class="top"><span class="chip subj" data-fu="${p.id}" title="이 단원만 보기">${sub.name} · ${unitName(p.subject, p.unit)}</span><span class="pts">${p.points}점</span></div>
+      <div class="top"><span class="chip subj" data-fu="${p.id}" title="이 단원만 보기">${sub.name} · ${pUnit(p)}</span><span class="pts">${p.points}점</span></div>
       <div class="q">${strip(p.body)}</div>
       <div class="bot"><span class="kind">${p.kind === 'real' ? '실전' : '기초'} · ${p.slot}</span>${p.made ? `<span class="made mono" title="만든 날">${madeLabel(p)}</span>` : ''}${mark}${s.wrong ? `<span class="chip warn">${s.wrong}번 틀림</span>` : ''}
         <span class="dots" title="난이도">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= p.level ? 'on' : ''}"></i>`).join('')}</span></div></a>`
@@ -1678,7 +1704,18 @@
         })
         .join('')}
       ${(() => {
-        const up = { 초등: '중1', 중1: '중2', 중2: '중3', 중3: '고1', 고1: '고2·3' }[ui.grade]
+        const up = {
+          초1: '초2',
+          초2: '초3',
+          초3: '초4',
+          초4: '초5',
+          초5: '초6',
+          초6: '중1',
+          중1: '중2',
+          중2: '중3',
+          중3: '고1',
+          고1: '고2·3',
+        }[ui.grade]
         if (!up) return ''
         const ls = LADDERS.filter((L) => L.grades.includes(up) && !inGrade(L.grades))
         return ls.length
@@ -1777,7 +1814,7 @@
       <div class="stepper">${['풀기', '막힌 곳', '기초 보기', '힌트', '풀이'].map((n, i) => `<span class="${i < stage ? 'done' : ''}">${n}</span>`).join('')}</div>
       <div class="solve" style="--c:${sub.color}">
         <div class="card qcard ${st.ink ? 'inking' : ''}">
-          <div class="head"><span class="chip subj">${sub.name} · ${unitName(p.subject, p.unit)}</span>
+          <div class="head"><span class="chip subj">${sub.name} · ${pUnit(p)}</span>
             <span class="chip">${p.kind === 'real' ? '실전' : '기초'} · ${p.slot}</span><span class="chip pink mono">${p.points}점</span>${p.made ? `<span class="chip" title="만든 날">${madeLabel(p)} 만듦</span>` : ''}
             ${p.subject === 'eng' && Speak.supported ? '<button type="button" class="ink-toggle listen" id="listenBtn">듣기</button><button type="button" class="ink-toggle listen" id="slowBtn">천천히</button>' : ''}
             <button type="button" class="ink-toggle" id="inkBtn">${st.ink ? '연습장 닫기' : Ink.has(inkKey(p.id)) ? '연습장 (쓴 것 있음)' : '연습장'}</button>${gradeMark(st.graded)}</div>
@@ -1992,7 +2029,7 @@
                 .filter(([k, c]) => c.subject === s.id && c.unit === u.id && inGrade(gradesOfConcept(k)))
                 .sort((a, b) => a[1].order - b[1].order)
               return `<div class="unit" style="--c:${s.color}"><div class="unit-h"><i></i><h2>${s.name} · ${u.name}</h2></div>
-          <div class="chain">${cs.map(([k]) => cNode(k, weak[k])).join('')}</div></div>`
+          <div class="chain">${cs.map(([k], i) => cNode(k, weak[k], i + 1)).join('')}</div></div>`
             })
             .join(''),
         )
@@ -2000,11 +2037,12 @@
     bindSeg(concepts)
     bindGrade(concepts)
   }
-  function cNode(k, stuckN) {
+  // n: 지금 보이는 사슬 안의 순서 (학년을 고르면 1부터 다시)
+  function cNode(k, stuckN, n) {
     const c = C(k),
       real = usedBy(k).filter((p) => p.kind === 'real').length,
       easy = usedBy(k).length - real
-    return `<a class="cnode" style="--c:${S(c.subject).color}" href="#/c/${k}"><span class="ord">${String(c.order).padStart(2, '0')}</span>
+    return `<a class="cnode" style="--c:${S(c.subject).color}" href="#/c/${k}"><span class="ord">${String(n || c.order).padStart(2, '0')}</span>
       <div class="t"><b>${c.name}</b><div>${hasMovie(k) ? '영상 · ' : ''}${real ? `실전 ${real}문제` : `기초 ${easy}문제`}에 쓰여요</div></div>
       ${stuckN ? `<span class="chip bad">${stuckN}번 막힘</span>` : ''}</a>`
   }
@@ -2034,7 +2072,7 @@
       real = usedBy(id).filter((p) => p.kind === 'real')
     $app.innerHTML = `
       ${from && P(from) ? `<a class="crumb" href="#/p/${from}">← 원래 문제로</a>` : `<a class="crumb" href="#/concepts">← 개념 지도</a>`}
-      <div style="--c:${sub.color}"><span class="chip subj">${sub.name} · ${unitName(c.subject, c.unit)}</span></div>
+      <div style="--c:${sub.color}"><span class="chip subj">${sub.name} · ${pUnit(c)}</span></div>
       <h1 style="margin-top:10px">${c.name}</h1>
       <div class="concept-grid">
         ${Explain.has(id) ? '<div class="ex-host"></div>' : ''}
