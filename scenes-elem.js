@@ -1,0 +1,3582 @@
+// 초등 개념 장면 (초1~초6 수학 · 국어 · 영어)
+// m1 초등 개념 장면 (초1~초3 수학): 수 모형 · 시계 · 자 · 도형으로 눈에 보이게
+;(function () {
+  const S = (window.SCENES = window.SCENES || {})
+  const PI = Math.PI
+
+  // 시계: h시 m분 (짧은바늘은 m에 따라 조금씩 움직임)
+  function clock(a, cx, cy, r, h, m, o = {}) {
+    const { c } = a
+    a.box(cx - r, cy - r, r * 2, r * 2, { fill: c.paper2, r })
+    a.ring(cx, cy, r, { color: c.ink, width: 4 })
+    for (let i = 0; i < 60; i++) {
+      const an = (i / 60) * PI * 2 - PI / 2
+      const r1 = i % 5 === 0 ? r - 14 : r - 7
+      a.line(cx + r1 * Math.cos(an), cy + r1 * Math.sin(an), cx + (r - 2) * Math.cos(an), cy + (r - 2) * Math.sin(an), {
+        color: c.sub,
+        width: i % 5 === 0 ? 3 : 1,
+      })
+    }
+    for (let n = 1; n <= 12; n++) {
+      const an = (n / 12) * PI * 2 - PI / 2
+      a.text(n, cx + (r - 38) * Math.cos(an), cy + (r - 38) * Math.sin(an), { size: o.num || 26, weight: 800, align: 'center' })
+    }
+    const ha = (((h % 12) + m / 60) / 12) * PI * 2 - PI / 2
+    const ma = (m / 60) * PI * 2 - PI / 2
+    a.line(cx, cy, cx + r * 0.5 * Math.cos(ha), cy + r * 0.5 * Math.sin(ha), { color: c.ink, width: 10 })
+    a.line(cx, cy, cx + (r - 58) * Math.cos(ma), cy + (r - 58) * Math.sin(ma), { color: c.math, width: 6 })
+    a.dot(cx, cy, { r: 8, color: c.ink })
+  }
+  // 정다각형 꼭짓점 (위쪽부터), rot로 돌리기
+  function ngon(cx, cy, R, n, rot = 0) {
+    const pts = []
+    for (let i = 0; i < n; i++) {
+      const an = -PI / 2 + rot + (i / n) * PI * 2
+      pts.push([cx + R * Math.cos(an), cy + R * Math.sin(an)])
+    }
+    return pts
+  }
+  const closed = (pts) => pts.concat([pts[0]])
+  // 타원 위의 점들 (a0~a1)
+  function ell(cx, cy, rx, ry, a0 = 0, a1 = PI * 2, n = 40) {
+    const pts = []
+    for (let i = 0; i <= n; i++) {
+      const t = a0 + ((a1 - a0) * i) / n
+      pts.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)])
+    }
+    return pts
+  }
+  // 세로 막대 수 모형(10칸)
+  function rodV(a, x, y, w, h, col, al = 1) {
+    const { c } = a
+    a.box(x, y, w, h, { fill: col, alpha: 0.7 * al, r: 0 })
+    for (let i = 1; i < 10; i++) a.line(x, y + (h / 10) * i, x + w, y + (h / 10) * i, { color: c.ink, width: 1, alpha: al })
+    a.box(x, y, w, h, { stroke: c.ink, width: 2, r: 0, alpha: al })
+  }
+  // 가로 막대 수 모형(10칸)
+  function rodH(a, x, y, w, h, col, al = 1) {
+    const { c } = a
+    a.box(x, y, w, h, { fill: col, alpha: 0.7 * al, r: 0 })
+    for (let i = 1; i < 10; i++) a.line(x + (w / 10) * i, y, x + (w / 10) * i, y + h, { color: c.ink, width: 1, alpha: al })
+    a.box(x, y, w, h, { stroke: c.ink, width: 2, r: 0, alpha: al })
+  }
+  const unit = (a, x, y, s, col, al = 1) => {
+    a.box(x, y, s, s, { fill: col, alpha: 0.75 * al, r: 0 })
+    a.box(x, y, s, s, { stroke: a.c.ink, width: 2, r: 0, alpha: al })
+  }
+  const mono = (a, s, x, y, o = {}) => a.text(s, x, y, { size: 50, weight: 800, font: a.MONO, align: 'center', ...o })
+
+  // ───────── 초1 ─────────
+  S['e1-num'] = {
+    len: 10,
+    steps: [
+      [0, '낱개 10개를 모으면 <b>10개씩 묶음 1개</b>예요.'],
+      [3.5, '10개씩 묶음 6개와 낱개 8개를 세어요.'],
+      [7, '10개씩 묶음 6개, 낱개 8개 → <b>68</b> (육십팔, 예순여덟)'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      const cell = 28
+      // 첫 묶음: 한 칸씩 쌓기
+      const n0 = Math.min(10, Math.floor(10 * a.lin(0.2, 2.6) + 0.0001))
+      for (let i = 0; i < n0; i++) unit(a, 50, 100 + (9 - i) * cell, cell, c.math)
+      if (n0 === 10) rodV(a, 50, 100, cell, cell * 10, c.math)
+      if (t < 3.5) {
+        a.text(`${n0}개`, 64, 66, { size: 26, weight: 800, align: 'center' })
+        a.text('→ 10개씩 묶음 1개', 110, 66, { size: 26, weight: 800, color: c.math, alpha: k(2.6, 3) })
+      }
+      // 나머지 묶음 5개
+      for (let j = 1; j < 6; j++) {
+        const al = k(3.5 + (j - 1) * 0.35, 3.9 + (j - 1) * 0.35)
+        if (al > 0) rodV(a, 50 + j * 44, 100, cell, cell * 10, c.math, al)
+      }
+      // 낱개 8개
+      for (let j = 0; j < 8; j++) {
+        const al = k(5.4 + j * 0.15, 5.7 + j * 0.15)
+        if (al > 0) unit(a, 340 + (j % 4) * 38, 304 + Math.floor(j / 4) * 40, cell, c.amber, al)
+      }
+      a.text('10개씩 묶음 6개', 174, 420, { size: 26, weight: 800, align: 'center', color: c.math, alpha: k(5.2, 5.6) })
+      a.text('낱개 8개', 411, 420, { size: 26, weight: 800, align: 'center', color: c.amber, alpha: k(6.6, 7) })
+      const al = k(7, 7.6)
+      a.text('6', 607, 190, { size: 110, weight: 900, align: 'center', color: c.math, alpha: al })
+      a.text('8', 673, 190, { size: 110, weight: 900, align: 'center', color: c.amber, alpha: al })
+      a.text('육십팔', 640, 310, { size: 32, weight: 800, align: 'center', alpha: k(7.6, 8) })
+      a.text('예순여덟', 640, 360, { size: 32, weight: 800, align: 'center', alpha: k(8, 8.4) })
+    },
+  }
+
+  S['e1-shape'] = {
+    len: 10,
+    steps: [
+      [0, '상자 · 둥근기둥 · 공 모양은 <b>평평한지 둥근지</b>로 나눠요.'],
+      [3.5, '네모 · 세모 · 동그라미는 <b>뾰족한 곳</b>을 세어요.'],
+      [7, '뾰족한 곳: 네모 <b>4군데</b>, 세모 <b>3군데</b>, 동그라미 <b>0군데</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const al = k(0, 1)
+      // 상자
+      const bx = 140
+      const front = [
+        [bx - 55, 90],
+        [bx + 35, 90],
+        [bx + 35, 170],
+        [bx - 55, 170],
+      ]
+      const top = [
+        [bx - 55, 90],
+        [bx - 33, 68],
+        [bx + 57, 68],
+        [bx + 35, 90],
+      ]
+      const side = [
+        [bx + 35, 90],
+        [bx + 57, 68],
+        [bx + 57, 148],
+        [bx + 35, 170],
+      ]
+      a.fillPoly(front, c.math, 0.35 * al)
+      a.fillPoly(top, c.math, 0.2 * al)
+      a.fillPoly(side, c.math, 0.5 * al)
+      ;[front, top, side].forEach((p) => a.poly(closed(p), { color: c.ink, width: 3, alpha: al }))
+      // 둥근기둥
+      const cx = 400
+      const body = ell(cx, 80, 45, 14, PI, 0).concat(ell(cx, 156, 45, 14, 0, PI))
+      a.fillPoly(body, c.amber, 0.35 * al)
+      a.fillPoly(ell(cx, 80, 45, 14), c.amber, 0.55 * al)
+      a.poly(ell(cx, 80, 45, 14), { color: c.ink, width: 3, alpha: al })
+      a.poly(ell(cx, 156, 45, 14, 0, PI), { color: c.ink, width: 3, alpha: al })
+      a.line(cx - 45, 80, cx - 45, 156, { color: c.ink, width: 3, alpha: al })
+      a.line(cx + 45, 80, cx + 45, 156, { color: c.ink, width: 3, alpha: al })
+      // 공
+      a.box(660 - 52, 120 - 52, 104, 104, { fill: c.green, alpha: 0.35 * al, r: 52 })
+      a.ring(660, 120, 52, { color: c.ink, width: 3, alpha: al })
+      a.poly(ell(660, 120, 52, 15, 0, PI), { color: c.ink, width: 2, alpha: al })
+      const lab = [
+        [140, '상자 모양', '평평한 부분만'],
+        [400, '둥근기둥 모양', '평평 + 둥근 부분'],
+        [660, '공 모양', '둥근 부분만'],
+      ]
+      lab.forEach(([x, n, d], i) => {
+        const la = k(0.8 + i * 0.6, 1.3 + i * 0.6)
+        a.text(n, x, 200, { size: 24, weight: 800, align: 'center', alpha: la })
+        a.text(d, x, 232, { size: 22, weight: 700, align: 'center', color: c.sub, alpha: la })
+      })
+      a.line(40, 258, 760, 258, { color: c.rule, width: 2, alpha: k(3.5, 4) })
+      // 평면 모양
+      const al2 = k(3.5, 4.3)
+      const sq = [
+        [80, 270],
+        [200, 270],
+        [200, 390],
+        [80, 390],
+      ]
+      const tri = [
+        [400, 270],
+        [470, 390],
+        [330, 390],
+      ]
+      a.fillPoly(sq, c.math, 0.25 * al2)
+      a.poly(closed(sq), { color: c.ink, width: 3, alpha: al2 })
+      a.fillPoly(tri, c.amber, 0.3 * al2)
+      a.poly(closed(tri), { color: c.ink, width: 3, alpha: al2 })
+      a.box(600, 270, 120, 120, { fill: c.green, alpha: 0.25 * al2, r: 60 })
+      a.ring(660, 330, 60, { color: c.ink, width: 3, alpha: al2 })
+      sq.concat(tri).forEach(([x, y], i) => a.dot(x, y, { r: 9, color: c.marker, alpha: k(4.6 + i * 0.3, 4.9 + i * 0.3) }))
+      const names = [
+        [140, '네모', '4군데'],
+        [400, '세모', '3군데'],
+        [660, '동그라미', '0군데'],
+      ]
+      names.forEach(([x, n, v], i) => {
+        a.text(n, x, 420, { size: 24, weight: 800, align: 'center', alpha: al2 })
+        a.text(v, x, 456, { size: 26, weight: 900, align: 'center', color: c.marker, alpha: k(7 + i * 0.3, 7.4 + i * 0.3) })
+      })
+    },
+  }
+
+  S['e1-addsub'] = {
+    len: 11,
+    steps: [
+      [0, '8 + 5를 해요. 10칸 틀에 8개가 있어요.'],
+      [3, '5를 <b>2와 3</b>으로 갈라서 2개로 10을 채워요.'],
+      [6.5, '10과 3을 모으면 <b>13</b>이에요. 8 + 5 = 13'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      const C = 66
+      const pos = (x0, idx) => [x0 + (idx % 5) * C + C / 2, 110 + Math.floor(idx / 5) * C + C / 2]
+      for (const x0 of [60, 420])
+        for (let i = 0; i < 10; i++) a.box(x0 + (i % 5) * C, 110 + Math.floor(i / 5) * C, C, C, { stroke: c.ink, width: 2, r: 0 })
+      for (let i = 0; i < 8; i++) {
+        const [x, y] = pos(60, i)
+        a.dot(x, y, { r: 24, color: c.math, alpha: k(0.2 + i * 0.15, 0.5 + i * 0.15) })
+      }
+      const mv = k(3.6, 5.2)
+      for (let j = 0; j < 5; j++) {
+        let [x, y] = pos(420, j)
+        if (j >= 3) {
+          const [x2, y2] = pos(60, j + 5)
+          x += (x2 - x) * mv
+          y += (y2 - y) * mv
+        }
+        a.dot(x, y, { r: 24, color: c.amber, alpha: k(1.6 + j * 0.15, 1.9 + j * 0.15) })
+      }
+      const done = t >= 5.2
+      a.text(done ? '10' : '8', 225, 76, { size: 34, weight: 900, align: 'center', color: c.math })
+      a.text(done ? '3' : '5', 585, 76, { size: 34, weight: 900, align: 'center', color: c.amber, alpha: k(1.6, 2) })
+      a.text('5 = 2 + 3', 585, 280, { size: 28, weight: 800, align: 'center', color: c.amber, alpha: k(3, 3.5) })
+      a.text(t < 3 ? '8 + 5 = ?' : '8 + 5 = 8 + 2 + 3', 400, 345, { size: 38, weight: 900, align: 'center' })
+      a.text('= 10 + 3 = 13', 400, 420, { size: 44, weight: 900, align: 'center', color: c.math, alpha: k(6.5, 7.1) })
+    },
+  }
+
+  S['e1-clock'] = {
+    len: 10,
+    steps: [
+      [0, '긴바늘이 <b>12</b>, 짧은바늘이 3 → <b>3시</b>'],
+      [3.5, '긴바늘이 반 바퀴 돌아 6으로 가요. 짧은바늘도 조금 움직여요.'],
+      [6.5, '긴바늘 <b>6</b>, 짧은바늘은 3과 4 가운데 → <b>3시 30분</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const m = 30 * k(3.6, 6.2)
+      clock(a, 250, 250, 200, 3, m)
+      a.text('긴바늘 12', 620, 110, { size: 30, weight: 800, align: 'center', color: c.math, alpha: k(0.4, 0.9) })
+      a.text('3시', 620, 170, { size: 52, weight: 900, align: 'center', alpha: k(0.8, 1.3) })
+      a.text('긴바늘 6', 620, 290, { size: 30, weight: 800, align: 'center', color: c.math, alpha: k(6.5, 7) })
+      a.text('3시 30분', 620, 350, { size: 52, weight: 900, align: 'center', alpha: k(6.8, 7.3) })
+      a.text('짧은바늘: 3과 4 가운데', 620, 425, { size: 24, weight: 800, align: 'center', color: c.sub, alpha: k(7.3, 7.8) })
+    },
+  }
+
+  S['e1-pattern'] = {
+    len: 10,
+    steps: [
+      [0, '똑같이 <b>되풀이되는 묶음</b>을 찾아요.'],
+      [3.5, '동그라미, 세모, 세모가 되풀이 → 다음은 <b>동그라미</b>'],
+      [6.5, '수 배열표: 오른쪽으로 <b>1</b>씩, 아래로 <b>10</b>씩 커져요.'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      const Y = 100
+      for (let i = 0; i < 9; i++) {
+        const x = 70 + i * 70
+        const al = k(0.1 + i * 0.18, 0.4 + i * 0.18)
+        if (i % 3 === 0) a.dot(x, Y, { r: 24, color: c.math, alpha: al })
+        else
+          a.fillPoly(
+            [
+              [x, Y - 24],
+              [x + 26, Y + 22],
+              [x - 26, Y + 22],
+            ],
+            c.amber,
+            al,
+          )
+      }
+      for (let g = 0; g < 3; g++)
+        a.box(38 + g * 210, 62, 204, 76, { stroke: c.marker, width: 3, dash: [8, 6], alpha: k(2 + g * 0.4, 2.4 + g * 0.4) })
+      const x9 = 700
+      if (t < 3.6) {
+        a.box(x9 - 30, 70, 60, 60, { stroke: c.ink, width: 3, alpha: k(1.8, 2.2) })
+        a.text('?', x9, Y, { size: 34, weight: 900, align: 'center', alpha: k(1.8, 2.2) })
+      } else {
+        a.dot(x9, Y, { r: 24, color: c.math, alpha: k(3.6, 4.2) })
+        a.ring(x9, Y, 32, { color: c.red, width: 3, alpha: k(4, 4.4) })
+      }
+      // 수 배열표 조각
+      const al = k(6.5, 7.1)
+      const X0 = 60
+      const Y0 = 230
+      for (let r = 0; r < 3; r++)
+        for (let q = 0; q < 5; q++) {
+          const n = 31 + r * 10 + q
+          a.box(X0 + q * 84, Y0 + r * 60, 84, 60, { stroke: c.ink, width: 2, r: 0, alpha: al })
+          a.text(n, X0 + q * 84 + 42, Y0 + r * 60 + 30, { size: 26, weight: 800, align: 'center', alpha: al })
+        }
+      const c33 = [X0 + 2 * 84 + 42, Y0 + 30]
+      a.ring(c33[0], c33[1], 26, { color: c.ink, width: 3, alpha: k(7.2, 7.5) })
+      a.ring(c33[0] + 84, c33[1], 26, { color: c.red, width: 3, alpha: k(7.6, 7.9) })
+      a.ring(c33[0], c33[1] + 60, 26, { color: c.green, width: 3, alpha: k(8.2, 8.5) })
+      a.text('오른쪽 한 칸: 1 커져요', 520, 270, { size: 26, weight: 800, color: c.red, alpha: k(7.6, 8) })
+      a.text('아래로 한 칸: 10 커져요', 520, 330, { size: 26, weight: 800, color: c.green, alpha: k(8.2, 8.6) })
+      a.text('33 → 34, 33 → 43', 520, 390, { size: 26, weight: 800, color: c.sub, alpha: k(8.6, 9) })
+    },
+  }
+
+  S['e1-compare'] = {
+    len: 10,
+    steps: [
+      [0, '연필과 크레파스의 <b>한쪽 끝을 맞춰</b> 나란히 놓아요.'],
+      [3, '다른 쪽 끝이 더 나온 연필이 <b>더 길어요</b>.'],
+      [6.5, '셋을 비교하면 <b>가장 길다</b>, <b>가장 짧다</b>라고 말해요.'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      const X = 170
+      const rows = [
+        ['연필', 120, 360, c.amber, 0],
+        ['크레파스', 220, 220, c.math, 0.6],
+        ['줄넘기 줄', 320, 580, c.green, 6.5],
+      ]
+      rows.forEach(([n, y, L, col, t0]) => {
+        const al = k(t0, t0 + 0.6)
+        const w = t0 >= 6.5 ? L * k(6.5, 7.6) : L
+        a.text(n, 40, y, { size: 26, weight: 800, alpha: al })
+        if (w > 2) a.box(X, y - 20, w, 40, { fill: col, alpha: 0.7 * al, r: 8 })
+      })
+      a.line(X, 80, X, 360, { color: c.red, width: 3, dash: [8, 6], alpha: k(1, 1.5) })
+      a.line(390, 100, 390, 240, { color: c.sub, width: 2, dash: [6, 5], alpha: k(3, 3.5) })
+      a.hl(390, 100, 140, 40, k(3.2, 4.2))
+      const lbl = t < 6.5
+      a.text('더 길어요', 545, 120, { size: 26, weight: 800, color: c.amber, alpha: lbl ? k(3.5, 4) : 1 - k(6.5, 7) })
+      a.text(lbl ? '더 짧아요' : '가장 짧아요', 405, 220, { size: 26, weight: 800, color: c.math, alpha: k(4, 4.5) })
+      a.text('가장 길어요', 750, 372, { size: 26, weight: 800, align: 'right', color: c.green, alpha: k(7.6, 8) })
+    },
+  }
+
+  // ───────── 초2 ─────────
+  S['e2-num'] = {
+    len: 10,
+    steps: [
+      [0, '375를 <b>자리</b>별로 나눠요.'],
+      [3, '백의 자리 3은 <b>300</b>, 십의 자리 7은 <b>70</b>, 일의 자리 5는 <b>5</b>'],
+      [7, '같은 숫자도 자리에 따라 값이 달라요. <b>375 = 300 + 70 + 5</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const cols = [
+        [160, '백의 자리', '3', c.math, '300'],
+        [400, '십의 자리', '7', c.amber, '70'],
+        [640, '일의 자리', '5', c.green, '5'],
+      ]
+      a.line(280, 30, 280, 380, { color: c.rule, width: 2 })
+      a.line(520, 30, 520, 380, { color: c.rule, width: 2 })
+      cols.forEach(([x, h, d, col, v], i) => {
+        const al = k(0.2 + i * 0.4, 0.6 + i * 0.4)
+        a.text(h, x, 50, { size: 24, weight: 800, align: 'center', color: c.sub, alpha: al })
+        a.text(d, x, 115, { size: 64, weight: 900, align: 'center', font: a.MONO, color: col, alpha: al })
+        a.text(v, x, 340, { size: 34, weight: 900, align: 'center', color: col, alpha: k(3.2 + i * 0.8, 3.7 + i * 0.8) })
+      })
+      // 백 모형 3개
+      for (let i = 0; i < 3; i++) {
+        const al = k(1.2 + i * 0.2, 1.5 + i * 0.2)
+        const x = 54 + i * 74
+        const y = 200
+        a.box(x, y, 64, 64, { fill: c.math, alpha: 0.35 * al, r: 0 })
+        for (let j = 1; j < 10; j++) {
+          a.line(x + 6.4 * j, y, x + 6.4 * j, y + 64, { color: c.ink, width: 1, alpha: 0.5 * al })
+          a.line(x, y + 6.4 * j, x + 64, y + 6.4 * j, { color: c.ink, width: 1, alpha: 0.5 * al })
+        }
+        a.box(x, y, 64, 64, { stroke: c.ink, width: 2, r: 0, alpha: al })
+      }
+      for (let i = 0; i < 7; i++) {
+        const al = k(1.8 + i * 0.1, 2.1 + i * 0.1)
+        rodV(a, 321 + i * 24, 180, 14, 100, c.amber, al)
+      }
+      for (let i = 0; i < 5; i++) unit(a, 589 + i * 22, 226, 14, c.green, k(2.5 + i * 0.1, 2.8 + i * 0.1))
+      a.text('375 = 300 + 70 + 5', 400, 430, { size: 40, weight: 900, align: 'center', alpha: k(7, 7.6) })
+    },
+  }
+
+  S['e2-addsub'] = {
+    len: 11,
+    steps: [
+      [0, '자리를 맞춰 쓰고 <b>일의 자리부터</b> 계산해요.'],
+      [3, '7 + 8 = 15 → 5를 쓰고 1을 <b>받아올려요</b>. 47 + 38 = 85'],
+      [7, '2에서 8을 못 빼면 십의 자리에서 10을 <b>받아내려요</b>. 52 − 18 = 34'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      // 왼쪽 덧셈
+      const L = [170, 230]
+      a.hl(L[1] - 24, 130, 48, 140, k(1, 1.8), c.hl)
+      let al = k(0.2, 0.8)
+      mono(a, '4', L[0], 165, { alpha: al })
+      mono(a, '7', L[1], 165, { alpha: al })
+      mono(a, '+', 110, 235, { alpha: al })
+      mono(a, '3', L[0], 235, { alpha: al })
+      mono(a, '8', L[1], 235, { alpha: al })
+      a.line(90, 275, 260, 275, { width: 3, alpha: al })
+      mono(a, '1', L[0], 102, { size: 30, color: c.amber, alpha: k(3.4, 3.9) })
+      mono(a, '5', L[1], 330, { color: c.math, alpha: k(3.2, 3.7) })
+      mono(a, '8', L[0], 330, { color: c.math, alpha: k(4.6, 5.1) })
+      a.text('7 + 8 = 15', 175, 405, { size: 26, weight: 800, align: 'center', alpha: k(3.2, 3.7) })
+      a.text('1 + 4 + 3 = 8', 175, 450, { size: 26, weight: 800, align: 'center', alpha: k(4.6, 5.1) })
+      // 오른쪽 뺄셈
+      const R = [570, 630]
+      al = k(7, 7.5)
+      mono(a, '5', R[0], 165, { alpha: al })
+      mono(a, '2', R[1], 165, { alpha: al })
+      mono(a, '−', 510, 235, { alpha: al })
+      mono(a, '1', R[0], 235, { alpha: al })
+      mono(a, '8', R[1], 235, { alpha: al })
+      a.line(490, 275, 660, 275, { width: 3, alpha: al })
+      a.strike(R[0] - 16, 165, 32, k(7.6, 8))
+      mono(a, '4', R[0], 102, { size: 30, color: c.amber, alpha: k(7.8, 8.2) })
+      mono(a, '10', R[1], 102, { size: 30, color: c.amber, alpha: k(8, 8.4) })
+      mono(a, '4', R[1], 330, { color: c.math, alpha: k(8.4, 8.9) })
+      mono(a, '3', R[0], 330, { color: c.math, alpha: k(9.2, 9.7) })
+      a.text('12 − 8 = 4', 575, 405, { size: 26, weight: 800, align: 'center', alpha: k(8.4, 8.9) })
+      a.text('4 − 1 = 3', 575, 450, { size: 26, weight: 800, align: 'center', alpha: k(9.2, 9.7) })
+      a.line(400, 60, 400, 470, { color: c.rule, width: 2, alpha: al })
+    },
+  }
+
+  S['e2-shape'] = {
+    len: 10,
+    steps: [
+      [0, '곧은 선이 <b>변</b>, 두 변이 만나는 점이 <b>꼭짓점</b>이에요.'],
+      [3.5, '삼각형부터 육각형까지 변과 꼭짓점을 세어요.'],
+      [7, '원은 굽은 선뿐이라 변도 꼭짓점도 <b>없어요</b>.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const CY = 210
+      const shapes = [
+        [90, 3, '삼각형', 0],
+        [240, 4, '사각형', PI / 4],
+        [390, 5, '오각형', 0],
+        [540, 6, '육각형', 0],
+      ]
+      a.text('빨간 곧은 선 = 변,  분홍 점 = 꼭짓점', 400, 60, { size: 26, weight: 800, align: 'center', alpha: k(0.6, 1.2) })
+      shapes.forEach(([x, n, name, rot], i) => {
+        const pts = ngon(x, CY, n === 4 ? 66 : 64, n, rot)
+        const al = k(0.1 + i * 0.2, 0.5 + i * 0.2)
+        a.fillPoly(pts, c.math, 0.15 * al)
+        a.poly(closed(pts), { color: c.ink, width: 3, alpha: al })
+        a.text(name, x, 315, { size: 26, weight: 800, align: 'center', alpha: al })
+        const t0 = 3.6 + i * 0.8
+        if (i === 0) {
+          a.line(pts[1][0], pts[1][1], pts[2][0], pts[2][1], { color: c.red, width: 6, alpha: k(1, 1.5) })
+          a.dot(pts[0][0], pts[0][1], { r: 9, color: c.marker, alpha: k(1.5, 2) })
+        }
+        pts.forEach(([px, py], j) => a.dot(px, py, { r: 8, color: c.marker, alpha: k(t0 + j * 0.08, t0 + 0.3 + j * 0.08) }))
+        a.text(`변 ${n}`, x, 362, { size: 24, weight: 800, align: 'center', color: c.red, alpha: k(t0 + 0.4, t0 + 0.7) })
+        a.text(`꼭짓점 ${n}`, x, 402, { size: 24, weight: 800, align: 'center', color: c.marker, alpha: k(t0 + 0.4, t0 + 0.7) })
+      })
+      a.box(690 - 62, CY - 62, 124, 124, { fill: c.math, alpha: 0.15 * k(0.9, 1.3), r: 62 })
+      a.ring(690, CY, 62, { color: c.ink, width: 3, alpha: k(0.9, 1.3) })
+      a.text('원', 690, 315, { size: 26, weight: 800, align: 'center', alpha: k(0.9, 1.3) })
+      a.text('변 없음', 690, 362, { size: 24, weight: 800, align: 'center', color: c.red, alpha: k(7, 7.4) })
+      a.text('꼭짓점 없음', 690, 402, { size: 24, weight: 800, align: 'center', color: c.marker, alpha: k(7.3, 7.7) })
+    },
+  }
+
+  S['e2-length'] = {
+    len: 10,
+    steps: [
+      [0, '100 cm를 이으면 <b>1 m</b>예요. 1 m = 100 cm'],
+      [3.5, '1 m보다 25 cm 더 긴 길이를 재요.'],
+      [6.5, '1 m 25 cm = 100 cm + 25 cm = <b>125 cm</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const X = 60
+      const P = 5
+      const w1 = 100 * P * k(0.3, 2.2)
+      if (w1 > 1) a.box(X, 190, w1, 50, { fill: c.math, alpha: 0.6, r: 0 })
+      const w2 = 25 * P * k(3.6, 5)
+      if (w2 > 1) a.box(X + 100 * P, 190, w2, 50, { fill: c.amber, alpha: 0.7, r: 0 })
+      a.box(X, 190, 125 * P, 50, { stroke: c.ink, width: 2, r: 0, alpha: k(3.6, 4) })
+      for (let cm = 0; cm <= 120; cm += 10) {
+        const x = X + cm * P
+        const show = cm <= 100 ? k(0, 0.5) : k(3.6, 4.2)
+        a.line(x, 240, x, cm % 50 === 0 ? 262 : 252, { color: c.ink, width: 2, alpha: show })
+      }
+      a.line(X + 125 * P, 240, X + 125 * P, 262, { color: c.ink, width: 2, alpha: k(4.6, 5) })
+      a.text('0', X, 285, { size: 22, weight: 800, align: 'center', alpha: k(0, 0.5) })
+      a.text('50', X + 50 * P, 285, { size: 22, weight: 800, align: 'center', alpha: k(0, 0.5) })
+      a.text('100', X + 100 * P, 285, { size: 22, weight: 800, align: 'center', alpha: k(1.8, 2.2) })
+      a.text('125', X + 125 * P, 285, { size: 22, weight: 800, align: 'center', color: c.amber, alpha: k(4.6, 5) })
+      // 위 괄호
+      const b1 = k(2, 2.6)
+      a.line(X, 160, X + 100 * P, 160, { color: c.math, width: 3, alpha: b1 })
+      a.line(X, 150, X, 170, { color: c.math, width: 3, alpha: b1 })
+      a.line(X + 100 * P, 150, X + 100 * P, 170, { color: c.math, width: 3, alpha: b1 })
+      a.text('1 m = 100 cm', X + 50 * P, 128, { size: 28, weight: 900, align: 'center', color: c.math, alpha: b1 })
+      const b2 = k(5, 5.5)
+      a.line(X + 100 * P + 4, 160, X + 125 * P, 160, { color: c.amber, width: 3, alpha: b2 })
+      a.line(X + 125 * P, 150, X + 125 * P, 170, { color: c.amber, width: 3, alpha: b2 })
+      a.text('25 cm', X + 112.5 * P, 128, { size: 28, weight: 900, align: 'center', color: c.amber, alpha: b2 })
+      a.text('1 m 25 cm = 100 cm + 25 cm', 400, 360, { size: 32, weight: 800, align: 'center', alpha: k(6.5, 7) })
+      a.text('= 125 cm', 400, 430, { size: 44, weight: 900, align: 'center', color: c.math, alpha: k(7.2, 7.7) })
+    },
+  }
+
+  S['e2-times'] = {
+    len: 10,
+    steps: [
+      [0, '사과가 <b>4개씩 5묶음</b> 있어요.'],
+      [3, '4를 5번 더하면 4 + 4 + 4 + 4 + 4 = 20'],
+      [6, '4씩 5묶음 = <b>4의 5배</b> = <b>4 × 5 = 20</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      for (let i = 0; i < 5; i++) {
+        const x = 40 + i * 148
+        const al = k(0.2 + i * 0.4, 0.6 + i * 0.4)
+        a.box(x, 70, 128, 130, { stroke: c.math, width: 3, alpha: al })
+        ;[
+          [40, 105],
+          [88, 105],
+          [40, 165],
+          [88, 165],
+        ].forEach(([dx, dy]) => a.dot(x + dx, dy, { r: 18, color: c.red, alpha: 0.85 * al }))
+        a.text('4', x + 64, 232, { size: 28, weight: 900, align: 'center', color: c.math, alpha: al })
+      }
+      a.text('4 + 4 + 4 + 4 + 4 = 20', 400, 300, { size: 36, weight: 900, align: 'center', alpha: k(3, 3.6) })
+      a.text('4씩 5묶음 = 4의 5배', 400, 370, { size: 30, weight: 800, align: 'center', color: c.sub, alpha: k(6, 6.5) })
+      a.text('4 × 5 = 20', 400, 438, { size: 46, weight: 900, align: 'center', color: c.math, alpha: k(6.6, 7.2) })
+    },
+  }
+
+  S['e2-time'] = {
+    len: 11,
+    steps: [
+      [0, '긴바늘이 가리키는 숫자 한 칸마다 <b>5분</b>씩 커져요.'],
+      [3.5, '긴바늘 8 → 40분, 짧은바늘 2와 3 사이 → 2시'],
+      [7, '<b>2시 40분</b>이에요. 1시간 = 60분, 하루 = 24시간'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const CX = 245
+      const CY = 250
+      const m = 40 * k(3.6, 6.2)
+      clock(a, CX, CY, 165, 2, m, { num: 24 })
+      for (let n = 1; n <= 11; n++) {
+        const an = (n / 12) * PI * 2 - PI / 2
+        a.text(n * 5, CX + 195 * Math.cos(an), CY + 195 * Math.sin(an), {
+          size: 22,
+          weight: 800,
+          align: 'center',
+          color: c.math,
+          alpha: k(0.3 + n * 0.2, 0.6 + n * 0.2),
+        })
+      }
+      a.text('긴바늘 8 → 40분', 480, 110, { size: 28, weight: 800, color: c.math, alpha: k(5, 5.5) })
+      a.text('짧은바늘 2와 3 사이 → 2시', 480, 165, { size: 24, weight: 800, alpha: k(5.6, 6.1) })
+      a.text('2시 40분', 480, 245, { size: 50, weight: 900, alpha: k(7, 7.6) })
+      a.text('1시간 = 60분', 480, 335, { size: 26, weight: 800, color: c.sub, alpha: k(7.8, 8.2) })
+      a.text('하루 = 24시간', 480, 385, { size: 26, weight: 800, color: c.sub, alpha: k(8.2, 8.6) })
+      a.text('1주일 = 7일', 480, 435, { size: 26, weight: 800, color: c.sub, alpha: k(8.6, 9) })
+    },
+  }
+
+  S['e2-graph'] = {
+    len: 12,
+    steps: [
+      [0, '친구 9명이 좋아하는 과일을 조사했어요.'],
+      [3.5, '종류별로 세어 <b>표</b>로 나타내요.'],
+      [7, '합계 = 4 + 3 + 2 = <b>9명</b>'],
+      [9, '○로 <b>그래프</b>를 그리면 가장 많은 것이 한눈에 보여요.'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      const data = ['사과', '귤', '포도', '사과', '귤', '사과', '포도', '귤', '사과']
+      const kinds = ['사과', '귤', '포도']
+      const cnt = { 사과: 0, 귤: 0, 포도: 0 }
+      data.forEach((d, i) => {
+        const tc = 3.7 + i * 0.32
+        const counted = t >= tc
+        if (counted) cnt[d]++
+        const al = k(0.1 + i * 0.15, 0.4 + i * 0.15) * (counted ? 0.4 : 1)
+        const x = 26 + i * 84
+        a.box(x, 50, 76, 50, { fill: c.paper2, stroke: c.ink, width: 2, alpha: al })
+        a.text(d, x + 38, 75, { size: 24, weight: 800, align: 'center', alpha: al })
+      })
+      // 표
+      const tal = k(3.5, 4)
+      const head = ['과일', '사과', '귤', '포도', '합계']
+      head.forEach((h, j) => {
+        const x = 100 + j * 120
+        a.box(x, 160, 120, 52, { fill: c.paper2, stroke: c.ink, width: 2, r: 0, alpha: tal })
+        a.box(x, 212, 120, 52, { stroke: c.ink, width: 2, r: 0, alpha: tal })
+        a.text(h, x + 60, 186, { size: 24, weight: 800, align: 'center', alpha: tal })
+      })
+      a.text('학생 수', 160, 238, { size: 24, weight: 800, align: 'center', alpha: tal })
+      kinds.forEach((f, j) =>
+        a.text(cnt[f], 100 + (j + 1) * 120 + 60, 238, { size: 26, weight: 900, align: 'center', color: c.math, alpha: k(3.7, 4) }),
+      )
+      a.text('9', 100 + 4 * 120 + 60, 238, { size: 26, weight: 900, align: 'center', color: c.marker, alpha: k(7, 7.4) })
+      a.text('합계 4 + 3 + 2 = 9', 600, 430, { size: 28, weight: 900, align: 'center', color: c.marker, alpha: k(7.2, 7.7) })
+      // ○ 그래프
+      const g = k(9, 9.4)
+      kinds.forEach((f, r) => {
+        const y = 320 + r * 52
+        a.text(f, 100, y, { size: 24, weight: 800, alpha: g })
+        const n = [4, 3, 2][r]
+        for (let j = 0; j < n; j++) a.ring(200 + j * 50, y, 18, { color: c.math, width: 3, alpha: k(9.2 + j * 0.2, 9.5 + j * 0.2) })
+      })
+      a.text('가장 많아요', 390, 320, { size: 24, weight: 800, color: c.red, alpha: k(10.2, 10.6) })
+    },
+  }
+
+  // ───────── 초3 ─────────
+  S['e3-addsub'] = {
+    len: 11,
+    steps: [
+      [0, '일의 자리부터: 8 + 5 = 13 → 3을 쓰고 1을 <b>받아올려요</b>.'],
+      [3.5, '십의 자리 1 + 6 + 7 = 14, 백의 자리 1 + 5 + 2 = 8 → <b>843</b>'],
+      [7, '모자라면 윗자리에서 10을 <b>받아내려요</b>. 724 − 358 = <b>366</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const L = [120, 172, 224]
+      let al = k(0.1, 0.6)
+      ;['5', '6', '8'].forEach((d, i) => mono(a, d, L[i], 160, { alpha: al }))
+      ;['2', '7', '5'].forEach((d, i) => mono(a, d, L[i], 225, { alpha: al }))
+      mono(a, '+', 66, 225, { alpha: al })
+      a.line(46, 262, 250, 262, { width: 3, alpha: al })
+      mono(a, '3', L[2], 315, { color: c.math, alpha: k(1.6, 2.1) })
+      mono(a, '1', L[1], 100, { size: 28, color: c.amber, alpha: k(2, 2.5) })
+      mono(a, '4', L[1], 315, { color: c.math, alpha: k(3.8, 4.3) })
+      mono(a, '1', L[0], 100, { size: 28, color: c.amber, alpha: k(4.2, 4.7) })
+      mono(a, '8', L[0], 315, { color: c.math, alpha: k(5.4, 5.9) })
+      a.text('8 + 5 = 13', 150, 380, { size: 24, weight: 800, align: 'center', alpha: k(1.6, 2.1) })
+      a.text('1 + 6 + 7 = 14', 150, 420, { size: 24, weight: 800, align: 'center', alpha: k(3.8, 4.3) })
+      a.text('1 + 5 + 2 = 8', 150, 460, { size: 24, weight: 800, align: 'center', alpha: k(5.4, 5.9) })
+      a.line(400, 60, 400, 470, { color: c.rule, width: 2, alpha: k(7, 7.4) })
+      // 뺄셈 724 − 358
+      const R = [520, 574, 628]
+      al = k(7, 7.4)
+      ;['7', '2', '4'].forEach((d, i) => mono(a, d, R[i], 160, { alpha: al }))
+      ;['3', '5', '8'].forEach((d, i) => mono(a, d, R[i], 225, { alpha: al }))
+      mono(a, '−', 466, 225, { alpha: al })
+      a.line(446, 262, 654, 262, { width: 3, alpha: al })
+      const p = k(7.5, 8.3)
+      ;[0, 1, 2].forEach((i) => a.strike(R[i] - 15, 160, 30, p))
+      ;['6', '11', '14'].forEach((d, i) => mono(a, d, R[i], 100, { size: 28, color: c.amber, alpha: k(7.9 + i * 0.15, 8.3 + i * 0.15) }))
+      mono(a, '6', R[2], 315, { color: c.math, alpha: k(8.6, 9) })
+      mono(a, '6', R[1], 315, { color: c.math, alpha: k(9.1, 9.5) })
+      mono(a, '3', R[0], 315, { color: c.math, alpha: k(9.6, 10) })
+      a.text('14 − 8 = 6', 560, 380, { size: 24, weight: 800, align: 'center', alpha: k(8.6, 9) })
+      a.text('11 − 5 = 6', 560, 420, { size: 24, weight: 800, align: 'center', alpha: k(9.1, 9.5) })
+      a.text('6 − 3 = 3', 560, 460, { size: 24, weight: 800, align: 'center', alpha: k(9.6, 10) })
+    },
+  }
+
+  S['e3-div'] = {
+    len: 11,
+    steps: [
+      [0, '사탕 14개를 4개씩 묶어 덜어 내요.'],
+      [3.5, '4개씩 <b>3묶음</b>이 되고 <b>2개</b>가 남아요.'],
+      [7, '14 ÷ 4 = 3 … 2. 나머지 2는 나누는 수 4보다 <b>작아요</b>.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const x = (i) => 88 + i * 48
+      for (let i = 0; i < 14; i++) {
+        const col = i >= 12 ? c.amber : c.math
+        a.dot(x(i), 160, { r: 16, color: col, alpha: k(0.1 + i * 0.12, 0.4 + i * 0.12) })
+      }
+      for (let g = 0; g < 3; g++) {
+        const al = k(3.6 + g * 0.7, 4 + g * 0.7)
+        a.box(x(g * 4) - 22, 128, 3 * 48 + 44, 64, { stroke: c.math, width: 3, alpha: al })
+        a.text(`${g + 1}묶음`, x(g * 4) + 72, 225, { size: 24, weight: 800, align: 'center', color: c.math, alpha: al })
+      }
+      const lal = k(5.8, 6.3)
+      a.ring(x(12), 160, 24, { color: c.red, width: 3, alpha: lal })
+      a.ring(x(13), 160, 24, { color: c.red, width: 3, alpha: lal })
+      a.text('남음', (x(12) + x(13)) / 2, 225, { size: 24, weight: 800, align: 'center', color: c.red, alpha: lal })
+      a.text('4개씩 3묶음, 남은 것 2개', 400, 300, { size: 28, weight: 800, align: 'center', alpha: k(6.3, 6.8) })
+      a.text('14 ÷ 4 = 3 … 2', 400, 370, { size: 46, weight: 900, align: 'center', color: c.math, alpha: k(7, 7.6) })
+      a.text('나머지 2 < 나누는 수 4 · 확인 4 × 3 + 2 = 14', 400, 440, {
+        size: 26,
+        weight: 800,
+        align: 'center',
+        color: c.sub,
+        alpha: k(7.8, 8.4),
+      })
+    },
+  }
+
+  S['e3-mul'] = {
+    len: 11,
+    steps: [
+      [0, '34씩 5줄: 한 줄에 십 모형 3개, 일 모형 4개'],
+      [3.5, '자리별로 곱해요. 30 × 5 = 150, 4 × 5 = 20'],
+      [7, '두 곱을 더해요. <b>34 × 5 = 170</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      for (let i = 0; i < 5; i++) {
+        const y = 70 + i * 46
+        const al = k(0.2 + i * 0.4, 0.6 + i * 0.4)
+        for (let j = 0; j < 3; j++) rodH(a, 50 + j * 112, y, 100, 26, c.math, al)
+        for (let j = 0; j < 4; j++) unit(a, 400 + j * 34, y, 26, c.amber, al)
+      }
+      a.text('34 × 5', 670, 160, { size: 42, weight: 900, align: 'center', alpha: k(1.5, 2) })
+      a.text('한 줄 = 34', 670, 220, { size: 24, weight: 800, align: 'center', color: c.sub, alpha: k(1.8, 2.3) })
+      const b1 = k(3.6, 4.1)
+      a.box(40, 60, 344, 230, { stroke: c.math, width: 3, dash: [8, 6], alpha: b1 })
+      a.text('30 × 5 = 150', 212, 322, { size: 28, weight: 900, align: 'center', color: c.math, alpha: b1 })
+      const b2 = k(4.8, 5.3)
+      a.box(392, 60, 144, 230, { stroke: c.amber, width: 3, dash: [8, 6], alpha: b2 })
+      a.text('4 × 5 = 20', 464, 322, { size: 28, weight: 900, align: 'center', color: c.amber, alpha: b2 })
+      a.text('150 + 20 = 170', 400, 410, { size: 44, weight: 900, align: 'center', alpha: k(7, 7.6) })
+    },
+  }
+
+  S['e3-plane'] = {
+    len: 10,
+    steps: [
+      [0, '<b>선분</b>은 두 점을 곧게 이은 선이에요.'],
+      [3, '<b>반직선</b>은 한쪽, <b>직선</b>은 양쪽으로 끝없이 늘인 선이에요.'],
+      [6.5, '직각 표시: 직각삼각형 1개, 직사각형 · 정사각형 4개'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      // 선분
+      let al = k(0.2, 0.8)
+      a.text('선분', 40, 70, { size: 26, weight: 800, alpha: al })
+      a.line(200, 70, 200 + 320 * k(0.5, 1.6), 70, { color: c.math, width: 4, alpha: al })
+      a.dot(200, 70, { r: 7, alpha: al })
+      a.dot(520, 70, { r: 7, alpha: k(1.4, 1.7) })
+      a.text('ㄱ', 200, 40, { size: 24, weight: 800, align: 'center', alpha: al })
+      a.text('ㄴ', 520, 40, { size: 24, weight: 800, align: 'center', alpha: k(1.4, 1.7) })
+      a.text('끝 2개', 660, 70, { size: 24, weight: 800, color: c.sub, alpha: k(1.8, 2.2) })
+      // 반직선
+      al = k(3, 3.5)
+      a.text('반직선', 40, 150, { size: 26, weight: 800, alpha: al })
+      a.arrow(200, 150, 200 + 400 * k(3.2, 4.2), 150, { color: c.amber, width: 4, head: 14, p: 1, alpha: al })
+      a.dot(200, 150, { r: 7, alpha: al })
+      a.dot(400, 150, { r: 7, alpha: al })
+      a.text('ㄱ', 200, 120, { size: 24, weight: 800, align: 'center', alpha: al })
+      a.text('ㄴ', 400, 120, { size: 24, weight: 800, align: 'center', alpha: al })
+      a.text('끝 1개', 660, 150, { size: 24, weight: 800, color: c.sub, alpha: k(4.2, 4.6) })
+      // 직선
+      al = k(4.4, 4.9)
+      const sp = 240 * k(4.6, 5.6)
+      a.text('직선', 40, 230, { size: 26, weight: 800, alpha: al })
+      a.arrow(400, 230, 400 - sp, 230, { color: c.green, width: 4, head: 14, alpha: al })
+      a.arrow(400, 230, 400 + sp, 230, { color: c.green, width: 4, head: 14, alpha: al })
+      a.dot(280, 230, { r: 7, alpha: al })
+      a.dot(520, 230, { r: 7, alpha: al })
+      a.text('ㄱ', 280, 200, { size: 24, weight: 800, align: 'center', alpha: al })
+      a.text('ㄴ', 520, 200, { size: 24, weight: 800, align: 'center', alpha: al })
+      a.text('끝 없음', 660, 230, { size: 24, weight: 800, color: c.sub, alpha: k(5.6, 6) })
+      a.line(30, 270, 770, 270, { color: c.rule, width: 2, alpha: k(6.5, 6.9) })
+      // 도형
+      al = k(6.5, 7.1)
+      const tri = [
+        [70, 430],
+        [230, 430],
+        [70, 300],
+      ]
+      const rect = [
+        [300, 310],
+        [520, 310],
+        [520, 430],
+        [300, 430],
+      ]
+      const sq = [
+        [590, 300],
+        [720, 300],
+        [720, 430],
+        [590, 430],
+      ]
+      a.fillPoly(tri, c.amber, 0.25 * al)
+      a.fillPoly(rect, c.math, 0.2 * al)
+      a.fillPoly(sq, c.green, 0.2 * al)
+      ;[tri, rect, sq].forEach((p) => a.poly(closed(p), { color: c.ink, width: 3, alpha: al }))
+      const ra = k(7.3, 7.9)
+      const mark = (x, y, dx, dy) =>
+        a.poly(
+          [
+            [x + dx * 16, y],
+            [x + dx * 16, y + dy * 16],
+            [x, y + dy * 16],
+          ],
+          { color: c.red, width: 2, alpha: ra },
+        )
+      mark(70, 430, 1, -1)
+      mark(300, 310, 1, 1)
+      mark(520, 310, -1, 1)
+      mark(520, 430, -1, -1)
+      mark(300, 430, 1, -1)
+      mark(590, 300, 1, 1)
+      mark(720, 300, -1, 1)
+      mark(720, 430, -1, -1)
+      mark(590, 430, 1, -1)
+      // 정사각형 네 변 같음 표시
+      const eq = k(8.2, 8.6)
+      a.line(655, 292, 655, 308, { color: c.ink, width: 3, alpha: eq })
+      a.line(655, 422, 655, 438, { color: c.ink, width: 3, alpha: eq })
+      a.line(582, 365, 598, 365, { color: c.ink, width: 3, alpha: eq })
+      a.line(712, 365, 728, 365, { color: c.ink, width: 3, alpha: eq })
+      a.text('직각삼각형', 150, 462, { size: 22, weight: 800, align: 'center', alpha: al })
+      a.text('직사각형', 410, 462, { size: 22, weight: 800, align: 'center', alpha: al })
+      a.text('정사각형', 655, 462, { size: 22, weight: 800, align: 'center', alpha: al })
+    },
+  }
+
+  S['e3-lentime'] = {
+    len: 11,
+    steps: [
+      [0, '1 cm를 똑같이 10칸으로 나눈 한 칸이 <b>1 mm</b>예요.'],
+      [3.5, '3 cm 6 mm = 30 mm + 6 mm = <b>36 mm</b>'],
+      [7, '시간은 <b>60</b>이 되면 윗단위로 올려요. 70분 = 1시간 10분'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const X = 80
+      const P = 100
+      a.text('1 cm = 10칸 → 한 칸 1 mm', 260, 56, { size: 26, weight: 800, align: 'center', color: c.marker, alpha: k(0.8, 1.3) })
+      const tp = k(3.6, 5)
+      if (tp > 0) a.box(X, 92, 360 * tp, 34, { fill: c.amber, alpha: 0.75, r: 0 })
+      a.box(X - 10, 140, 620, 72, { fill: c.paper2, stroke: c.sub, width: 2, r: 4 })
+      a.hl(X, 140, P, 34, k(0.5, 1.5), c.hl)
+      for (let mm = 0; mm <= 60; mm++) {
+        const x = X + mm * 10
+        const L = mm % 10 === 0 ? 32 : mm % 5 === 0 ? 22 : 12
+        a.line(x, 140, x, 140 + L, { color: c.ink, width: mm % 10 === 0 ? 2.5 : 1.5 })
+      }
+      for (let cm = 0; cm <= 6; cm++) a.text(cm, X + cm * P, 194, { size: 22, weight: 800, align: 'center' })
+      a.text('3 cm 6 mm = 30 mm + 6 mm = 36 mm', 400, 260, { size: 30, weight: 900, align: 'center', color: c.amber, alpha: k(5, 5.6) })
+      const ua = k(7, 7.5)
+      a.text('1 km = 1000 m', 140, 330, { size: 26, weight: 800, align: 'center', alpha: ua })
+      a.text('1분 = 60초', 400, 330, { size: 26, weight: 800, align: 'center', alpha: ua })
+      a.text('1시간 = 60분', 660, 330, { size: 26, weight: 800, align: 'center', alpha: ua })
+      a.text('40분 + 30분 = 70분 = 1시간 10분', 400, 410, { size: 30, weight: 900, align: 'center', color: c.math, alpha: k(7.8, 8.4) })
+    },
+  }
+
+  S['e3-dec'] = {
+    len: 10,
+    steps: [
+      [0, '1을 똑같이 10칸으로 나눈 한 칸이 <b>0.1</b>이에요.'],
+      [3.5, '0.1이 7개면 <b>0.7</b>이에요.'],
+      [6.5, '1과 0.3만큼은 <b>1.3</b>. 소수점 앞의 수가 더 큰 1.3이 더 커요.'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      const X = 80
+      const CW = 64
+      const n = t < 3.5 ? (t > 0.8 ? 1 : 0) : Math.max(1, Math.round(7 * k(3.6, 5.4)))
+      for (let i = 0; i < 10; i++) {
+        a.box(X + i * CW, 80, CW, 60, { fill: i < n ? (t < 3.5 ? c.amber : c.math) : c.paper2, alpha: i < n ? 0.7 : 1, r: 0 })
+        a.box(X + i * CW, 80, CW, 60, { stroke: c.ink, width: 2, r: 0 })
+      }
+      a.text('0', X, 165, { size: 24, weight: 800, align: 'center' })
+      a.text('1', X + 10 * CW, 165, { size: 24, weight: 800, align: 'center' })
+      a.text('0.1', X + CW / 2, 50, {
+        size: 24,
+        weight: 800,
+        align: 'center',
+        color: c.amber,
+        alpha: t < 3.5 ? k(1, 1.4) : 1 - k(3.5, 3.9),
+      })
+      a.text('0.1이 7개 = 0.7', 400, 210, { size: 30, weight: 900, align: 'center', color: c.math, alpha: k(5.2, 5.7) })
+      // 수직선 0~2
+      const al = k(6.5, 7)
+      const NX = (v) => X + v * 320
+      a.line(NX(0), 330, NX(2), 330, { color: c.ink, width: 3, alpha: al })
+      for (let i = 0; i <= 20; i++)
+        a.line(NX(i / 10), 330, NX(i / 10), i % 10 === 0 ? 352 : 342, { color: c.ink, width: i % 10 === 0 ? 3 : 1.5, alpha: al })
+      ;[0, 1, 2].forEach((v) => a.text(v, NX(v), 375, { size: 24, weight: 800, align: 'center', alpha: al }))
+      a.dot(NX(0.7), 330, { r: 9, color: c.math, alpha: k(7, 7.4) })
+      a.text('0.7', NX(0.7), 296, { size: 26, weight: 900, align: 'center', color: c.math, alpha: k(7, 7.4) })
+      a.dot(NX(1.3), 330, { r: 9, color: c.amber, alpha: k(7.5, 7.9) })
+      a.text('1.3', NX(1.3), 296, { size: 26, weight: 900, align: 'center', color: c.amber, alpha: k(7.5, 7.9) })
+      a.text('0.7 < 1.3  (소수점 앞의 수 0 < 1)', 400, 435, { size: 34, weight: 900, align: 'center', alpha: k(8.2, 8.7) })
+    },
+  }
+
+  S['e3-circle'] = {
+    len: 10,
+    steps: [
+      [0, '원의 한가운데 점이 <b>중심</b>이에요.'],
+      [3, '중심과 원 위의 한 점을 이은 선분이 <b>반지름</b>. 길이가 모두 같아요.'],
+      [6, '중심을 지나는 선분이 <b>지름</b>이에요. 지름 = 반지름 × 2'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const CX = 270
+      const CY = 250
+      const R = 190
+      a.ring(CX, CY, R, { color: c.ink, width: 4, p: k(0, 1.4) })
+      a.dot(CX, CY, { r: 8, color: c.red, alpha: k(1.2, 1.6) })
+      a.text('중심', CX - 34, CY + 32, { size: 24, weight: 800, align: 'center', color: c.red, alpha: k(1.4, 1.8) })
+      // 반지름 여러 개
+      const angs = [-PI / 4, -PI / 2, (-3 * PI) / 4, (-7 * PI) / 8]
+      angs.forEach((an, i) => {
+        const p = k(3.2 + i * 0.5, 3.7 + i * 0.5)
+        a.line(CX, CY, CX + R * p * Math.cos(an), CY + R * p * Math.sin(an), {
+          color: c.math,
+          width: i === 0 ? 5 : 3,
+          alpha: i === 0 ? 1 : 0.6,
+        })
+      })
+      a.text('5 cm', CX + 95 * Math.cos(-PI / 4) + 30, CY + 95 * Math.sin(-PI / 4) + 26, {
+        size: 24,
+        weight: 900,
+        align: 'center',
+        color: c.math,
+        alpha: k(3.8, 4.2),
+      })
+      // 지름
+      const d = k(6.2, 7.2)
+      a.line(CX - R, CY, CX - R + 2 * R * d, CY, { color: c.amber, width: 5 })
+      a.text('10 cm', CX + 110, CY + 30, { size: 24, weight: 900, align: 'center', color: c.amber, alpha: k(7.2, 7.6) })
+      a.text('중심: 한가운데 점', 510, 110, { size: 26, weight: 800, color: c.red, alpha: k(1.6, 2) })
+      a.text('반지름 5 cm', 510, 190, { size: 30, weight: 900, color: c.math, alpha: k(4, 4.4) })
+      a.text('지름 10 cm', 510, 270, { size: 30, weight: 900, color: c.amber, alpha: k(7.2, 7.6) })
+      a.text('지름 = 반지름 × 2', 510, 370, { size: 30, weight: 900, alpha: k(7.8, 8.3) })
+    },
+  }
+
+  S['e3-capwt'] = {
+    len: 11,
+    steps: [
+      [0, '1 L 그릇 눈금 10칸: 한 칸이 <b>100 mL</b>, 1 L = 1000 mL'],
+      [3.5, '2 L 600 mL = 2000 mL + 600 mL = <b>2600 mL</b>'],
+      [7, '무게도 1000씩: <b>1 kg = 1000 g</b>, 1 t = 1000 kg'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const Y0 = 120
+      const H = 260
+      const cups = [
+        [70, 10, k(0.3, 2)],
+        [220, 10, k(1, 2.6)],
+        [370, 6, k(3.6, 5)],
+      ]
+      cups.forEach(([x, full, p], i) => {
+        const al = i < 2 ? 1 : k(3.4, 3.8)
+        const h = (H * full * p) / 10
+        if (h > 1) a.box(x + 3, Y0 + H - h, 104, h, { fill: c.math, alpha: 0.45 * al, r: 0 })
+        a.poly(
+          [
+            [x, Y0],
+            [x, Y0 + H],
+            [x + 110, Y0 + H],
+            [x + 110, Y0],
+          ],
+          { color: c.ink, width: 3, alpha: al },
+        )
+        for (let j = 1; j < 10; j++)
+          a.line(x, Y0 + H - (H / 10) * j, x + (j === 5 ? 30 : 18), Y0 + H - (H / 10) * j, { color: c.ink, width: 2, alpha: al })
+        a.text(i < 2 ? '1 L' : '600 mL', x + 55, 410, {
+          size: 26,
+          weight: 900,
+          align: 'center',
+          alpha: k(i < 2 ? 2 + i * 0.4 : 5, i < 2 ? 2.4 + i * 0.4 : 5.4),
+        })
+      })
+      a.text('1 L = 1000 mL', 145, 70, { size: 28, weight: 900, align: 'center', color: c.math, alpha: k(2, 2.5) })
+      a.text('2 L 600 mL', 520, 150, { size: 32, weight: 900, alpha: k(5, 5.4) })
+      a.text('= 2000 mL + 600 mL', 520, 205, { size: 24, weight: 800, color: c.sub, alpha: k(5.4, 5.8) })
+      a.text('= 2600 mL', 520, 258, { size: 36, weight: 900, color: c.math, alpha: k(5.8, 6.2) })
+      a.text('1 kg = 1000 g', 520, 345, { size: 30, weight: 900, color: c.amber, alpha: k(7, 7.5) })
+      a.text('1 t = 1000 kg', 520, 405, { size: 30, weight: 900, color: c.amber, alpha: k(7.6, 8.1) })
+    },
+  }
+
+  S['e3-data'] = {
+    len: 11,
+    steps: [
+      [0, '큰 그림 1개는 <b>10명</b>, 작은 그림 1개는 <b>1명</b>이에요.'],
+      [3.5, '1반: 큰 그림 2개, 작은 그림 3개 → 20 + 3 = <b>23명</b>'],
+      [7, '그림 개수가 아니라 <b>나타내는 수</b>로 비교해요.'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      const la = k(0.1, 0.6)
+      a.dot(70, 50, { r: 20, color: c.math, alpha: la })
+      a.text('10명', 100, 50, { size: 26, weight: 800, alpha: la })
+      a.dot(230, 50, { r: 10, color: c.math, alpha: la })
+      a.text('1명', 250, 50, { size: 26, weight: 800, alpha: la })
+      const rows = [
+        ['1반', 2, 3],
+        ['2반', 3, 1],
+        ['3반', 1, 6],
+      ]
+      ;[95, 185, 275, 365].forEach((y) => a.line(40, y, 760, y, { color: c.rule, width: 2 }))
+      a.line(130, 95, 130, 365, { color: c.rule, width: 2 })
+      a.line(640, 95, 640, 365, { color: c.rule, width: 2 })
+      rows.forEach(([n, big, small], r) => {
+        const y = 140 + r * 90
+        const al = k(0.5 + r * 0.6, 0.9 + r * 0.6)
+        a.text(n, 85, y, { size: 26, weight: 800, align: 'center', alpha: al })
+        let x = 165
+        for (let i = 0; i < big; i++) {
+          a.dot(x + 20, y, { r: 20, color: c.math, alpha: al })
+          x += 50
+        }
+        for (let i = 0; i < small; i++) {
+          a.dot(x + 10, y, { r: 10, color: c.math, alpha: al })
+          x += 28
+        }
+        const v = big * 10 + small
+        const va = r === 0 ? k(4, 4.5) : k(5.6 + (r - 1) * 0.5, 6 + (r - 1) * 0.5)
+        a.text(`${v}명`, 700, y, { size: 28, weight: 900, align: 'center', color: c.marker, alpha: va })
+      })
+      if (t < 7) a.text('1반: 10 + 10 + 1 + 1 + 1 = 23', 400, 425, { size: 28, weight: 900, align: 'center', alpha: k(3.6, 4.1) })
+      else
+        a.text('3반은 그림 7개지만 16명, 2반은 4개지만 31명', 400, 425, {
+          size: 26,
+          weight: 900,
+          align: 'center',
+          color: c.red,
+          alpha: k(7, 7.5),
+        })
+    },
+  }
+})()
+
+// m2 초등 개념 장면 (초4~초6 수학): 수직선 · 모눈 · 도형 · 그래프로 눈에 보이게
+;(function () {
+  const S = (window.SCENES = window.SCENES || {})
+  const PI = Math.PI
+  const closed = (pts) => pts.concat([pts[0]])
+  // 타원 위의 점들 (a0~a1)
+  function ell(cx, cy, rx, ry, a0 = 0, a1 = PI * 2, n = 48) {
+    const pts = []
+    for (let i = 0; i <= n; i++) {
+      const t = a0 + ((a1 - a0) * i) / n
+      pts.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)])
+    }
+    return pts
+  }
+  // 부채꼴: 가운데 점 + 호 (a0~a1)
+  function sector(cx, cy, r, a0, a1, n = 18) {
+    const pts = [[cx, cy]]
+    for (let i = 0; i <= n; i++) {
+      const t = a0 + ((a1 - a0) * i) / n
+      pts.push([cx + r * Math.cos(t), cy + r * Math.sin(t)])
+    }
+    return pts
+  }
+  // 꼭짓점 v에서 p1, p2 쪽 사이(작은 쪽) 각을 칠하고, 가운데 방향을 돌려준다
+  function angleMark(a, v, p1, p2, r, col, al = 1) {
+    const a1 = Math.atan2(p1[1] - v[1], p1[0] - v[0])
+    const a2 = Math.atan2(p2[1] - v[1], p2[0] - v[0])
+    let d = a2 - a1
+    while (d > PI) d -= 2 * PI
+    while (d < -PI) d += 2 * PI
+    a.fillPoly(sector(v[0], v[1], r, a1, a1 + d), col, 0.6 * al)
+    return a1 + d / 2
+  }
+  // 숫자 상자 (hi: 강조 색)
+  function nbox(a, s, x, y, w, h, o = {}) {
+    const { c } = a
+    const al = o.alpha ?? 1
+    if (al <= 0.001) return
+    a.box(x - w / 2, y - h / 2, w, h, { fill: c.paper2, alpha: al, r: 8 })
+    if (o.hi) a.box(x - w / 2, y - h / 2, w, h, { fill: o.hi, alpha: 0.45 * al, r: 8 })
+    a.box(x - w / 2, y - h / 2, w, h, { stroke: o.hi || c.rule, width: o.hi ? 3 : 2, alpha: al, r: 8 })
+    a.text(s, x, y, { size: o.size || 26, weight: 800, align: 'center', alpha: al, font: o.font, color: o.color })
+  }
+  // 아래 괄호 (끝이 위로)
+  function under(a, x1, x2, y, o = {}) {
+    a.poly(
+      [
+        [x1, y - 12],
+        [x1, y],
+        [x2, y],
+        [x2, y - 12],
+      ],
+      { color: o.color || a.c.sub, width: 3, alpha: o.alpha ?? 1 },
+    )
+  }
+  // 위 괄호 (끝이 아래로)
+  function over(a, x1, x2, y, o = {}) {
+    a.poly(
+      [
+        [x1, y + 12],
+        [x1, y],
+        [x2, y],
+        [x2, y + 12],
+      ],
+      { color: o.color || a.c.sub, width: 3, alpha: o.alpha ?? 1 },
+    )
+  }
+  // 한 글자씩 같은 간격으로 쓰기
+  function monoRow(a, str, x0, y, cw, o = {}) {
+    ;[...str].forEach((ch, i) => {
+      if (ch !== ' ')
+        a.text(ch, x0 + (i + 0.5) * cw, y, {
+          size: o.size || 50,
+          weight: 800,
+          font: a.MONO,
+          align: 'center',
+          color: o.color,
+          alpha: o.alpha ?? 1,
+        })
+    })
+  }
+  // 모눈
+  function grid(a, x, y, cols, rows, u, al = 1) {
+    const { c } = a
+    for (let i = 0; i <= cols; i++) a.line(x + i * u, y, x + i * u, y + rows * u, { color: c.rule, width: 1, alpha: 0.8 * al })
+    for (let j = 0; j <= rows; j++) a.line(x, y + j * u, x + cols * u, y + j * u, { color: c.rule, width: 1, alpha: 0.8 * al })
+  }
+  // 칸 칠한 막대 (n칸 중 k칸)
+  function bar(a, x, y, w, h, n, k, col, al = 1) {
+    const { c } = a
+    for (let i = 0; i < n; i++) {
+      a.box(x + (w / n) * i, y, w / n, h, { fill: i < k ? col : c.paper2, alpha: (i < k ? 0.75 : 1) * al, r: 0 })
+      a.box(x + (w / n) * i, y, w / n, h, { stroke: c.ink, width: 2, r: 0, alpha: al })
+    }
+  }
+  // 불투명하게 칠하기 (겹쳐 그릴 때 뒤가 비치지 않게)
+  function solid(a, pts, col, f, al = 1) {
+    a.fillPoly(pts, a.c.paper2, al)
+    a.fillPoly(pts, col, f * al)
+    a.poly(closed(pts), { color: a.c.ink, width: 1.5, alpha: al })
+  }
+  // 곡선 화살표 (x1 → x2, 위로 볼록)
+  function hop(a, x1, x2, y, h, o = {}) {
+    const pts = []
+    for (let i = 0; i <= 20; i++) {
+      const u = i / 20
+      pts.push([x1 + (x2 - x1) * u, y - 4 * h * u * (1 - u)])
+    }
+    const p = o.p ?? 1
+    if (p <= 0) return
+    a.poly(pts, { color: o.color || a.c.sub, width: 3, p })
+    if (p >= 0.98) a.arrow(pts[18][0], pts[18][1], pts[20][0], pts[20][1], { color: o.color || a.c.sub, width: 3, head: 10 })
+  }
+  // 변 가운데 같은 길이 표시
+  function tick(a, p, q, o = {}) {
+    const mx = (p[0] + q[0]) / 2
+    const my = (p[1] + q[1]) / 2
+    const L = Math.hypot(q[0] - p[0], q[1] - p[1])
+    const nx = -(q[1] - p[1]) / L
+    const ny = (q[0] - p[0]) / L
+    a.line(mx - nx * 9, my - ny * 9, mx + nx * 9, my + ny * 9, { color: o.color || a.c.red, width: 3, alpha: o.alpha ?? 1 })
+  }
+  // 직각 표시 (꼭짓점 v, 두 방향 단위 벡터)
+  function rightMark(a, v, d1, d2, s = 14, al = 1) {
+    a.poly(
+      [
+        [v[0] + d1[0] * s, v[1] + d1[1] * s],
+        [v[0] + d1[0] * s + d2[0] * s, v[1] + d1[1] * s + d2[1] * s],
+        [v[0] + d2[0] * s, v[1] + d2[1] * s],
+      ],
+      { color: a.c.ink, width: 2, alpha: al },
+    )
+  }
+
+  // ───────── 초4 ─────────
+  S['e4-big'] = {
+    len: 10,
+    steps: [
+      [0, '720503000을 오른쪽부터 <b>네 자리씩</b> 끊어요.'],
+      [3.5, '끊은 자리에 오른쪽부터 차례로 <b>만, 억</b>을 붙여요.'],
+      [6.5, '<b>7억 2050만 3000</b> → 칠억 이천오십만 삼천'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const groups = [['7'], ['2', '0', '5', '0'], ['3', '0', '0', '0']]
+      const places = ['억', '천만', '백만', '십만', '만', '천', '백', '십', '일']
+      const W = 60
+      const xs = []
+      const gx = []
+      let x = 68
+      groups.forEach((g) => {
+        const st = x
+        g.forEach((d, di) => {
+          xs.push(x + W / 2)
+          x += W + (di < g.length - 1 ? 6 : 0)
+        })
+        gx.push([st, x])
+        x += 44
+      })
+      const ds = groups.flat()
+      ds.forEach((d, i) => {
+        nbox(a, d, xs[i], 230, 58, 70, { size: 40, font: a.MONO, alpha: k(0.2 + i * 0.1, 0.5 + i * 0.1) })
+        a.text(places[i], xs[i], 300, { size: 22, weight: 700, align: 'center', color: c.sub, alpha: k(1, 1.5) })
+      })
+      // 끊는 선: 오른쪽부터
+      const cut2 = (gx[1][1] + gx[2][0]) / 2
+      const cut1 = (gx[0][1] + gx[1][0]) / 2
+      a.line(cut2, 180, cut2, 330, { color: c.red, width: 3, dash: [8, 6], alpha: k(1.6, 2) })
+      a.line(cut1, 180, cut1, 330, { color: c.red, width: 3, dash: [8, 6], alpha: k(2.3, 2.7) })
+      a.text('만', (gx[1][0] + gx[1][1]) / 2, 160, { size: 32, weight: 900, align: 'center', color: c.math, alpha: k(3.7, 4.1) })
+      a.text('억', (gx[0][0] + gx[0][1]) / 2, 160, { size: 32, weight: 900, align: 'center', color: c.math, alpha: k(4.3, 4.7) })
+      a.text('1만이 10000개 → 1억,  1억이 10000개 → 1조', 400, 80, {
+        size: 24,
+        weight: 700,
+        align: 'center',
+        color: c.sub,
+        alpha: k(5, 5.4),
+      })
+      a.text('7억 2050만 3000', 400, 385, { size: 36, weight: 900, align: 'center', alpha: k(6.6, 7) })
+      a.text('칠억 이천오십만 삼천', 400, 440, { size: 30, weight: 800, align: 'center', color: c.math, alpha: k(7.4, 7.8) })
+    },
+  }
+
+  S['e4-angle'] = {
+    len: 10.5,
+    steps: [
+      [0, '삼각형의 세 각에 색을 칠해요: 50°, 60°, 70°'],
+      [3, '세 각을 한 점에 모으면 일직선 → 합은 <b>180°</b>'],
+      [6.5, '사각형은 삼각형 2개로 나뉘어서 <b>360°</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const A = [40, 380]
+      const B = [300, 380]
+      const AC = (260 * Math.sin((60 * PI) / 180)) / Math.sin((70 * PI) / 180)
+      const C = [40 + AC * Math.cos((50 * PI) / 180), 380 - AC * Math.sin((50 * PI) / 180)]
+      const marks = [
+        [A, B, C, c.amber, '50°'],
+        [B, A, C, c.green, '60°'],
+        [C, A, B, c.math, '70°'],
+      ]
+      marks.forEach(([v, p, q, col, lab], i) => {
+        const al = k(1.2 + i * 0.4, 1.6 + i * 0.4)
+        const mid = angleMark(a, v, p, q, 36, col, al)
+        a.text(lab, v[0] + 64 * Math.cos(mid), v[1] + 64 * Math.sin(mid), { size: 22, weight: 800, align: 'center', alpha: al })
+      })
+      a.poly(closed([A, B, C]), { color: c.ink, width: 3, p: k(0.2, 1.2) })
+      a.text('삼각형', 170, 410, { size: 24, weight: 800, align: 'center', color: c.sub, alpha: k(1, 1.4) })
+      // 세 각을 모은 반원
+      const O = [450, 360]
+      const parts = [
+        [50, c.amber, '50°'],
+        [70, c.math, '70°'],
+        [60, c.green, '60°'],
+      ]
+      let st = PI
+      parts.forEach(([deg, col, lab], i) => {
+        const al = k(3.2 + i * 0.5, 3.6 + i * 0.5)
+        const en = st + (deg * PI) / 180
+        a.fillPoly(sector(O[0], O[1], 120, st, en), col, 0.6 * al)
+        a.line(O[0], O[1], O[0] + 120 * Math.cos(st), O[1] + 120 * Math.sin(st), { color: c.ink, width: 2, alpha: al })
+        const m = (st + en) / 2
+        a.text(lab, O[0] + 80 * Math.cos(m), O[1] + 80 * Math.sin(m), { size: 22, weight: 800, align: 'center', alpha: al })
+        st = en
+      })
+      a.line(320, 360, 580, 360, { color: c.ink, width: 4, alpha: k(4.6, 5) })
+      a.text('50° + 60° + 70° = 180°', 450, 410, { size: 24, weight: 900, align: 'center', color: c.math, alpha: k(4.8, 5.2) })
+      // 사각형 = 삼각형 2개
+      const al3 = k(6.6, 7.2)
+      const Q = [
+        [600, 380],
+        [770, 380],
+        [745, 215],
+        [625, 250],
+      ]
+      a.fillPoly([Q[0], Q[1], Q[2]], c.amber, 0.4 * al3)
+      a.fillPoly([Q[0], Q[2], Q[3]], c.green, 0.4 * al3)
+      a.poly(closed(Q), { color: c.ink, width: 3, alpha: al3 })
+      a.line(Q[0][0], Q[0][1], Q[2][0], Q[2][1], { color: c.red, width: 3, dash: [8, 6], alpha: k(7.4, 7.8) })
+      a.text('180°', 708, 330, { size: 22, weight: 800, align: 'center', alpha: k(7.8, 8.2) })
+      a.text('180°', 654, 280, { size: 22, weight: 800, align: 'center', alpha: k(7.8, 8.2) })
+      a.text('180° × 2 = 360°', 685, 445, { size: 24, weight: 900, align: 'center', color: c.math, alpha: k(8.4, 8.8) })
+    },
+  }
+
+  S['e4-muldiv'] = {
+    len: 10.5,
+    steps: [
+      [0, '312 × 24는 24를 <b>20과 4</b>로 나눠 곱해요.'],
+      [3.5, '312 × 20 = 6240, 312 × 4 = 1248'],
+      [6.8, '두 부분을 더하면 6240 + 1248 = <b>7488</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const al = k(0.3, 1)
+      a.box(100, 80, 420, 250, { fill: c.math, alpha: 0.3 * al, r: 0 })
+      a.box(100, 330, 420, 50, { fill: c.amber, alpha: 0.45 * al, r: 0 })
+      a.box(100, 80, 420, 300, { stroke: c.ink, width: 3, r: 0, alpha: al })
+      a.line(100, 330, 520, 330, { color: c.ink, width: 3, dash: [8, 6], alpha: k(1.2, 1.8) })
+      a.text('312', 310, 56, { size: 28, weight: 900, align: 'center', alpha: al })
+      a.text('20', 72, 205, { size: 28, weight: 900, align: 'center', color: c.math, alpha: k(1.2, 1.8) })
+      a.text('4', 72, 355, { size: 28, weight: 900, align: 'center', color: c.amber, alpha: k(1.2, 1.8) })
+      a.text('312 × 20 = 6240', 310, 205, { size: 30, weight: 900, align: 'center', alpha: k(3.6, 4) })
+      a.text('312 × 4 = 1248', 310, 355, { size: 24, weight: 900, align: 'center', alpha: k(4.2, 4.6) })
+      // 세로셈
+      const R = 740
+      const mo = (s, y, o = {}) => a.text(s, R, y, { size: 32, weight: 800, font: a.MONO, align: 'right', ...o })
+      mo('312', 100, { alpha: al })
+      mo('24', 145, { alpha: al })
+      a.text('×', 615, 145, { size: 32, weight: 800, align: 'center', alpha: al })
+      a.line(600, 172, 748, 172, { color: c.ink, width: 3, alpha: al })
+      mo('1248', 205, { alpha: k(4.2, 4.6), color: c.amber })
+      mo('6240', 250, { alpha: k(3.6, 4), color: c.math })
+      a.line(600, 277, 748, 277, { color: c.ink, width: 3, alpha: k(6.9, 7.2) })
+      mo('7488', 312, { alpha: k(7, 7.5), color: c.green })
+      a.text('6240 + 1248 = 7488', 310, 430, { size: 30, weight: 900, align: 'center', color: c.green, alpha: k(7.2, 7.6) })
+    },
+  }
+
+  S['e4-bar'] = {
+    len: 11,
+    steps: [
+      [0, '막대그래프: 눈금 한 칸이 <b>2명</b>이면 7칸은 14명'],
+      [4, '꺾은선그래프: 점을 찍고 선분으로 이어요.'],
+      [7.5, '선이 가장 많이 기운 10시 → 11시에 <b>4도</b> 올랐어요.'],
+    ],
+    draw(a) {
+      const { c, k, lin } = a
+      // 막대그래프
+      for (let i = 0; i <= 8; i++) a.line(70, 400 - i * 40, 370, 400 - i * 40, { color: c.rule, width: 1 })
+      for (let i = 0; i <= 8; i += 2) a.text(i * 2, 60, 400 - i * 40, { size: 22, weight: 700, align: 'right', color: c.sub })
+      a.line(70, 80, 70, 400, { color: c.ink, width: 2 })
+      a.line(70, 400, 370, 400, { color: c.ink, width: 2 })
+      a.text('(명) 한 칸 = 2명', 70, 52, { size: 22, weight: 800, color: c.sub })
+      const bars = [
+        ['축구', 7],
+        ['야구', 4],
+        ['농구', 5],
+        ['배구', 3],
+      ]
+      bars.forEach(([nm, n], i) => {
+        const x = 115 + i * 72
+        const h = n * 40 * k(0.3 + i * 0.3, 1.2 + i * 0.3)
+        a.box(x - 22, 400 - h, 44, h, { fill: c.math, alpha: i === 0 ? 0.85 : 0.5, r: 0 })
+        a.text(nm, x, 425, { size: 22, weight: 800, align: 'center' })
+      })
+      a.text('14명', 115, 100, { size: 22, weight: 900, align: 'center', color: c.math, alpha: k(2.4, 2.8) })
+      // 꺾은선그래프
+      const al = k(4, 4.4)
+      const sy = (v) => 400 - v * (320 / 24)
+      for (let v = 0; v <= 24; v += 4) {
+        a.line(450, sy(v), 770, sy(v), { color: c.rule, width: 1, alpha: al })
+        a.text(v, 440, sy(v), { size: 22, weight: 700, align: 'right', color: c.sub, alpha: al })
+      }
+      a.line(450, 80, 450, 400, { color: c.ink, width: 2, alpha: al })
+      a.line(450, 400, 770, 400, { color: c.ink, width: 2, alpha: al })
+      a.text('(도)', 450, 52, { size: 22, weight: 800, color: c.sub, alpha: al })
+      const tx = [480, 550, 620, 690, 750]
+      const tv = [12, 14, 18, 19, 21]
+      const lab = ['9시', '10시', '11시', '12시', '1시']
+      const pts = tx.map((x, i) => [x, sy(tv[i])])
+      a.poly(pts, { color: c.math, width: 4, p: lin(4.6, 6.4) })
+      pts.forEach((p, i) => {
+        const pa = k(4.6 + i * 0.4, 4.9 + i * 0.4)
+        a.dot(p[0], p[1], { r: 7, color: c.math, alpha: pa })
+        a.text(lab[i], p[0], 425, { size: 22, weight: 800, align: 'center', alpha: al })
+      })
+      const hl = k(7.6, 8.2)
+      a.line(pts[1][0], pts[1][1], pts[2][0], pts[2][1], { color: c.red, width: 7, alpha: hl })
+      a.text('+4도', 600, 262, { size: 24, weight: 900, align: 'center', color: c.red, alpha: hl })
+    },
+  }
+
+  S['e4-pattern'] = {
+    len: 10,
+    steps: [
+      [0, '옆 수와의 차를 구하면 <b>4씩</b> 커져요.'],
+      [3.5, '그래서 다음 수는 15 + 4 = <b>19</b>'],
+      [6.5, '차가 일정하지 않으면 몇 배인지 봐요 → <b>3배씩</b>, 다음은 162'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      const xs = [120, 260, 400, 540, 680]
+      const r1 = [3, 7, 11, 15]
+      xs.forEach((x, i) => {
+        const v = i < 4 ? r1[i] : t > 4 ? 19 : '?'
+        nbox(a, v, x, 160, 100, 64, {
+          size: 34,
+          font: a.MONO,
+          alpha: k(0.2 + i * 0.15, 0.5 + i * 0.15),
+          hi: i === 4 && t > 4 ? c.green : null,
+        })
+      })
+      for (let i = 0; i < 4; i++) {
+        const s0 = i < 3 ? 0.9 + i * 0.6 : 3.6
+        hop(a, xs[i] + 22, xs[i + 1] - 22, 126, 26, { p: k(s0, s0 + 0.5), color: c.math })
+        a.text('+4', (xs[i] + xs[i + 1]) / 2, 78, { size: 24, weight: 900, align: 'center', color: c.math, alpha: k(s0 + 0.3, s0 + 0.6) })
+      }
+      const r2 = [2, 6, 18, 54, 162]
+      xs.forEach((x, i) => {
+        nbox(a, r2[i], x, 370, 100, 64, {
+          size: 34,
+          font: a.MONO,
+          alpha: k(6.6 + i * 0.15, 6.9 + i * 0.15) * (i === 4 ? k(9, 9.3) : 1),
+          hi: i === 4 ? c.green : null,
+        })
+      })
+      for (let i = 0; i < 4; i++) {
+        const s0 = 7.3 + i * 0.4
+        hop(a, xs[i] + 22, xs[i + 1] - 22, 336, 26, { p: k(s0, s0 + 0.4), color: c.amber })
+        a.text('× 3', (xs[i] + xs[i + 1]) / 2, 288, {
+          size: 24,
+          weight: 900,
+          align: 'center',
+          color: c.amber,
+          alpha: k(s0 + 0.2, s0 + 0.5),
+        })
+      }
+    },
+  }
+
+  S['e4-decadd'] = {
+    len: 10,
+    steps: [
+      [0, '2.7 + 1.85는 <b>소수점</b>을 세로로 맞춰 써요.'],
+      [3.5, '빈자리에는 0이 있다고 봐요: 2.7 = 2.70'],
+      [6.5, '같은 자리끼리 더하면 <b>4.55</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const X = { one: 330, pt: 372, ten: 414, hun: 474 }
+      const d = (s, x, y, o = {}) => a.text(s, x, y, { size: 52, weight: 800, font: a.MONO, align: 'center', ...o })
+      a.text('1', X.one, 88, { size: 22, weight: 800, align: 'center', color: c.sub })
+      a.text('0.1', X.ten, 88, { size: 22, weight: 800, align: 'center', color: c.sub })
+      a.text('0.01', X.hun, 88, { size: 22, weight: 800, align: 'center', color: c.sub })
+      const al1 = k(0.2, 0.6)
+      d('2', X.one, 160, { alpha: al1 })
+      d('.', X.pt, 160, { alpha: al1 })
+      d('7', X.ten, 160, { alpha: al1 })
+      d('0', X.hun, 160, { alpha: k(3.7, 4.2), color: c.amber })
+      const al2 = k(0.7, 1.1)
+      d('+', 250, 235, { alpha: al2 })
+      d('1', X.one, 235, { alpha: al2 })
+      d('.', X.pt, 235, { alpha: al2 })
+      d('8', X.ten, 235, { alpha: al2 })
+      d('5', X.hun, 235, { alpha: al2 })
+      a.line(X.pt, 125, X.pt, 370, { color: c.red, width: 3, dash: [8, 6], alpha: k(1.4, 2) })
+      a.text('소수점', X.pt, 398, { size: 22, weight: 800, align: 'center', color: c.red, alpha: k(1.6, 2.1) })
+      a.line(230, 280, 510, 280, { color: c.ink, width: 3, alpha: al2 })
+      a.text('2.7 = 2.70', 570, 160, { size: 30, weight: 900, color: c.amber, alpha: k(4.2, 4.6) })
+      d('5', X.hun, 335, { alpha: k(6.8, 7.2), color: c.green })
+      d('5', X.ten, 335, { alpha: k(7.3, 7.7), color: c.green })
+      a.text('1', X.one, 120, { size: 24, weight: 900, align: 'center', color: c.red, alpha: k(7.5, 7.8) })
+      d('.', X.pt, 335, { alpha: k(7.6, 8), color: c.green })
+      d('4', X.one, 335, { alpha: k(7.9, 8.3), color: c.green })
+      a.text('7 + 8 = 15', 570, 225, { size: 22, weight: 800, color: c.sub, alpha: k(7.3, 7.7) })
+      a.text('→ 1을 받아올려요', 570, 258, { size: 22, weight: 800, color: c.sub, alpha: k(7.3, 7.7) })
+      a.text('2.7 + 1.85 = 4.55', 400, 448, { size: 32, weight: 900, align: 'center', color: c.green, alpha: k(8.4, 8.8) })
+    },
+  }
+
+  S['e4-tri'] = {
+    len: 11,
+    steps: [
+      [0, '각으로 나누기: 세 각이 모두 예각 · 한 각이 직각 · 한 각이 둔각'],
+      [4, '변으로 나누기: 두 변이 같으면 <b>이등변삼각형</b>, 세 변이 같으면 <b>정삼각형</b>'],
+      [7.5, '이등변삼각형은 두 각이, 정삼각형은 세 각(60°)이 모두 같아요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const tris = [
+        [
+          [
+            [70, 200],
+            [230, 200],
+            [170, 62],
+          ],
+          '예각삼각형',
+          150,
+          c.green,
+        ],
+        [
+          [
+            [320, 200],
+            [480, 200],
+            [320, 70],
+          ],
+          '직각삼각형',
+          400,
+          c.math,
+        ],
+        [
+          [
+            [560, 200],
+            [760, 200],
+            [600, 165],
+          ],
+          '둔각삼각형',
+          660,
+          c.amber,
+        ],
+      ]
+      tris.forEach(([pts, nm, cx, col], i) => {
+        const al = k(0.3 + i * 0.8, 0.8 + i * 0.8)
+        a.fillPoly(pts, col, 0.3 * al)
+        a.poly(closed(pts), { color: c.ink, width: 3, alpha: al })
+        a.text(nm, cx, 230, { size: 24, weight: 900, align: 'center', alpha: al })
+      })
+      rightMark(a, [320, 200], [1, 0], [0, -1], 16, k(1.1, 1.6))
+      angleMark(a, [600, 165], [560, 200], [760, 200], 26, c.red, k(1.9, 2.4))
+      // 이등변삼각형 · 정삼각형
+      const I = [
+        [140, 430],
+        [340, 430],
+        [240, 285],
+      ]
+      const E = [
+        [480, 430],
+        [660, 430],
+        [570, 430 - 90 * Math.sqrt(3)],
+      ]
+      const ai = k(4.1, 4.7)
+      const ae = k(4.8, 5.4)
+      a.fillPoly(I, c.math, 0.2 * ai)
+      a.poly(closed(I), { color: c.ink, width: 3, alpha: ai })
+      a.text('이등변삼각형', 240, 460, { size: 24, weight: 900, align: 'center', alpha: ai })
+      a.fillPoly(E, c.green, 0.2 * ae)
+      a.poly(closed(E), { color: c.ink, width: 3, alpha: ae })
+      a.text('정삼각형', 570, 460, { size: 24, weight: 900, align: 'center', alpha: ae })
+      const tk = k(5.6, 6.2)
+      tick(a, I[0], I[2], { alpha: tk })
+      tick(a, I[1], I[2], { alpha: tk })
+      tick(a, E[0], E[1], { alpha: tk })
+      tick(a, E[1], E[2], { alpha: tk })
+      tick(a, E[2], E[0], { alpha: tk })
+      const am = k(7.6, 8.2)
+      angleMark(a, I[0], I[1], I[2], 30, c.amber, am)
+      angleMark(a, I[1], I[0], I[2], 30, c.amber, am)
+      const g = [(E[0][0] + E[1][0] + E[2][0]) / 3, (E[0][1] + E[1][1] + E[2][1]) / 3]
+      E.forEach((v) => {
+        a.text('60°', v[0] + (g[0] - v[0]) * 0.5, v[1] + (g[1] - v[1]) * 0.5, {
+          size: 22,
+          weight: 900,
+          align: 'center',
+          color: c.green,
+          alpha: k(8.4, 8.8),
+        })
+      })
+    },
+  }
+
+  S['e4-quad'] = {
+    len: 10,
+    steps: [
+      [0, '평행한 변이 한 쌍이라도 있으면 <b>사다리꼴</b>'],
+      [3, '두 쌍이 평행하면 <b>평행사변형</b>, 네 변이 같으면 <b>마름모</b>'],
+      [6.5, '네 각이 직각이면 직사각형, 네 변까지 같으면 <b>정사각형</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const A = c.amber
+      const G = c.green
+      const N = c.ink
+      // [꼭짓점(왼아래부터 시계 반대), 변 색(아래 · 오른쪽 · 위 · 왼쪽), 이름, 규칙, 가운데 x, 나타나는 때]
+      const shapes = [
+        [
+          [
+            [25, 230],
+            [155, 230],
+            [125, 130],
+            [60, 130],
+          ],
+          [A, N, A, N],
+          '사다리꼴',
+          ['평행 1쌍 이상'],
+          90,
+          0.3,
+        ],
+        [
+          [
+            [180, 230],
+            [280, 230],
+            [310, 130],
+            [210, 130],
+          ],
+          [A, G, A, G],
+          '평행사변형',
+          ['평행 2쌍'],
+          245,
+          3.2,
+        ],
+        [
+          [
+            [333, 230],
+            [423, 230],
+            [468, 152],
+            [378, 152],
+          ],
+          [A, G, A, G],
+          '마름모',
+          ['네 변 같음'],
+          400,
+          4,
+        ],
+        [
+          [
+            [495, 230],
+            [615, 230],
+            [615, 140],
+            [495, 140],
+          ],
+          [A, G, A, G],
+          '직사각형',
+          ['네 각 직각'],
+          555,
+          6.6,
+        ],
+        [
+          [
+            [665, 230],
+            [755, 230],
+            [755, 140],
+            [665, 140],
+          ],
+          [A, G, A, G],
+          '정사각형',
+          ['네 변 같음', '네 각 직각'],
+          710,
+          7.4,
+        ],
+      ]
+      shapes.forEach(([pts0, cols, nm, rules, cx, s0], si) => {
+        const pts = pts0.map(([x, y]) => [x, y - 45])
+        const al = k(s0, s0 + 0.6)
+        if (al <= 0) return
+        a.fillPoly(pts, c.paper2, al)
+        for (let i = 0; i < 4; i++) {
+          const p = pts[i]
+          const q = pts[(i + 1) % 4]
+          a.line(p[0], p[1], q[0], q[1], { color: cols[i], width: cols[i] === N ? 3 : 5, alpha: al })
+        }
+        if (si === 2 || si === 4) for (let i = 0; i < 4; i++) tick(a, pts[i], pts[(i + 1) % 4], { alpha: al, color: c.red })
+        if (si >= 3) {
+          const [p0, p1, p2, p3] = pts
+          rightMark(a, p0, [1, 0], [0, -1], 12, al)
+          rightMark(a, p1, [-1, 0], [0, -1], 12, al)
+          rightMark(a, p2, [-1, 0], [0, 1], 12, al)
+          rightMark(a, p3, [1, 0], [0, 1], 12, al)
+        }
+        a.text(nm, cx, 225, { size: 24, weight: 900, align: 'center', alpha: al })
+        rules.forEach((r, j) => a.text(r, cx, 265 + j * 32, { size: 22, weight: 700, align: 'center', color: c.sub, alpha: al }))
+      })
+      a.text('정사각형은 직사각형이면서 마름모예요.', 400, 375, {
+        size: 28,
+        weight: 900,
+        align: 'center',
+        color: c.math,
+        alpha: k(8.4, 8.8),
+      })
+      a.text('평행사변형 · 마름모 · 직사각형도 모두 사다리꼴이에요.', 400, 430, {
+        size: 24,
+        weight: 800,
+        align: 'center',
+        color: c.sub,
+        alpha: k(8.8, 9.2),
+      })
+    },
+  }
+
+  S['e4-move'] = {
+    len: 10.5,
+    steps: [
+      [0, '<b>밀기</b>: 모양은 그대로이고 자리만 바뀌어요.'],
+      [3, '<b>뒤집기</b>: 오른쪽으로 뒤집으면 왼쪽과 오른쪽이 바뀌어요.'],
+      [6.5, '<b>돌리기</b>: 시계 방향으로 90° 돌리면 위쪽이 오른쪽으로 가요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const U = 40
+      const L = [
+        [0, 0],
+        [1, 0],
+        [1, 2],
+        [2, 2],
+        [2, 3],
+        [0, 3],
+      ]
+      const at = (ox, oy) => L.map(([u, v]) => [ox + u * U, oy + v * U])
+      const shape = (pts, dot, al, ghost) => {
+        if (ghost) {
+          a.poly(closed(pts), { color: c.sub, width: 2, dash: [6, 5], alpha: al })
+          return
+        }
+        a.fillPoly(pts, c.math, 0.45 * al)
+        a.poly(closed(pts), { color: c.ink, width: 3, alpha: al })
+        a.dot(dot[0], dot[1], { r: 7, color: c.red, alpha: al })
+      }
+      // 밀기
+      const t1 = k(0.2, 0.6)
+      a.text('밀기', 145, 80, { size: 28, weight: 900, align: 'center', alpha: t1 })
+      shape(at(40, 170), null, t1, true)
+      const dx = 110 * k(0.8, 2.2)
+      shape(at(40 + dx, 170), [40 + dx + 20, 190], t1)
+      a.arrow(80, 145, 190, 145, { color: c.amber, width: 3, p: k(0.8, 2.2) })
+      a.text('모양 그대로, 자리만', 145, 350, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: k(2, 2.4) })
+      // 뒤집기
+      const t2 = k(3, 3.4)
+      a.text('뒤집기', 400, 80, { size: 28, weight: 900, align: 'center', alpha: t2 })
+      shape(at(300, 170), null, t2, true)
+      a.line(400, 150, 400, 310, { color: c.red, width: 3, dash: [8, 6], alpha: t2 })
+      const f = 1 - 2 * k(3.6, 5.2)
+      const fl = at(300, 170).map(([x, y]) => [400 + (x - 400) * f, y])
+      shape(fl, [400 + (320 - 400) * f, 190], t2)
+      a.text('왼쪽 ↔ 오른쪽', 400, 350, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: k(5, 5.4) })
+      // 돌리기
+      const t3 = k(6.5, 6.9)
+      a.text('돌리기', 655, 80, { size: 28, weight: 900, align: 'center', alpha: t3 })
+      shape(at(550, 170), null, t3, true)
+      const th = (PI / 2) * k(7, 8.6)
+      const rot = ([u, v]) => {
+        const x = (u - 1) * U
+        const y = (v - 1.5) * U
+        return [700 + x * Math.cos(th) - y * Math.sin(th), 230 + x * Math.sin(th) + y * Math.cos(th)]
+      }
+      shape(L.map(rot), rot([0.5, 0.5]), t3)
+      const arc = ell(700, 230, 96, 96, (-130 * PI) / 180, (-45 * PI) / 180, 20)
+      a.poly(arc, { color: c.amber, width: 3, alpha: t3 })
+      a.arrow(arc[18][0], arc[18][1], arc[20][0], arc[20][1], { color: c.amber, width: 3, head: 10, alpha: t3 })
+      a.text('위쪽 → 오른쪽', 655, 350, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: k(8.6, 9) })
+      a.text('시계 방향 90° = 시계 반대 방향 270°', 400, 430, { size: 24, weight: 900, align: 'center', color: c.math, alpha: k(9, 9.4) })
+    },
+  }
+
+  // ───────── 초5 ─────────
+  S['e-gcdlcm'] = {
+    len: 10,
+    steps: [
+      [0, '12의 약수와 18의 약수를 늘어놓아요.'],
+      [3.5, '함께 있는 수(공약수) 1, 2, 3, 6 중 가장 큰 <b>6</b>이 최대공약수'],
+      [6.5, '배수에서 처음 함께 나오는 <b>36</b>이 최소공배수'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      const X0 = 230
+      const rows = [
+        ['12의 약수', [1, 2, 3, 4, 6, 12], 70],
+        ['18의 약수', [1, 2, 3, 6, 9, 18], 140],
+      ]
+      const common = [1, 2, 3, 6]
+      rows.forEach(([lab, ns, y], r) => {
+        a.text(lab, 30, y, { size: 24, weight: 800, color: c.sub, alpha: k(0.2 + r * 1.2, 0.5 + r * 1.2) })
+        ns.forEach((n, i) => {
+          const s0 = 0.3 + r * 1.2 + i * 0.15
+          nbox(a, n, X0 + i * 84, y, 66, 50, { alpha: k(s0, s0 + 0.3), hi: t > 3.6 && common.includes(n) ? c.green : null })
+        })
+      })
+      a.text('공약수 1, 2, 3, 6 → 최대공약수 6', 400, 205, { size: 26, weight: 900, align: 'center', alpha: k(4.2, 4.6) })
+      const xm = (v) => X0 + (v - 12) * 7
+      const mrows = [
+        ['12의 배수', [12, 24, 36, 48, 60, 72], 290],
+        ['18의 배수', [18, 36, 54, 72], 360],
+      ]
+      mrows.forEach(([lab, ns, y], r) => {
+        a.text(lab, 30, y, { size: 24, weight: 800, color: c.sub, alpha: k(6.5 + r * 0.7, 6.8 + r * 0.7) })
+        ns.forEach((n, i) => {
+          const s0 = 6.6 + r * 0.7 + i * 0.1
+          const hi = t > 8.2 ? (n === 36 ? c.amber : n === 72 ? c.green : null) : null
+          nbox(a, n, xm(n), y, 66, 50, { alpha: k(s0, s0 + 0.3), hi })
+        })
+      })
+      a.text('공배수 36, 72, … 중 가장 작은 수 → 최소공배수 36', 400, 432, { size: 26, weight: 900, align: 'center', alpha: k(8.4, 8.8) })
+    },
+  }
+
+  S['e-area'] = {
+    len: 11,
+    steps: [
+      [0, '평행사변형의 한쪽 삼각형을 잘라 반대쪽에 붙여요.'],
+      [3.5, '직사각형이 돼요. 넓이 = <b>밑변 × 높이</b> = 6 × 4 = 24'],
+      [7, '같은 밑변 · 높이의 삼각형은 그 절반 → 6 × 4 ÷ 2 = <b>12</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      grid(a, 60, 186, 8, 4, 36)
+      const dx = 216 * k(1, 3)
+      const rest = [
+        [132, 330],
+        [276, 330],
+        [348, 186],
+        [132, 186],
+      ]
+      const tri = [
+        [60 + dx, 330],
+        [132 + dx, 186],
+        [132 + dx, 330],
+      ]
+      a.fillPoly(rest, c.math, 0.45)
+      a.poly(closed(rest), { color: c.ink, width: 3 })
+      a.fillPoly(tri, c.amber, 0.6)
+      a.poly(closed(tri), { color: c.ink, width: 3 })
+      const l1 = k(3.6, 4)
+      a.text('밑변 6', 240, 356, { size: 24, weight: 800, align: 'center', alpha: l1 })
+      a.text('높이 4', 122, 258, { size: 24, weight: 800, align: 'right', alpha: l1 })
+      a.text('6 × 4 = 24', 240, 420, { size: 30, weight: 900, align: 'center', color: c.math, alpha: k(4.2, 4.6) })
+      // 삼각형
+      const al = k(7, 7.5)
+      grid(a, 440, 186, 8, 4, 36, al)
+      const T = [
+        [440, 330],
+        [656, 330],
+        [512, 186],
+      ]
+      a.fillPoly(T, c.green, 0.5 * al)
+      a.poly(closed(T), { color: c.ink, width: 3, alpha: al })
+      a.poly(
+        closed([
+          [656, 330],
+          [728, 186],
+          [512, 186],
+        ]),
+        { color: c.sub, width: 2, dash: [8, 6], alpha: k(7.6, 8) },
+      )
+      a.line(512, 186, 512, 330, { color: c.red, width: 3, dash: [6, 5], alpha: k(7.6, 8) })
+      a.text('밑변 6', 548, 356, { size: 24, weight: 800, align: 'center', alpha: al })
+      a.text('6 × 4 ÷ 2 = 12', 584, 420, { size: 30, weight: 900, align: 'center', color: c.green, alpha: k(8.2, 8.6) })
+    },
+  }
+
+  S['e-average'] = {
+    len: 10,
+    steps: [
+      [0, '다섯 명이 모은 붙임딱지: 6, 9, 4, 8, 3장'],
+      [3.5, '많은 쪽에서 적은 쪽으로 옮겨 높이를 똑같이 맞춰요.'],
+      [6.5, '모두 6이 돼요. 합 30 ÷ 5명 = <b>평균 6장</b>'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      const vals = [6, 9, 4, 8, 3]
+      const names = ['가', '나', '다', '라', '마']
+      const CS = 34
+      const BY = 400
+      const p = k(3.7, 6)
+      vals.forEach((v, i) => {
+        const x = 90 + i * 120
+        const ap = k(0.2 + i * 0.3, 0.5 + i * 0.3)
+        for (let j = 0; j < Math.max(v, 6); j++) {
+          let col = c.math
+          let al = 1
+          if (j >= 6) {
+            col = c.amber
+            al = 1 - p
+          } else if (j >= v) {
+            col = c.amber
+            al = p
+          }
+          al *= ap
+          if (al <= 0.01) continue
+          a.box(x, BY - (j + 1) * CS, 80, CS, { fill: col, alpha: 0.7 * al, r: 0 })
+          a.box(x, BY - (j + 1) * CS, 80, CS, { stroke: c.ink, width: 2, alpha: al, r: 0 })
+        }
+        a.text(names[i], x + 40, 430, { size: 24, weight: 800, align: 'center', alpha: ap })
+        if (t < 3.7) a.text(v, x + 40, BY - v * CS - 18, { size: 24, weight: 900, align: 'center', alpha: ap })
+        else if (t > 6) a.text(6, x + 40, BY - 6 * CS - 18, { size: 24, weight: 900, align: 'center', alpha: k(6, 6.4) })
+      })
+      const la = k(3.7, 4.2)
+      a.line(70, BY - 6 * CS, 662, BY - 6 * CS, { color: c.red, width: 3, dash: [10, 6], alpha: la })
+      a.text('평균 6', 672, BY - 6 * CS, { size: 26, weight: 900, color: c.red, alpha: la })
+      a.text('(6 + 9 + 4 + 8 + 3) ÷ 5 = 30 ÷ 5 = 6', 400, 36, { size: 28, weight: 900, align: 'center', color: c.math, alpha: k(6.6, 7) })
+    },
+  }
+
+  S['e-decmul'] = {
+    len: 11,
+    steps: [
+      [0, '1을 100칸으로 나눈 모눈에 가로 0.3, 세로 0.7만큼 칠해요.'],
+      [3.5, '겹친 칸은 100칸 중 21칸 → 0.3 × 0.7 = <b>0.21</b>'],
+      [7, '나눗셈은 두 수의 소수점을 똑같이 옮겨요. 4.8 ÷ 0.6 = <b>8</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const GX = 90
+      const GY = 60
+      const CS = 30
+      a.box(GX, GY, CS * 3, CS * 10, { fill: c.amber, alpha: 0.35 * k(0.4, 1.4), r: 0 })
+      a.box(GX, GY, CS * 10, CS * 7, { fill: c.math, alpha: 0.3 * k(1.6, 2.6), r: 0 })
+      a.box(GX, GY, CS * 3, CS * 7, { fill: c.green, alpha: 0.6 * k(3.6, 4.2), r: 0 })
+      grid(a, GX, GY, 10, 10, CS)
+      a.box(GX, GY, CS * 10, CS * 10, { stroke: c.ink, width: 2, r: 0 })
+      a.text('0.3', GX + 45, GY + 325, { size: 26, weight: 900, align: 'center', color: c.amber, alpha: k(0.4, 1) })
+      a.text('0.7', 52, GY + 105, { size: 26, weight: 900, align: 'center', color: c.math, alpha: k(1.6, 2.2) })
+      a.text('21칸', GX + 45, GY + 105, { size: 26, weight: 900, align: 'center', alpha: k(4, 4.4) })
+      const X = 440
+      a.text('0.3 × 0.7', X, 100, { size: 34, weight: 900, alpha: k(0.4, 1) })
+      a.text('3 × 7 = 21', X, 150, { size: 28, weight: 800, alpha: k(3.6, 4) })
+      a.text('소수점 아래 1 + 1 = 2자리', X, 195, { size: 24, weight: 800, color: c.sub, alpha: k(4.2, 4.6) })
+      a.text('→ 0.21', X, 245, { size: 34, weight: 900, color: c.green, alpha: k(4.8, 5.2) })
+      a.line(X, 285, 760, 285, { color: c.rule, width: 2, alpha: k(7, 7.3) })
+      a.text('4.8 ÷ 0.6', X, 330, { size: 34, weight: 900, alpha: k(7.1, 7.5) })
+      a.text('두 수 모두 10배 (소수점 한 칸씩)', X, 375, { size: 22, weight: 800, color: c.sub, alpha: k(7.8, 8.2) })
+      a.text('48 ÷ 6 = 8', X, 420, { size: 34, weight: 900, color: c.green, alpha: k(8.6, 9) })
+    },
+  }
+
+  S['e5-mixed'] = {
+    len: 10,
+    steps: [
+      [0, '<b>( ) 안</b>을 가장 먼저: 3 + 5 = 8'],
+      [3, '다음은 <b>곱셈</b>: 2 × 8 = 16'],
+      [6, '마지막에 <b>뺄셈</b>: 30 − 16 = <b>14</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const CW = 30
+      const X0 = 160
+      monoRow(a, '30 − 2 × (3 + 5)', X0, 110, CW, { size: 46, alpha: k(0.1, 0.5) })
+      const xs = (i) => X0 + i * CW
+      const levels = [
+        [9, 16, 165, '8', c.amber, 0.6],
+        [5, 16, 245, '16', c.math, 3.3],
+        [0, 16, 325, '14', c.green, 6.3],
+      ]
+      levels.forEach(([i0, i1, y, val, col, s0], n) => {
+        const al = k(s0, s0 + 0.5)
+        under(a, xs(i0) + 4, xs(i1) - 4, y - 25, { color: col, alpha: al })
+        a.text(val, (xs(i0) + xs(i1)) / 2, y + 8, { size: 34, weight: 900, align: 'center', color: col, alpha: k(s0 + 0.5, s0 + 0.9) })
+        const mx = xs(i0) - 26
+        a.ring(mx, y + 8, 17, { color: col, width: 3, p: al })
+        a.text(n + 1, mx, y + 8, { size: 24, weight: 900, align: 'center', color: col, alpha: al })
+      })
+      a.text('순서: ( ) → × ÷ → + −', 400, 430, { size: 30, weight: 900, align: 'center', alpha: k(8, 8.4) })
+    },
+  }
+
+  S['e5-corr'] = {
+    len: 10.5,
+    steps: [
+      [0, '삼각형이 하나씩 늘 때 변의 수를 세어요.'],
+      [3.5, '짝을 지어 보면 변의 수는 삼각형 수의 <b>3배</b>예요.'],
+      [7, '식으로 <b>□ × 3 = △</b>. □가 10이면 △는 30'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const x0s = [70, 210, 350, 490]
+      x0s.forEach((x, i) => {
+        const al = k(0.3 + i * 0.7, 0.7 + i * 0.7)
+        const pts = [
+          [x, 170],
+          [x + 90, 170],
+          [x + 45, 92],
+        ]
+        a.fillPoly(pts, c.math, 0.25 * al)
+        a.poly(closed(pts), { color: c.ink, width: 3, alpha: al })
+      })
+      // 표
+      const TX = 100
+      const HW = 170
+      const CWd = 90
+      a.box(TX, 230, HW, 110, { fill: c.paper2, r: 0 })
+      for (let r = 0; r < 2; r++) {
+        for (let i = -1; i < 4; i++) {
+          const x = i < 0 ? TX : TX + HW + i * CWd
+          const w = i < 0 ? HW : CWd
+          a.box(x, 230 + r * 55, w, 55, { stroke: c.rule, width: 2, r: 0 })
+        }
+      }
+      a.text('□ 삼각형 수', TX + HW / 2, 257, { size: 22, weight: 800, align: 'center' })
+      a.text('△ 변의 수', TX + HW / 2, 312, { size: 22, weight: 800, align: 'center' })
+      for (let i = 0; i < 4; i++) {
+        const al = k(0.5 + i * 0.7, 0.9 + i * 0.7)
+        const cx = TX + HW + CWd / 2 + i * CWd
+        a.text(i + 1, cx, 257, { size: 26, weight: 900, align: 'center', alpha: al })
+        a.text((i + 1) * 3, cx, 312, { size: 26, weight: 900, align: 'center', color: c.math, alpha: al })
+      }
+      const ar = k(3.6, 4.2)
+      a.arrow(672, 250, 672, 318, { color: c.amber, width: 3, p: ar })
+      a.text('× 3', 690, 285, { size: 26, weight: 900, color: c.amber, alpha: ar })
+      a.text('□ × 3 = △', 230, 420, { size: 38, weight: 900, align: 'center', color: c.math, alpha: k(7.1, 7.6) })
+      a.text('□ = 10 → △ = 30', 570, 420, { size: 28, weight: 900, align: 'center', alpha: k(8, 8.5) })
+    },
+  }
+
+  S['e5-round'] = {
+    len: 11,
+    steps: [
+      [0, '12 <b>이상</b>은 12가 들어가고(●), 16 <b>미만</b>은 16이 들어가지 않아요(○).'],
+      [4, '247을 반올림하여 십의 자리까지: 일의 자리 숫자는 7'],
+      [7.5, '7은 5~9라서 올려요 → <b>250</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const X = (v) => 60 + (v - 10) * 85
+      a.text('12 이상 16 미만', 400, 92, { size: 30, weight: 900, align: 'center', alpha: k(0.2, 0.6) })
+      a.line(40, 150, 760, 150, { color: c.ink, width: 2 })
+      for (let v = 10; v <= 18; v++) {
+        a.line(X(v), 140, X(v), 160, { color: c.ink, width: 2 })
+        a.text(v, X(v), 184, { size: 24, weight: 800, align: 'center' })
+      }
+      const p = k(0.8, 2.2)
+      a.line(X(12), 150, X(12) + (X(16) - X(12)) * p, 150, { color: c.math, width: 8 })
+      a.dot(X(12), 150, { r: 11, color: c.math, alpha: k(0.8, 1.1) })
+      const op = k(2, 2.3)
+      a.dot(X(16), 150, { r: 11, color: c.paper2, alpha: op })
+      a.ring(X(16), 150, 11, { color: c.math, width: 3, p: op })
+      a.text('자연수라면 12, 13, 14, 15', 400, 226, { size: 24, weight: 800, align: 'center', color: c.sub, alpha: k(2.6, 3) })
+      // 반올림
+      const al = k(4, 4.4)
+      const Y = (v) => 100 + (v - 240) * 60
+      a.line(80, 360, 720, 360, { color: c.ink, width: 2, alpha: al })
+      for (let v = 240; v <= 250; v++) {
+        const big = v === 240 || v === 245 || v === 250
+        a.line(Y(v), big ? 346 : 352, Y(v), big ? 374 : 368, { color: c.ink, width: big ? 3 : 2, alpha: al })
+      }
+      ;[240, 245, 250].forEach((v) => a.text(v, Y(v), 395, { size: 24, weight: 800, align: 'center', alpha: al }))
+      a.line(Y(245), 300, Y(245), 340, { color: c.sub, width: 2, dash: [6, 5], alpha: al })
+      a.dot(Y(247), 360, { r: 10, color: c.amber, alpha: k(4.4, 4.8) })
+      a.text('247', Y(247), 395, { size: 26, weight: 900, align: 'center', color: c.amber, alpha: k(4.4, 4.8) })
+      a.text('일의 자리 숫자 7', 400, 284, { size: 24, weight: 800, align: 'center', color: c.sub, alpha: k(5, 5.4) })
+      hop(a, Y(247) + 6, Y(250) - 4, 345, 30, { color: c.red, p: k(7.6, 8.6) })
+      a.dot(Y(250), 360, { r: 10, color: c.red, alpha: k(8.6, 8.9) })
+      a.text('반올림 247 → 250', 400, 445, { size: 28, weight: 900, align: 'center', color: c.red, alpha: k(8.4, 8.8) })
+    },
+  }
+
+  S['e5-sym'] = {
+    len: 11.5,
+    steps: [
+      [0, '대칭축을 따라 접으면 완전히 겹쳐요 → <b>선대칭도형</b>'],
+      [4.2, '한 점을 중심으로 180° 돌려 겹치면 <b>점대칭도형</b>'],
+      [8, '대응점은 대칭축 · 대칭의 중심에서 같은 거리에 있어요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      // 선대칭: 집 모양
+      const left = [
+        [200, 380],
+        [120, 380],
+        [120, 230],
+        [200, 150],
+      ]
+      const right = [
+        [200, 380],
+        [280, 380],
+        [280, 230],
+        [200, 150],
+      ]
+      const f = Math.cos(PI * (k(0.6, 2) - k(2.4, 3.3)))
+      const rr = right.map(([x, y]) => [200 + (x - 200) * f, y])
+      a.fillPoly(left, c.math, 0.4)
+      a.poly(closed(left), { color: c.ink, width: 3 })
+      a.fillPoly(rr, c.amber, 0.45)
+      a.poly(closed(rr), { color: c.ink, width: 3 })
+      a.line(200, 120, 200, 410, { color: c.red, width: 3, dash: [8, 6] })
+      a.text('대칭축', 200, 100, { size: 22, weight: 900, align: 'center', color: c.red })
+      a.text('선대칭도형', 200, 440, { size: 26, weight: 900, align: 'center' })
+      // 점대칭: 평행사변형
+      const al = k(4.2, 4.6)
+      const O = [580, 265]
+      const P = [
+        [-110, 60],
+        [50, 60],
+        [110, -60],
+        [-50, -60],
+      ]
+      const base = P.map(([x, y]) => [O[0] + x, O[1] + y])
+      a.fillPoly(base, c.math, 0.35 * al)
+      a.poly(closed(base), { color: c.ink, width: 3, alpha: al })
+      const th = PI * k(4.8, 7)
+      const cp = P.map(([x, y]) => [O[0] + x * Math.cos(th) - y * Math.sin(th), O[1] + x * Math.sin(th) + y * Math.cos(th)])
+      a.poly(closed(cp), { color: c.amber, width: 4, alpha: al })
+      a.dot(O[0], O[1], { r: 7, color: c.red, alpha: al })
+      a.text('대칭의 중심', 580, 366, { size: 22, weight: 900, align: 'center', color: c.red, alpha: al })
+      a.text('점대칭도형', 580, 440, { size: 26, weight: 900, align: 'center', alpha: al })
+      // 대응점
+      const pa = k(8.1, 8.7)
+      a.line(120, 230, 280, 230, { color: c.green, width: 3, dash: [6, 5], alpha: pa })
+      a.dot(120, 230, { r: 8, color: c.green, alpha: pa })
+      a.dot(280, 230, { r: 8, color: c.green, alpha: pa })
+      tick(a, [120, 230], [200, 230], { color: c.green, alpha: pa })
+      tick(a, [200, 230], [280, 230], { color: c.green, alpha: pa })
+      a.line(base[0][0], base[0][1], base[2][0], base[2][1], { color: c.green, width: 3, dash: [6, 5], alpha: pa })
+      a.dot(base[0][0], base[0][1], { r: 8, color: c.green, alpha: pa })
+      a.dot(base[2][0], base[2][1], { r: 8, color: c.green, alpha: pa })
+      tick(a, base[0], O, { color: c.green, alpha: pa })
+      tick(a, O, base[2], { color: c.green, alpha: pa })
+    },
+  }
+
+  S['e5-cuboid'] = {
+    len: 10.5,
+    steps: [
+      [0, '보이는 모서리는 실선으로 그려요: 9개'],
+      [3.5, '보이지 않는 모서리는 점선: 3개 → 모서리 모두 <b>12개</b>'],
+      [7, '면 <b>6개</b>, 꼭짓점 <b>8개</b>. 마주 보는 두 면은 평행해요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const V = {
+        A: [90, 380],
+        B: [390, 380],
+        C: [390, 200],
+        D: [90, 200],
+        E: [210, 290],
+        F: [510, 290],
+        G: [510, 110],
+        H: [210, 110],
+      }
+      const fa = k(7.2, 7.8)
+      a.fillPoly([V.E, V.F, V.G, V.H], c.amber, 0.25 * fa)
+      a.fillPoly([V.A, V.B, V.C, V.D], c.amber, 0.3 * fa)
+      const vis = ['AB', 'BC', 'CD', 'DA', 'DH', 'CG', 'HG', 'BF', 'FG']
+      vis.forEach((e, i) => {
+        const p = V[e[0]]
+        const q = V[e[1]]
+        const pp = k(0.3 + i * 0.25, 0.6 + i * 0.25)
+        if (pp > 0) a.line(p[0], p[1], p[0] + (q[0] - p[0]) * pp, p[1] + (q[1] - p[1]) * pp, { color: c.ink, width: 3 })
+      })
+      ;['AE', 'EF', 'EH'].forEach((e, i) => {
+        const p = V[e[0]]
+        const q = V[e[1]]
+        a.line(p[0], p[1], q[0], q[1], { color: c.math, width: 3, dash: [9, 7], alpha: k(3.7 + i * 0.4, 4.1 + i * 0.4) })
+      })
+      'ABCDEFGH'.split('').forEach((n, i) => a.dot(V[n][0], V[n][1], { r: 7, color: c.red, alpha: k(8 + i * 0.1, 8.2 + i * 0.1) }))
+      const X = 560
+      a.text('실선 9개', X, 150, { size: 28, weight: 800, alpha: k(2.6, 3) })
+      a.text('점선 3개', X, 200, { size: 28, weight: 800, color: c.math, alpha: k(5.2, 5.6) })
+      a.text('모서리 12개', X, 255, { size: 30, weight: 900, alpha: k(5.8, 6.2) })
+      a.text('면 6개', X, 320, { size: 30, weight: 900, color: c.amber, alpha: k(7.4, 7.8) })
+      a.text('꼭짓점 8개', X, 375, { size: 30, weight: 900, color: c.red, alpha: k(8.6, 9) })
+    },
+  }
+
+  S['e5-chance'] = {
+    len: 10.5,
+    steps: [
+      [0, '가능성을 0부터 1까지 한 줄 위에 나타내요.'],
+      [3.5, '흰 돌 2개, 검은 돌 2개에서 흰 돌 → <b>반반이다, 1/2</b>'],
+      [7, '흰 돌만 있으면 <b>확실하다(1)</b>, 흰 돌이 없으면 <b>불가능하다(0)</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const TX = [80, 240, 400, 560, 720]
+      const words = ['불가능하다', '~아닐 것 같다', '반반이다', '~일 것 같다', '확실하다']
+      const al = k(0.2, 0.8)
+      a.line(80, 320, 720, 320, { color: c.ink, width: 4, alpha: al })
+      TX.forEach((x, i) => {
+        a.line(x, 308, x, 332, { color: c.ink, width: 3, alpha: al })
+        const hi = (i === 2 && a.t > 4.6) || ((i === 0 || i === 4) && a.t > 8.2)
+        a.text(words[i], x, 360, {
+          size: 22,
+          weight: hi ? 900 : 700,
+          align: 'center',
+          color: hi ? c.math : c.sub,
+          alpha: k(0.6 + i * 0.25, 1 + i * 0.25),
+        })
+      })
+      a.text('0', 80, 290, { size: 26, weight: 900, align: 'center', alpha: al })
+      a.text('1/2', 400, 290, { size: 26, weight: 900, align: 'center', alpha: al })
+      a.text('1', 720, 290, { size: 26, weight: 900, align: 'center', alpha: al })
+      a.text('흰 돌이 나올 가능성', 400, 70, { size: 26, weight: 900, align: 'center', alpha: k(3.5, 3.9) })
+      const jar = (x, whites, s0) => {
+        const ja = k(s0, s0 + 0.5)
+        if (ja <= 0) return
+        a.box(x - 55, 100, 110, 130, { stroke: c.sub, width: 3, r: 14, alpha: ja })
+        const pos = [
+          [-22, 140],
+          [22, 140],
+          [-22, 190],
+          [22, 190],
+        ]
+        pos.forEach(([dx, y], i) => {
+          if (i < whites) {
+            a.dot(x + dx, y, { r: 18, color: c.paper2, alpha: ja })
+            a.ring(x + dx, y, 18, { color: c.ink, width: 2, p: ja })
+          } else a.dot(x + dx, y, { r: 18, color: c.ink, alpha: ja })
+        })
+      }
+      jar(400, 2, 3.6)
+      a.arrow(400, 240, 400, 270, { color: c.math, width: 3, p: k(4.2, 4.6) })
+      jar(90, 0, 7.1)
+      a.arrow(88, 240, 82, 270, { color: c.math, width: 3, p: k(7.6, 8) })
+      jar(710, 4, 7.6)
+      a.arrow(712, 240, 718, 270, { color: c.math, width: 3, p: k(8.1, 8.5) })
+    },
+  }
+
+  // ───────── 초6 ─────────
+  S['e-ratio'] = {
+    len: 10,
+    steps: [
+      [0, '3 : 5는 기준량 5칸 중 비교하는 양 3칸이에요.'],
+      [3.5, '비율 = 3 ÷ 5 = 3/5 = <b>0.6</b>'],
+      [6.5, '기준량을 100으로 보면 60칸 → 백분율 <b>60%</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      bar(a, 50, 80, 360, 70, 5, Math.round(3 * k(0.6, 2)), c.math, k(0.1, 0.5))
+      over(a, 50, 410, 66, { alpha: k(0.4, 0.8) })
+      a.text('기준량 5', 230, 44, { size: 24, weight: 900, align: 'center', alpha: k(0.4, 0.8) })
+      under(a, 50, 266, 166, { color: c.math, alpha: k(2, 2.4) })
+      a.text('비교하는 양 3', 158, 194, { size: 24, weight: 900, align: 'center', color: c.math, alpha: k(2, 2.4) })
+      a.text('3 : 5', 230, 270, { size: 40, weight: 900, align: 'center', alpha: k(2.6, 3) })
+      a.text('3 ÷ 5 = 3/5 = 0.6', 230, 335, { size: 30, weight: 900, align: 'center', color: c.math, alpha: k(3.6, 4.2) })
+      a.text('0.6 × 100 = 60 → 60%', 230, 410, { size: 30, weight: 900, align: 'center', color: c.green, alpha: k(8.4, 8.8) })
+      const ga = k(6.5, 7)
+      const n = Math.round(60 * k(6.8, 8.2))
+      for (let i = 0; i < 100; i++) {
+        const x = 470 + (i % 10) * 28
+        const y = 80 + Math.floor(i / 10) * 28
+        a.box(x, y, 28, 28, { fill: i < n ? c.green : c.paper2, alpha: (i < n ? 0.7 : 1) * ga, r: 0 })
+        a.box(x, y, 28, 28, { stroke: c.rule, width: 1, alpha: ga, r: 0 })
+      }
+      a.box(470, 80, 280, 280, { stroke: c.ink, width: 2, alpha: ga, r: 0 })
+      a.text('100칸 중 60칸 = 60%', 610, 395, { size: 26, weight: 900, align: 'center', alpha: k(8.2, 8.6) })
+    },
+  }
+
+  S['e-volume'] = {
+    len: 10,
+    steps: [
+      [0, '1 cm³ 쌓기나무를 한 층에 가로 4개, 세로 3개 놓아요.'],
+      [3.5, '같은 층을 2층 쌓으면 12 × 2 = 24개'],
+      [6.5, '부피 = 가로 × 세로 × 높이 = 4 × 3 × 2 = <b>24 cm³</b>'],
+    ],
+    draw(a) {
+      const { c, k, lin } = a
+      const s = 60
+      const dx = 30
+      const dy = 24
+      const OX = 110
+      const OY = 400
+      const cube = (x, y, al) => {
+        const front = [
+          [x, y],
+          [x + s, y],
+          [x + s, y - s],
+          [x, y - s],
+        ]
+        const top = [
+          [x, y - s],
+          [x + s, y - s],
+          [x + s + dx, y - s - dy],
+          [x + dx, y - s - dy],
+        ]
+        const side = [
+          [x + s, y],
+          [x + s + dx, y - dy],
+          [x + s + dx, y - s - dy],
+          [x + s, y - s],
+        ]
+        solid(a, front, c.math, 0.7, al)
+        solid(a, top, c.math, 0.3, al)
+        solid(a, side, c.math, 0.5, al)
+      }
+      const n0 = Math.floor(12 * lin(0.3, 2.8) + 1e-4)
+      let idx = 0
+      for (let j = 2; j >= 0; j--)
+        for (let i = 0; i < 4; i++) {
+          if (idx < n0) cube(OX + i * s + j * dx, OY - j * dy, 1)
+          idx++
+        }
+      const l2 = k(3.6, 4.6)
+      if (l2 > 0) for (let j = 2; j >= 0; j--) for (let i = 0; i < 4; i++) cube(OX + i * s + j * dx, OY - s - j * dy, l2)
+      a.text('가로 4', OX + 2 * s, OY + 28, { size: 24, weight: 800, align: 'center', alpha: k(2.6, 3) })
+      a.text('세로 3', 410, 380, { size: 24, weight: 800, alpha: k(2.6, 3) })
+      a.text('높이 2', 100, OY - s, { size: 24, weight: 800, align: 'right', alpha: k(4.4, 4.8) })
+      const X = 540
+      a.text('한 층: 4 × 3 = 12개', X, 150, { size: 26, weight: 800, alpha: k(2.6, 3) })
+      a.text('2층: 12 × 2 = 24개', X, 210, { size: 26, weight: 800, alpha: k(4.8, 5.2) })
+      a.text('가로 × 세로 × 높이', X, 290, { size: 26, weight: 800, color: c.sub, alpha: k(6.6, 7) })
+      a.text('= 4 × 3 × 2', X, 345, { size: 28, weight: 900, alpha: k(7.2, 7.6) })
+      a.text('= 24 cm³', X, 400, { size: 34, weight: 900, color: c.math, alpha: k(7.8, 8.2) })
+    },
+  }
+
+  S['e6-prism'] = {
+    len: 11,
+    steps: [
+      [0, '밑면이 오각형이면 오각기둥, 오각뿔이에요.'],
+      [3.5, '오각기둥: 면 5 + 2 = 7, 모서리 5 × 3 = 15, 꼭짓점 5 × 2 = 10'],
+      [7.5, '오각뿔: 면 5 + 1 = 6, 모서리 5 × 2 = 10, 꼭짓점 5 + 1 = 6'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const base = (cx, cy) =>
+        [0, 1, 2, 3, 4].map((i) => {
+          const th = PI / 2 + (i * 2 * PI) / 5
+          return [cx + 95 * Math.cos(th), cy + 33 * Math.sin(th)]
+        })
+      const back = [false, false, true, true, false]
+      const edge = (p, q, hidden, al) =>
+        a.line(p[0], p[1], q[0], q[1], { color: hidden ? c.sub : c.ink, width: hidden ? 2 : 3, dash: hidden ? [8, 6] : null, alpha: al })
+      // 오각기둥
+      const a1 = k(0.2, 1)
+      const bot = base(150, 400)
+      const top = base(150, 230)
+      a.fillPoly(top, c.amber, 0.35 * a1)
+      a.fillPoly(bot, c.amber, 0.2 * a1)
+      for (let i = 0; i < 5; i++) {
+        const j = (i + 1) % 5
+        edge(top[i], top[j], false, a1)
+        edge(bot[i], bot[j], back[i] || back[j] || (i === 1 && j === 2) || (i === 3 && j === 4), a1)
+        edge(bot[i], top[i], back[i], a1)
+      }
+      a.text('오각기둥', 150, 465, { size: 24, weight: 900, align: 'center', alpha: a1 })
+      // 오각뿔
+      const a2 = k(1, 1.8)
+      const pb = base(420, 400)
+      const apex = [420, 200]
+      a.fillPoly(pb, c.amber, 0.25 * a2)
+      for (let i = 0; i < 5; i++) {
+        const j = (i + 1) % 5
+        edge(pb[i], pb[j], back[i] || back[j] || (i === 1 && j === 2) || (i === 3 && j === 4), a2)
+        edge(pb[i], apex, back[i], a2)
+      }
+      a.dot(apex[0], apex[1], { r: 6, color: c.ink, alpha: a2 })
+      a.text('오각뿔', 420, 465, { size: 24, weight: 900, align: 'center', alpha: a2 })
+      // 표
+      const ta = k(2, 2.5)
+      a.text('기둥', 690, 170, { size: 24, weight: 900, align: 'center', color: c.math, alpha: ta })
+      a.text('뿔', 750, 170, { size: 24, weight: 900, align: 'center', color: c.green, alpha: ta })
+      const rows = [
+        ['면', 7, 6],
+        ['모서리', 15, 10],
+        ['꼭짓점', 10, 6],
+      ]
+      for (let i = 0; i <= 3; i++) a.line(560, 200 + i * 60, 780, 200 + i * 60, { color: c.rule, width: 2, alpha: ta })
+      rows.forEach(([nm, p, q], i) => {
+        const y = 230 + i * 60
+        a.text(nm, 600, y, { size: 24, weight: 800, align: 'center', alpha: ta })
+        a.text(p, 690, y, { size: 28, weight: 900, align: 'center', color: c.math, alpha: k(3.7 + i * 0.6, 4.1 + i * 0.6) })
+        a.text(q, 750, y, { size: 28, weight: 900, align: 'center', color: c.green, alpha: k(7.7 + i * 0.6, 8.1 + i * 0.6) })
+      })
+    },
+  }
+
+  S['e6-proportion'] = {
+    len: 11,
+    steps: [
+      [0, '비례식 2 : 3 = 4 : 6에서 <b>외항의 곱 = 내항의 곱</b>'],
+      [4, '30을 2 : 3으로 나누려면 전체를 2 + 3 = 5칸으로 나눠요.'],
+      [7.5, '한 칸은 30 ÷ 5 = 6 → 가 6 × 2 = <b>12</b>, 나 6 × 3 = <b>18</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const CW = 40
+      const X0 = 140
+      const xi = (i) => X0 + (i + 0.5) * CW
+      monoRow(a, '2 : 3 = 4 : 6', X0, 120, CW, { size: 50, alpha: k(0.1, 0.5) })
+      const oa = k(0.8, 1.3)
+      over(a, xi(0), xi(12), 78, { color: c.amber, alpha: oa })
+      a.text('외항 2 × 6 = 12', 400, 50, { size: 24, weight: 900, align: 'center', color: c.amber, alpha: oa })
+      const ia = k(1.8, 2.3)
+      under(a, xi(4), xi(8), 160, { color: c.math, alpha: ia })
+      a.text('내항 3 × 4 = 12', 400, 190, { size: 24, weight: 900, align: 'center', color: c.math, alpha: ia })
+      // 비례배분
+      const ba = k(4, 4.5)
+      for (let i = 0; i < 5; i++) {
+        const x = 100 + i * 120
+        const show = k(4.4 + i * 0.25, 4.7 + i * 0.25)
+        a.box(x, 270, 120, 70, { fill: i < 2 ? c.amber : c.math, alpha: 0.5 * show, r: 0 })
+        a.box(x, 270, 120, 70, { stroke: c.ink, width: 2, alpha: ba, r: 0 })
+        a.text(6, x + 60, 305, { size: 28, weight: 900, align: 'center', alpha: k(7.6, 8) })
+      }
+      a.text('전체 30', 400, 245, { size: 24, weight: 900, align: 'center', alpha: ba })
+      under(a, 104, 336, 365, { color: c.amber, alpha: k(8.2, 8.6) })
+      under(a, 344, 696, 365, { color: c.math, alpha: k(8.2, 8.6) })
+      a.text('가: 6 × 2 = 12', 220, 395, { size: 26, weight: 900, align: 'center', color: c.amber, alpha: k(8.4, 8.8) })
+      a.text('나: 6 × 3 = 18', 520, 395, { size: 26, weight: 900, align: 'center', color: c.math, alpha: k(8.8, 9.2) })
+      a.text('30 × 2/5 = 12,  30 × 3/5 = 18', 400, 445, { size: 26, weight: 800, align: 'center', color: c.sub, alpha: k(9.4, 9.8) })
+    },
+  }
+
+  S['e6-circle'] = {
+    len: 10.5,
+    steps: [
+      [0, '원을 똑같이 16조각으로 잘라요.'],
+      [2.8, '조각을 엇갈려 붙이면 직사각형에 가까워져요.'],
+      [6.5, '가로 = 원주의 1/2, 세로 = 반지름 → <b>반지름 × 반지름 × 원주율</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const R = 120
+      const CX = 155
+      const CY = 210
+      const N = 16
+      const th = (2 * PI) / N
+      const w = 2 * R * Math.sin(th / 2)
+      const X0 = 375
+      const YT = 150
+      const YB = YT + R * Math.cos(th / 2)
+      const p = k(3, 5.6)
+      a.poly(ell(CX, CY, R, R, 0, 2 * PI, 64), { color: c.sub, width: 2, dash: [6, 5], alpha: k(3, 3.5) })
+      for (let i = 0; i < N; i++) {
+        const mid0 = -PI / 2 + (i + 0.5) * th
+        const kk = Math.floor(i / 2)
+        const tgt = i % 2 === 0 ? [X0 + kk * w + w / 2, YT, PI / 2] : [X0 + (kk + 1) * w, YB, -PI / 2]
+        let d = tgt[2] - mid0
+        while (d > PI) d -= 2 * PI
+        while (d < -PI) d += 2 * PI
+        const ax = CX + (tgt[0] - CX) * p
+        const ay = CY + (tgt[1] - CY) * p
+        const m = mid0 + d * p
+        const pts = sector(ax, ay, R, m - th / 2, m + th / 2, 8)
+        a.fillPoly(pts, i % 2 === 0 ? c.math : c.amber, 0.6)
+        a.poly(closed(pts), { color: c.ink, width: 1.5 })
+      }
+      const la = k(6.6, 7.1)
+      a.line(362, YT, 362, YB, { color: c.red, width: 3, alpha: la })
+      a.text('반지름', 352, (YT + YB) / 2, { size: 22, weight: 900, align: 'right', color: c.red, alpha: la })
+      under(a, X0 + 3, X0 + 8 * w - 3, YB + 20, { color: c.red, alpha: la })
+      a.text('원주의 1/2', X0 + 4 * w, YB + 46, { size: 24, weight: 900, align: 'center', color: c.red, alpha: la })
+      a.line(CX, CY, CX + R, CY, { color: c.red, width: 3, alpha: la })
+      a.text('넓이 = 원주의 1/2 × 반지름', 400, 385, { size: 28, weight: 800, align: 'center', alpha: k(7.6, 8) })
+      a.text('= 반지름 × 반지름 × 원주율', 400, 435, { size: 30, weight: 900, align: 'center', color: c.math, alpha: k(8.4, 8.8) })
+    },
+  }
+
+  S['e6-solid'] = {
+    len: 10.5,
+    steps: [
+      [0, '원기둥: 두 밑면은 합동인 원, 옆면은 굽은 면이에요.'],
+      [3.5, '옆면을 펼치면 <b>직사각형</b>이 돼요.'],
+      [7, '가로 = 밑면의 둘레, 세로 = 원기둥의 <b>높이</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const r = 55
+      const ca = k(0.2, 0.8)
+      // 원기둥
+      a.box(95, 145, 110, 150, { fill: c.math, alpha: 0.2 * ca, r: 0 })
+      a.fillPoly(ell(150, 295, r, 18, 0, PI, 24), c.math, 0.2 * ca)
+      a.line(95, 145, 95, 295, { color: c.ink, width: 3, alpha: ca })
+      a.line(205, 145, 205, 295, { color: c.ink, width: 3, alpha: ca })
+      a.fillPoly(ell(150, 145, r, 18), c.amber, 0.5 * ca)
+      a.poly(ell(150, 145, r, 18), { color: c.ink, width: 3, alpha: ca })
+      a.poly(ell(150, 295, r, 18, 0, PI, 24), { color: c.ink, width: 3, alpha: ca })
+      a.poly(ell(150, 295, r, 18, PI, 2 * PI, 24), { color: c.sub, width: 2, dash: [6, 5], alpha: ca })
+      a.text('원기둥', 150, 350, { size: 24, weight: 900, align: 'center', alpha: ca })
+      // 원뿔 · 구
+      const sa = k(1.2, 1.8)
+      a.line(70, 390, 36, 455, { color: c.ink, width: 3, alpha: sa })
+      a.line(70, 390, 104, 455, { color: c.ink, width: 3, alpha: sa })
+      a.poly(ell(70, 455, 34, 10, 0, PI, 16), { color: c.ink, width: 3, alpha: sa })
+      a.poly(ell(70, 455, 34, 10, PI, 2 * PI, 16), { color: c.sub, width: 2, dash: [5, 4], alpha: sa })
+      a.text('원뿔', 114, 430, { size: 22, weight: 800, alpha: sa })
+      a.fillPoly(ell(220, 425, 36, 36), c.green, 0.3 * sa)
+      a.ring(220, 425, 36, { color: c.ink, width: 3, p: sa })
+      a.poly(ell(220, 425, 36, 10, 0, PI, 16), { color: c.sub, width: 2, alpha: sa })
+      a.text('구', 265, 425, { size: 22, weight: 800, alpha: sa })
+      // 전개도
+      a.arrow(215, 220, 318, 220, { color: c.amber, width: 3, p: k(3.5, 3.9) })
+      const W = 2 * PI * r
+      const p = k(3.8, 5.6)
+      a.box(330, 145, W * p, 150, { fill: c.math, alpha: 0.25, r: 0 })
+      a.box(330, 145, W * p, 150, { stroke: c.ink, width: 3, r: 0, alpha: p > 0 ? 1 : 0 })
+      const ra = k(5.6, 6.2)
+      ;[90, 350].forEach((y) => {
+        a.fillPoly(ell(330 + W / 2, y, r, r), c.amber, 0.5 * ra)
+        a.ring(330 + W / 2, y, r, { color: c.ink, width: 3, p: ra })
+      })
+      const la = k(7.1, 7.6)
+      a.text('가로 = 밑면의 둘레', 330 + W / 2, 195, { size: 24, weight: 900, align: 'center', alpha: la })
+      a.text('= 지름 × 원주율', 330 + W / 2, 240, { size: 24, weight: 800, align: 'center', color: c.sub, alpha: la })
+      const ha = k(7.8, 8.3)
+      a.arrow(700, 220, 700, 150, { color: c.red, width: 3, p: ha, head: 9 })
+      a.arrow(700, 220, 700, 290, { color: c.red, width: 3, p: ha, head: 9 })
+      a.text('세로', 745, 200, { size: 22, weight: 900, align: 'center', color: c.red, alpha: ha })
+      a.text('= 높이', 745, 236, { size: 22, weight: 900, align: 'center', color: c.red, alpha: ha })
+    },
+  }
+
+  S['e6-graph'] = {
+    len: 11,
+    steps: [
+      [0, '50명 중 떡볶이 20명 → 20 ÷ 50 × 100 = <b>40%</b>'],
+      [3.5, '띠 전체를 100%로 보고 백분율만큼 나누면 <b>띠그래프</b>'],
+      [7, '원 전체를 100%로 보고 나누면 <b>원그래프</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const data = [
+        ['떡볶이', 20, 40, c.math],
+        ['과일', 15, 30, c.amber],
+        ['빵', 10, 20, c.green],
+        ['기타', 5, 10, c.sub],
+      ]
+      // 표
+      a.text('간식', 70, 215, { size: 22, weight: 800, color: c.sub })
+      a.text('학생 수', 190, 215, { size: 22, weight: 800, color: c.sub })
+      a.text('백분율', 300, 215, { size: 22, weight: 800, color: c.sub })
+      data.forEach(([nm, n, pc, col], i) => {
+        const y = 260 + i * 45
+        const al = k(0.3 + i * 0.6, 0.7 + i * 0.6)
+        a.text(nm, 70, y, { size: 24, weight: 800, alpha: al })
+        a.text(`${n}명`, 190, y, { size: 24, weight: 800, alpha: al })
+        a.text(`${pc}%`, 300, y, { size: 24, weight: 900, color: col, alpha: al })
+      })
+      a.line(60, 420, 360, 420, { color: c.rule, width: 2, alpha: k(2.7, 3) })
+      a.text('합계', 70, 445, { size: 24, weight: 900, alpha: k(2.7, 3) })
+      a.text('50명', 190, 445, { size: 24, weight: 900, alpha: k(2.7, 3) })
+      a.text('100%', 300, 445, { size: 24, weight: 900, alpha: k(2.7, 3) })
+      // 띠그래프
+      a.text('띠그래프', 400, 50, { size: 24, weight: 900, align: 'center', alpha: k(3.5, 3.9) })
+      let x = 60
+      data.forEach(([nm, , pc, col], i) => {
+        const w = 6.8 * pc
+        const al = k(3.7 + i * 0.5, 4.1 + i * 0.5)
+        a.box(x, 80, w, 70, { fill: col, alpha: 0.55 * al, r: 0 })
+        a.box(x, 80, w, 70, { stroke: c.ink, width: 2, alpha: al, r: 0 })
+        a.text(nm, x + w / 2, 102, { size: 22, weight: 900, align: 'center', alpha: al })
+        a.text(`${pc}%`, x + w / 2, 130, { size: 22, weight: 800, align: 'center', alpha: al })
+        x += w
+      })
+      // 원그래프
+      const O = [590, 330]
+      const R = 125
+      a.text('원그래프', 780, 215, { size: 24, weight: 900, align: 'right', alpha: k(7, 7.4) })
+      let st = -PI / 2
+      data.forEach(([nm, , pc, col], i) => {
+        const en = st + (pc / 100) * 2 * PI
+        const al = k(7.2 + i * 0.5, 7.6 + i * 0.5)
+        a.fillPoly(sector(O[0], O[1], R, st, en, 30), col, 0.55 * al)
+        a.line(O[0], O[1], O[0] + R * Math.cos(st), O[1] + R * Math.sin(st), { color: c.ink, width: 2, alpha: al })
+        const m = (st + en) / 2
+        const rr = pc < 15 ? 152 : 78
+        a.text(nm, O[0] + rr * Math.cos(m), O[1] + rr * Math.sin(m) - 13, { size: 22, weight: 900, align: 'center', alpha: al })
+        a.text(`${pc}%`, O[0] + rr * Math.cos(m), O[1] + rr * Math.sin(m) + 13, { size: 22, weight: 800, align: 'center', alpha: al })
+        st = en
+      })
+      a.ring(O[0], O[1], R, { color: c.ink, width: 3, p: k(7, 7.6) })
+    },
+  }
+
+  S['e6-surface'] = {
+    len: 10.5,
+    steps: [
+      [0, '직육면체를 펼치면 면이 6개예요.'],
+      [3.5, '마주 보는 면은 합동: 12, 8, 6이 두 번씩 나와요.'],
+      [7, '겉넓이 = (12 + 8 + 6) × 2 = <b>52 cm²</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const faces = [
+        [90, 120, 120, 90, c.amber, 12],
+        [90, 210, 120, 60, c.math, 8],
+        [210, 210, 90, 60, c.green, 6],
+        [300, 210, 120, 60, c.math, 8],
+        [420, 210, 90, 60, c.green, 6],
+        [90, 270, 120, 90, c.amber, 12],
+      ]
+      faces.forEach(([x, y, w, h, col, v], i) => {
+        const al = k(0.3 + i * 0.4, 0.6 + i * 0.4)
+        a.box(x, y, w, h, { fill: col, alpha: 0.5 * al, r: 0 })
+        a.box(x, y, w, h, { stroke: c.ink, width: 2, alpha: al, r: 0 })
+        a.text(v, x + w / 2, y + h / 2, { size: 26, weight: 900, align: 'center', alpha: k(3.6 + i * 0.15, 3.9 + i * 0.15) })
+      })
+      const da = k(2.6, 3)
+      a.text('4 cm', 150, 104, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: da })
+      a.text('3 cm', 84, 165, { size: 22, weight: 800, align: 'right', color: c.sub, alpha: da })
+      a.text('2 cm', 84, 240, { size: 22, weight: 800, align: 'right', color: c.sub, alpha: da })
+      a.text('가로 4 cm, 세로 3 cm, 높이 2 cm', 300, 420, { size: 24, weight: 800, align: 'center', alpha: da })
+      const X = 550
+      const lines = [
+        [c.amber, '4 × 3 = 12', 150],
+        [c.math, '4 × 2 = 8', 200],
+        [c.green, '3 × 2 = 6', 250],
+      ]
+      lines.forEach(([col, s, y], i) => {
+        const al = k(4.2 + i * 0.5, 4.6 + i * 0.5)
+        a.box(X, y - 10, 20, 20, { fill: col, alpha: 0.6 * al, r: 3 })
+        a.text(s + '  (2개)', X + 32, y, { size: 26, weight: 800, alpha: al })
+      })
+      a.text('(12 + 8 + 6) × 2', X, 315, { size: 28, weight: 900, alpha: k(7.1, 7.5) })
+      a.text('= 52 cm²', X, 370, { size: 34, weight: 900, color: c.math, alpha: k(7.8, 8.2) })
+    },
+  }
+})()
+
+// ke 초등 개념 장면
+;(function () {
+  const S = (window.SCENES = window.SCENES || {})
+
+  // 글자 너비
+  const tw = (a, s, size = 26, weight = 800) => a.width(s, { size, weight })
+  // 상자 낱말: x 왼쪽, y 가운데, 너비 돌려줌
+  function chip(a, x, y, s, o = {}) {
+    const size = o.size || 26
+    const pad = o.pad ?? 14
+    const w = o.w || tw(a, s, size, o.weight || 800) + pad * 2
+    const h = o.h || size + 24
+    const al = o.alpha ?? 1
+    if (o.fill) a.box(x, y - h / 2, w, h, { fill: o.fill, r: 10, alpha: al })
+    a.box(x, y - h / 2, w, h, { stroke: o.stroke || a.c.ink, width: o.bw || 2, r: 10, alpha: al, dash: o.dash })
+    a.text(s, x + w / 2, y, { size, weight: o.weight || 800, align: 'center', color: o.color || a.c.ink, alpha: al })
+    return w
+  }
+  const chipW = (a, s, size = 26, pad = 14) => tw(a, s, size) + pad * 2
+  // 상자 낱말 한 줄을 가운데 맞춰 놓을 자리 (x 목록)
+  function rowXs(a, list, size, gap = 12, cx = 400, pad = 14) {
+    const ws = list.map((s) => chipW(a, s, size, pad))
+    const total = ws.reduce((p, q) => p + q, 0) + gap * (list.length - 1)
+    let x = cx - total / 2
+    return ws.map((w) => {
+      const r = [x, w]
+      x += w + gap
+      return r
+    })
+  }
+  // 색이 다른 조각을 이어 쓰기, 끝 x 돌려줌
+  function segs(a, x, y, parts, o = {}) {
+    const size = o.size || 28
+    const weight = o.weight || 800
+    let xx = x
+    for (const [s, col] of parts) {
+      a.text(s, xx, y, { size, weight, color: col || a.c.ink, alpha: o.alpha ?? 1 })
+      xx += a.width(s, { size, weight })
+    }
+    return xx
+  }
+  const segsW = (a, parts, size = 28, weight = 800) => parts.reduce((p, [s]) => p + a.width(s, { size, weight }), 0)
+  const segsC = (a, cx, y, parts, o = {}) => segs(a, cx - segsW(a, parts, o.size || 28, o.weight || 800) / 2, y, parts, o)
+  const lerp = (p, q, m) => p + (q - p) * m
+
+  // ───── 국어
+  S['ke-word'] = {
+    len: 11,
+    steps: [
+      [0, '<b>다의어</b>: 뜻이 서로 이어져요. 사람 다리 → 책상 다리'],
+      [4, '<b>동음이의어</b>: 소리만 같고 뜻은 남남이에요.'],
+      [7.5, '어떤 뜻인지는 문장 속 <b>앞뒤 말</b>을 보고 정해요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const card = (x, title, w1, w2, note, linked, at) => {
+        const al = k(at, at + 0.5)
+        a.box(x, 30, 360, 290, { fill: c.paper2, stroke: c.rule, r: 14, alpha: al })
+        a.text(title, x + 180, 65, { size: 30, weight: 900, align: 'center', color: c.kor, alpha: al })
+        chip(a, x + 180 - chipW(a, w1) / 2, 125, w1, { alpha: k(at + 0.3, at + 0.8) })
+        chip(a, x + 180 - chipW(a, w2) / 2, 235, w2, { alpha: k(at + 1, at + 1.5) })
+        const p = k(at + 1.5, at + 2.2)
+        if (linked) a.arrow(x + 180, 155, x + 180, 203, { color: c.green, width: 3, p })
+        else a.line(x + 180, 155, x + 180, 155 + 48 * p, { color: c.red, width: 3, dash: [6, 6] })
+        a.text(note, x + 180, 290, { size: 22, weight: 800, align: 'center', color: linked ? c.green : c.red, alpha: p })
+      }
+      card(30, '다의어 · 다리', '사람의 다리', '책상 다리', '받친다는 뜻이 이어져요', true, 0.2)
+      card(410, '동음이의어 · 눈', '눈이 내린다', '눈을 감는다', '뜻이 서로 관계없어요', false, 4)
+      // 한 문장 속 두 '눈'
+      const al = k(7.6, 8.1)
+      const pre = '아침에 '
+      const mid = '을 뜨니 창밖에 '
+      const x0 = 400 - tw(a, pre + '눈' + mid + '눈이 쌓였다.', 30) / 2
+      const x1 = x0 + tw(a, pre, 30)
+      const x2 = x1 + tw(a, '눈' + mid, 30)
+      const w = tw(a, '눈', 30)
+      a.hl(x1 - 2, 388, w + 4, 18, k(8.2, 8.6))
+      a.hl(x2 - 2, 388, w + 4, 18, k(8.8, 9.2))
+      segs(a, x0, 380, [[pre], ['눈', c.kor], [mid], ['눈', c.kor], ['이 쌓였다.']], { size: 30, alpha: al })
+      a.text('보는 눈', x1 + w / 2, 440, { size: 22, align: 'center', color: c.sub, alpha: k(8.2, 8.6) })
+      a.text('내리는 눈', x2 + w / 2, 440, { size: 22, align: 'center', color: c.sub, alpha: k(8.8, 9.2) })
+    },
+  }
+
+  S['ke-usage'] = {
+    len: 11,
+    steps: [
+      [0, '<b>되 / 돼</b>: ‘되어’를 넣어 말이 되면 ‘돼’'],
+      [3.5, '<b>안 / 않</b>: ‘아니하’를 넣어 말이 되면 ‘않’'],
+      [7, '<b>맞히다</b>는 정답 · 과녁, <b>맞추다</b>는 조각 맞추기'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const rows = [
+        ['집에 가도', '되요', '돼요', '‘되어’ 넣기: 가도 되어요 → 돼요', 0],
+        ['밥을 먹지', '안았다', '않았다', '‘아니하’ 넣기: 먹지 아니하였다 → 않았다', 3.5],
+        ['퀴즈 정답을', '맞췄다', '맞혔다', '정답은 맞히다, 퍼즐 조각은 맞추다', 7],
+      ]
+      rows.forEach(([pre, bad, good, test, at], i) => {
+        const y = 30 + i * 150
+        const al = k(at, at + 0.4)
+        a.box(30, y, 740, 130, { fill: c.paper2, stroke: c.rule, r: 12, alpha: al })
+        a.text(pre, 55, y + 42, { size: 28, alpha: al })
+        const xb = 55 + tw(a, pre, 28) + 22
+        const wb = chip(a, xb, y + 42, bad, { size: 26, alpha: al })
+        const xg = xb + wb + 16
+        const wg = chip(a, xg, y + 42, good, { size: 26, alpha: al })
+        a.strike(xb + 4, y + 42, wb - 8, k(at + 1.2, at + 1.7))
+        const pg = k(at + 1.4, at + 1.9)
+        if (pg > 0) a.box(xg - 5, y + 13, wg + 10, 58, { stroke: c.green, width: 4, r: 13, alpha: pg })
+        a.text(test, 55, y + 100, { size: 24, weight: 700, color: c.kor, alpha: k(at + 1.9, at + 2.4) })
+      })
+    },
+  }
+
+  S['ke-sent'] = {
+    len: 10,
+    steps: [
+      [0, '문장을 조각으로 나눠 봐요.'],
+      [3, '꾸며 주는 말(귀여운, 풀밭에서, 맛있게)을 빼요.'],
+      [6, '뼈대: <b>토끼가 + 당근을 + 먹었다</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const words = ['귀여운', '토끼가', '풀밭에서', '당근을', '맛있게', '먹었다.']
+      const bone = [false, true, false, true, false, true]
+      const xs = rowXs(a, words, 26)
+      const boneWords = words.filter((_, i) => bone[i])
+      const xs2 = rowXs(a, boneWords, 30, 30)
+      const labels = ['누가', '무엇을', '어찌하다']
+      const m = k(6, 7.2)
+      let bi = 0
+      words.forEach((s, i) => {
+        const [x, w] = xs[i]
+        const al = k(i * 0.35, i * 0.35 + 0.4)
+        if (bone[i]) {
+          const [x2, w2] = xs2[bi]
+          const xx = lerp(x, x2, m)
+          const yy = lerp(110, 270, m)
+          chip(a, xx, yy, s, { size: m > 0.5 ? 30 : 26, w: lerp(w, w2, m), alpha: al, stroke: c.kor, bw: 3 })
+          a.text(labels[bi], x2 + w2 / 2, 330, { size: 22, align: 'center', color: c.kor, alpha: k(7.2, 7.6) })
+          bi++
+        } else {
+          const off = k(3.2, 4)
+          chip(a, x, 110, s, { size: 26, alpha: al * (1 - 0.6 * off), color: c.sub, stroke: c.rule })
+          a.strike(x + 6, 110, w - 12, k(3.6 + i * 0.2, 4.2 + i * 0.2))
+        }
+      })
+      a.text('꾸며 주는 말', 400, 170, { size: 22, align: 'center', color: c.sub, alpha: k(3.2, 3.8) })
+      a.text('누가 + 무엇을 + 어찌하다', 400, 420, { size: 30, weight: 900, align: 'center', color: c.kor, alpha: k(7.8, 8.4) })
+    },
+  }
+
+  S['ke-main'] = {
+    len: 11,
+    steps: [
+      [0, '문단마다 <b>중요한 문장</b>을 뽑아요.'],
+      [3.5, '뽑은 문장을 모두 <b>아우르는 한 문장</b> = 중심 생각'],
+      [7, '한 부분만 담은 말은 중심 생각이 아니에요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const lines = ['자전거는 기름이 들지 않는다.', '자전거는 매연이 나오지 않는다.', '자전거를 타면 몸이 튼튼해진다.']
+      lines.forEach((s, i) => {
+        const y = 70 + i * 90
+        const al = k(i * 0.7, i * 0.7 + 0.5)
+        a.box(30, y - 32, 420, 64, { fill: c.paper2, stroke: c.rule, r: 10, alpha: al })
+        a.text(s, 48, y, { size: 24, weight: 700, alpha: al })
+        a.arrow(452, y, 518, 160, { color: c.kor, width: 3, p: k(3.6 + i * 0.3, 4.2 + i * 0.3) })
+      })
+      const pb = k(4.6, 5.2)
+      a.text('중심 생각', 645, 80, { size: 22, align: 'center', color: c.kor, alpha: pb })
+      a.box(520, 105, 250, 110, { stroke: c.kor, width: 3, r: 12, alpha: pb })
+      a.wrap('자전거를 타면 좋은 점이 많다.', 540, 143, 215, { size: 26, weight: 900, lh: 38, alpha: pb })
+      // 아래: 고르는 기준
+      const p1 = k(7.1, 7.6)
+      const w1 = chip(a, 40, 365, '몸이 튼튼해진다', { size: 24, alpha: p1, stroke: c.rule, color: c.sub })
+      a.strike(46, 365, w1 - 12, k(7.6, 8.1))
+      a.text('한 부분만 담은 말 → 중심 생각 아님', 40 + w1 + 20, 365, { size: 24, color: c.red, alpha: k(7.8, 8.2) })
+      const p2 = k(8.6, 9.1)
+      const w2 = chip(a, 40, 440, '자전거를 타면 좋은 점이 많다', { size: 24, alpha: p2, stroke: c.kor, bw: 3 })
+      a.text('모두 아우름 → 중심 생각', 40 + w2 + 20, 440, { size: 24, color: c.green, alpha: p2 })
+    },
+  }
+
+  S['k1-letter'] = {
+    len: 10,
+    steps: [
+      [0, '<b>자음</b> ㄱ과 <b>모음</b> ㅏ가 모이면 ‘가’'],
+      [3.5, '아래에 자음이 하나 더 붙으면 <b>받침</b>: 가 + ㅁ → 감'],
+      [7, 'ㅗ, ㅜ처럼 누운 모음은 자음 <b>아래</b>에 써요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const big = (s, x, y, col, al, size = 72) => a.text(s, x, y, { size, weight: 900, align: 'center', color: col, alpha: al })
+      // 줄 1
+      big('ㄱ', 80, 100, c.kor, k(0.2, 0.6))
+      big('+', 165, 100, c.sub, k(0.6, 0.9), 48)
+      big('ㅏ', 245, 100, c.amber, k(0.8, 1.2))
+      big('→', 335, 100, c.sub, k(1.4, 1.7), 48)
+      big('가', 430, 100, c.ink, k(1.8, 2.3))
+      a.text('자음', 80, 165, { size: 22, align: 'center', color: c.kor, alpha: k(0.2, 0.6) })
+      a.text('모음', 245, 165, { size: 22, align: 'center', color: c.amber, alpha: k(0.8, 1.2) })
+      // 줄 2
+      big('가', 80, 255, c.ink, k(3.6, 4))
+      big('+', 165, 255, c.sub, k(3.9, 4.2), 48)
+      big('ㅁ', 245, 255, c.green, k(4.1, 4.5))
+      big('→', 335, 255, c.sub, k(4.6, 4.9), 48)
+      big('감', 430, 255, c.ink, k(5, 5.5))
+      a.text('받침', 245, 320, { size: 22, align: 'center', color: c.green, alpha: k(4.1, 4.5) })
+      // 자리 그림
+      const pd = k(5.4, 6)
+      a.text('‘감’의 자리', 660, 115, { size: 22, align: 'center', color: c.sub, alpha: pd })
+      a.box(560, 140, 100, 100, { stroke: c.ink, width: 2, r: 0, alpha: pd })
+      a.box(660, 140, 100, 100, { stroke: c.ink, width: 2, r: 0, alpha: pd })
+      a.box(560, 240, 200, 100, { stroke: c.ink, width: 2, r: 0, alpha: pd })
+      big('ㄱ', 610, 192, c.kor, pd, 56)
+      big('ㅏ', 710, 192, c.amber, pd, 56)
+      big('ㅁ', 660, 292, c.green, pd, 56)
+      // 줄 3
+      const p3 = k(7.2, 7.8)
+      segs(a, 60, 420, [['ㄱ', c.kor], [' + '], ['ㅗ', c.amber], [' → 고']], { size: 48, weight: 900, alpha: p3 })
+      a.text('ㅗ는 자음 아래에 써요', 330, 420, { size: 24, color: c.sub, alpha: k(7.8, 8.3) })
+    },
+  }
+
+  S['k1-mark'] = {
+    len: 10,
+    steps: [
+      [0, '알려 주는 문장 끝에는 <b>마침표(.)</b>'],
+      [2.5, '묻는 문장 끝에는 <b>물음표(?)</b>'],
+      [5, '느낌이 강한 문장 끝에는 <b>느낌표(!)</b>'],
+      [7.5, '낱말을 늘어놓을 때는 <b>쉼표(,)</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const rows = [
+        ['오늘은 비가 와요', '.', '마침표', 0.4],
+        ['너는 몇 살이니', '?', '물음표', 2.9],
+        ['와, 눈이 온다', '!', '느낌표', 5.4],
+      ]
+      rows.forEach(([s, m, name, at], i) => {
+        const y = 75 + i * 110
+        a.text(s, 50, y, { size: 32 })
+        const x = 50 + tw(a, s, 32) + 1
+        const on = k(at, at + 0.4)
+        if (on < 1) a.text('( )', x, y, { size: 32, color: c.sub, alpha: 1 - on })
+        a.text(m, x, y, { size: 40, weight: 900, color: c.kor, alpha: on })
+        chip(a, 560, y, name, { size: 26, alpha: k(at + 0.5, at + 0.9), stroke: c.kor, color: c.kor })
+      })
+      // 쉼표 줄
+      const y = 405
+      const on = k(7.9, 8.3)
+      const slot = on > 0.5 ? ',' : '( )'
+      const col = on > 0.5 ? c.kor : c.sub
+      segs(a, 50, y, [['사과'], [slot, col], [' 배'], [slot, col], [' 포도를 샀어요.']], { size: 32 })
+      chip(a, 560, y, '쉼표', { size: 26, alpha: k(8.4, 8.8), stroke: c.kor, color: c.kor })
+    },
+  }
+
+  S['k2-spell'] = {
+    len: 10,
+    steps: [
+      [0, '받침 뒤에 ㅇ이 오면 받침이 <b>뒤로 넘어가</b> 소리 나요.'],
+      [3.5, '‘같이’는 [가치], ‘해돋이’는 [해도지]로 소리 나요.'],
+      [7, '쓸 때는 소리대로 말고 <b>본래 모양</b>대로 써요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      a.text('쓸 때', 150, 55, { size: 24, align: 'center', color: c.sub })
+      a.text('소리 날 때', 570, 55, { size: 24, align: 'center', color: c.sub })
+      const rows = [
+        ['음악', '[으막]', '받침 ㄱ이 넘어감', 0.3],
+        ['책을', '[채글]', '받침 ㄱ이 넘어감', 1.6],
+        ['같이', '[가치]', 'ㅌ + 이 → 치', 3.7],
+        ['해돋이', '[해도지]', 'ㄷ + 이 → 지', 5],
+      ]
+      rows.forEach(([w, s, why, at], i) => {
+        const y = 130 + i * 80
+        a.text(w, 150, y, { size: 36, weight: 900, align: 'center', alpha: k(at, at + 0.4) })
+        a.arrow(250, y, 470, y, { color: c.sub, width: 2, p: k(at + 0.4, at + 0.9) })
+        a.text(why, 360, y - 22, { size: 22, align: 'center', color: c.sub, alpha: k(at + 0.6, at + 1) })
+        a.text(s, 570, y, { size: 36, weight: 900, align: 'center', color: c.kor, alpha: k(at + 0.9, at + 1.3) })
+      })
+      const p = k(7.2, 7.8)
+      if (p > 0) a.box(60, 90, 180, 320, { stroke: c.green, width: 4, r: 14, alpha: p })
+      a.text('쓸 때는 본래 모양대로!', 150, 450, { size: 26, weight: 900, align: 'center', color: c.green, alpha: k(7.6, 8.1) })
+    },
+  }
+
+  S['k2-mimic'] = {
+    len: 10,
+    steps: [
+      [0, '소리를 흉내 낸 말: <b>멍멍, 쾅쾅, 야옹</b>'],
+      [3, '모양 · 움직임을 흉내 낸 말: <b>깡충깡충, 데굴데굴</b>'],
+      [6, '<b>꾸며 주는 말</b>은 뒤의 말을 자세하게 해요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const group = (x, title, list, at) => {
+        const al = k(at, at + 0.4)
+        a.box(x, 30, 360, 170, { fill: c.paper2, stroke: c.rule, r: 12, alpha: al })
+        a.text(title, x + 180, 65, { size: 26, weight: 900, align: 'center', color: c.kor, alpha: al })
+        const xs = rowXs(a, list, 26, 14, x + 180)
+        list.forEach((s, i) => chip(a, xs[i][0], 140, s, { size: 26, alpha: k(at + 0.4 + i * 0.4, at + 0.8 + i * 0.4) }))
+      }
+      group(30, '소리 흉내', ['멍멍', '쾅쾅', '야옹'], 0.2)
+      group(410, '모양 · 움직임 흉내', ['깡충깡충', '데굴데굴'], 3.2)
+      // 꾸며 주는 말
+      const al = k(6.1, 6.5)
+      a.text('꾸며 주는 말', 40, 250, { size: 24, weight: 900, color: c.kor, alpha: al })
+      const words = ['하얀', '눈이', '펑펑', '내린다.']
+      const xs = rowXs(a, words, 30, 40)
+      words.forEach((s, i) => {
+        const mod = i % 2 === 0
+        chip(a, xs[i][0], 410, s, { size: 30, alpha: al, stroke: mod ? c.kor : c.ink, color: mod ? c.kor : c.ink, bw: mod ? 3 : 2 })
+      })
+      const bend = (i, j, label, at) => {
+        const x1 = xs[i][0] + xs[i][1] / 2
+        const x2 = xs[j][0] + xs[j][1] / 2
+        const p = k(at, at + 0.6)
+        if (p <= 0) return
+        a.poly(
+          [
+            [x1, 380],
+            [x1, 345],
+            [x2, 345],
+          ],
+          { color: c.kor, width: 3, alpha: p },
+        )
+        a.arrow(x2, 345, x2, 378, { color: c.kor, width: 3, alpha: p })
+        a.text(label, (x1 + x2) / 2, 318, { size: 22, align: 'center', color: c.sub, alpha: p })
+      }
+      bend(0, 1, '어떤 눈?', 6.8)
+      bend(2, 3, '어떻게?', 7.6)
+    },
+  }
+
+  S['k3-dict'] = {
+    len: 11,
+    steps: [
+      [0, '자음 차례: ㄱ ㄲ ㄴ ㄷ ㄸ ㄹ ㅁ ㅂ ㅃ ㅅ …'],
+      [3.5, '첫 자음이 같으면 <b>모음</b>, 첫 글자가 같으면 <b>다음 글자</b>를 견줘요.'],
+      [7.5, '모양이 바뀌는 말은 <b>기본형</b>으로 찾아요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const jamo = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'.split('')
+      const n = Math.round(jamo.length * k(0.2, 2.8))
+      jamo.forEach((j, i) => {
+        if (i >= n) return
+        const x = 39 + i * 38
+        a.box(x, 40, 36, 44, { fill: c.paper2, stroke: c.rule, r: 6 })
+        a.text(j, x + 18, 62, { size: 24, weight: 900, align: 'center', color: c.kor })
+      })
+      const words = ['수박', '사람', '소리', '사과']
+      const order = { 사과: 0, 사람: 1, 소리: 2, 수박: 3 }
+      const m = k(4.4, 5.8)
+      const al = k(3.5, 3.9)
+      words.forEach((s, i) => {
+        const x = lerp(50 + i * 180, 50 + order[s] * 180, m)
+        a.box(x, 170, 160, 100, { fill: c.paper2, stroke: c.ink, width: 2, r: 12, alpha: al })
+        a.text(s, x + 80, 220, { size: 34, weight: 900, align: 'center', alpha: al })
+      })
+      for (let i = 0; i < 4; i++) a.text(String(i + 1), 130 + i * 180, 140, { size: 24, align: 'center', color: c.kor, alpha: k(5.8, 6.2) })
+      a.text('사과 · 사람: 과(ㄱ) → 람(ㄹ)', 50, 310, { size: 22, color: c.sub, alpha: k(6.2, 6.6) })
+      a.text('소리 → 수박: ㅗ → ㅜ', 470, 310, { size: 22, color: c.sub, alpha: k(6.5, 6.9) })
+      // 기본형
+      const p = k(7.6, 8.1)
+      const w1 = chip(a, 210, 410, '먹었고', { size: 30, alpha: p, stroke: c.rule })
+      a.arrow(210 + w1 + 14, 410, 210 + w1 + 90, 410, { color: c.sub, width: 3, p: k(8.1, 8.6) })
+      const w2 = chip(a, 210 + w1 + 104, 410, '먹다', { size: 30, alpha: k(8.6, 9), stroke: c.kor, color: c.kor, bw: 3 })
+      a.text('기본형', 210 + w1 + 104 + w2 + 16, 410, { size: 24, color: c.kor, alpha: k(8.8, 9.2) })
+    },
+  }
+
+  S['k4-fact'] = {
+    len: 10,
+    steps: [
+      [0, '<b>사실</b>: 확인할 수 있는 내용이에요.'],
+      [3, '<b>의견</b>: 사람마다 생각이 다를 수 있어요.'],
+      [6, '‘가장 좋다’, ‘~해야 한다’가 보이면 의견일 때가 많아요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      a.box(30, 30, 360, 440, { stroke: c.green, width: 3, r: 14 })
+      a.box(410, 30, 360, 440, { stroke: c.amber, width: 3, r: 14 })
+      a.text('사실', 210, 70, { size: 30, weight: 900, align: 'center', color: c.green })
+      a.text('의견', 590, 70, { size: 30, weight: 900, align: 'center', color: c.amber })
+      const cards = [
+        ['우리 반은 스물다섯 명이다.', 45, 140, 0.4, null],
+        ['어제 비가 내렸다.', 45, 230, 1.2, null],
+        ['봄이 가장 좋은 계절이다.', 425, 140, 3.2, ['봄이 ', '가장 좋은']],
+        ['급식 시간을 늘려야 한다.', 425, 230, 4, ['급식 시간을 ', '늘려야 한다']],
+      ]
+      cards.forEach(([s, x, y, at, mark]) => {
+        const m = k(at, at + 0.7)
+        if (m <= 0) return
+        const xx = lerp(400 - 165, x, m)
+        a.box(xx, y - 32, 330, 64, { fill: c.paper2, stroke: c.rule, r: 10, alpha: m })
+        if (mark) {
+          const hx = xx + 14 + tw(a, mark[0], 24, 700)
+          a.hl(hx - 2, y + 2, tw(a, mark[1], 24, 700) + 4, 14, k(6.4, 7))
+        }
+        a.text(s, xx + 14, y, { size: 24, weight: 700, alpha: m })
+      })
+      a.text('누가 확인해도 같아요', 210, 330, { size: 22, align: 'center', color: c.sub, alpha: k(1.8, 2.3) })
+      a.text('사람마다 다를 수 있어요', 590, 330, { size: 22, align: 'center', color: c.sub, alpha: k(4.6, 5.1) })
+      a.text('가장 · ~해야 한다 → 의견', 590, 410, { size: 24, weight: 900, align: 'center', color: c.amber, alpha: k(7, 7.5) })
+    },
+  }
+
+  S['k4-link'] = {
+    len: 10.5,
+    steps: [
+      [0, '앞이 뒤의 까닭이면 <b>그래서</b>'],
+      [2.5, '앞뒤가 반대면 <b>그러나 · 하지만</b>'],
+      [5, '비슷한 것을 덧붙이면 <b>그리고</b>'],
+      [7.5, '까닭을 뒤에 말하면 <b>왜냐하면 ~ 때문이다</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const rows = [
+        ['배가 고팠다.', '그래서', '빵을 먹었다.', '까닭 → 결과', 0.3],
+        ['키가 작다.', '하지만', '농구를 잘한다.', '반대', 2.8],
+        ['연필을 샀다.', '그리고', '공책도 샀다.', '덧붙임', 5.3],
+        ['일찍 잤다.', '왜냐하면', '내일 소풍을 가기 때문이다.', '뒤가 까닭', 7.8],
+      ]
+      rows.forEach(([l, mid, r, rel, at], i) => {
+        const y = 65 + i * 110
+        const al = k(at, at + 0.4)
+        a.text(l, 40, y, { size: 26, alpha: al })
+        const on = k(at + 0.6, at + 1)
+        const w = chipW(a, mid, 26)
+        if (on < 1) chip(a, 320 - w / 2, y, '?', { size: 26, w, dash: [5, 5], stroke: c.rule, color: c.sub, alpha: al * (1 - on) })
+        chip(a, 320 - w / 2, y, mid, { size: 26, stroke: c.kor, color: c.kor, bw: 3, alpha: on })
+        if (i === 3) a.hl(410 + tw(a, '내일 소풍을 가기 ', 26) - 2, y + 4, tw(a, '때문이다', 26) + 4, 14, k(at + 1.2, at + 1.8))
+        a.text(r, 410, y, { size: 26, alpha: al })
+        a.text(rel, 320, y + 42, { size: 22, align: 'center', color: c.sub, alpha: on })
+      })
+    },
+  }
+
+  S['k5-argue'] = {
+    len: 11,
+    steps: [
+      [0, '<b>주장</b>: 글쓴이가 내세우는 생각'],
+      [2.5, '<b>근거</b>: 주장을 뒷받침하는 까닭. 관련 없는 것은 빼요.'],
+      [7, '<b>토의</b>는 함께 방법 찾기, <b>토론</b>은 찬성 · 반대로 나뉘어요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const p0 = k(0.2, 0.7)
+      a.box(130, 30, 540, 64, { stroke: c.kor, width: 3, r: 12, alpha: p0 })
+      a.text('주장: 도서관에서는 조용히 해야 한다.', 400, 62, { size: 26, weight: 900, align: 'center', alpha: p0 })
+      const gs = [
+        ['떠들면 책 읽는 사람이 방해를 받는다.', true],
+        ['조용해야 책 내용에 집중할 수 있다.', true],
+        ['도서관은 3층에 있다.', false],
+      ]
+      gs.forEach(([s, ok], i) => {
+        const x = 30 + i * 250
+        const at = 2.7 + i * 1.2
+        const al = k(at, at + 0.5)
+        a.box(x, 160, 240, 100, { fill: c.paper2, stroke: c.rule, r: 10, alpha: al })
+        a.wrap(s, x + 14, 192, 212, { size: 22, weight: 700, lh: 32, alpha: al, color: ok ? c.ink : c.sub })
+        const p = k(at + 0.5, at + 1)
+        if (ok) a.arrow(x + 120, 158, x + 120 + (400 - x - 120) * 0.35, 98, { color: c.green, width: 3, p })
+        else {
+          a.strike(x + 14, 192, tw(a, s, 22, 700), p)
+          a.text('관련 없음', x + 120, 240, { size: 22, align: 'center', color: c.red, alpha: p })
+        }
+      })
+      // 토의와 토론
+      const t = (x, title, l1, l2, at) => {
+        const al = k(at, at + 0.5)
+        a.box(x, 300, 360, 170, { fill: c.paper2, stroke: c.rule, r: 12, alpha: al })
+        a.text(title, x + 180, 335, { size: 28, weight: 900, align: 'center', color: c.kor, alpha: al })
+        a.text(l1, x + 180, 390, { size: 24, weight: 700, align: 'center', alpha: al })
+        a.text(l2, x + 180, 435, { size: 22, align: 'center', color: c.sub, alpha: al })
+      }
+      t(30, '토의', '좋은 방법을 함께 찾기', '학급 문고를 어떻게 꾸밀까?', 7.2)
+      t(410, '토론', '찬성 ↔ 반대로 나뉘기', '근거를 들어 주장하기', 8.2)
+    },
+  }
+
+  S['k6-figure'] = {
+    len: 11,
+    steps: [
+      [0, '<b>비유하는 표현</b>: 비슷한 것에 빗대요.'],
+      [3.5, '<b>관용 표현</b>: 합쳐져 다른 뜻으로 굳은 말'],
+      [7, '<b>속담</b>: 옛날부터 전해 오는 교훈이 담긴 말'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const rows = [
+        ['비유하는 표현', '아기 손은 단풍잎 같다', '모양이 닮아 빗댐', 0.2],
+        ['관용 표현', '발이 넓다', '아는 사람이 많다', 3.7],
+        ['속담', '티끌 모아 태산', '작은 것도 모으면 커진다', 7.2],
+      ]
+      rows.forEach(([kind, ex, mean, at], i) => {
+        const y = 30 + i * 150
+        const al = k(at, at + 0.4)
+        a.box(30, y, 740, 130, { fill: c.paper2, stroke: c.rule, r: 12, alpha: al })
+        a.text(kind, 50, y + 32, { size: 22, weight: 900, color: c.kor, alpha: al })
+        a.text(ex, 50, y + 85, { size: 30, weight: 900, alpha: k(at + 0.3, at + 0.7) })
+        a.arrow(400, y + 85, 445, y + 85, { color: c.sub, width: 3, p: k(at + 1, at + 1.4) })
+        a.text(mean, 460, y + 85, { size: 24, weight: 800, color: c.kor, alpha: k(at + 1.4, at + 1.8) })
+        if (i === 1) {
+          const ps = k(at + 2, at + 2.5)
+          a.text('발이 크다는 뜻이 아니에요', 460, y + 35, { size: 22, color: c.red, alpha: ps })
+        }
+      })
+    },
+  }
+
+  S['k2-feel'] = {
+    len: 10.5,
+    steps: [
+      [0, '인물이 겪은 <b>일</b>, 한 <b>말</b>, 한 <b>행동</b>을 찾아요.'],
+      [3.5, '단서를 모으면 마음이 보여요: <b>기쁜 마음</b>'],
+      [7, '마음은 이야기 흐름에 따라 <b>바뀌기도</b> 해요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const clues = [
+        ['겪은 일', '친구가 그림을 칭찬했어요.'],
+        ['말', '“고마워!” 하고 말했어요.'],
+        ['행동', '활짝 웃었어요.'],
+      ]
+      clues.forEach(([lab, s], i) => {
+        const y = 70 + i * 90
+        const al = k(0.3 + i * 0.8, 0.8 + i * 0.8)
+        a.box(30, y - 34, 460, 68, { fill: c.paper2, stroke: c.rule, r: 10, alpha: al })
+        a.text(lab, 48, y, { size: 22, weight: 900, color: c.kor, alpha: al })
+        a.text(s, 140, y, { size: 24, weight: 700, alpha: al })
+        a.arrow(494, y, 556, 160, { color: c.kor, width: 3, p: k(3.6 + i * 0.3, 4.2 + i * 0.3) })
+      })
+      const pb = k(4.6, 5.2)
+      a.box(560, 110, 210, 100, { stroke: c.amber, width: 3, r: 50, alpha: pb })
+      a.text('기쁜 마음', 665, 160, { size: 30, weight: 900, align: 'center', color: c.amber, alpha: pb })
+      // 마음이 바뀌는 흐름
+      const flow = ['떨리는 마음', '발표를 잘 마침', '뿌듯한 마음']
+      const xs = rowXs(a, flow, 24, 70)
+      flow.forEach((s, i) => {
+        const at = 7.2 + i * 0.8
+        const mid = i === 1
+        chip(a, xs[i][0], 410, s, { size: 24, alpha: k(at, at + 0.4), stroke: mid ? c.rule : c.amber, color: mid ? c.sub : c.ink })
+        if (i > 0) a.arrow(xs[i - 1][0] + xs[i - 1][1] + 10, 410, xs[i][0] - 10, 410, { color: c.sub, width: 3, p: k(at - 0.3, at) })
+      })
+      a.text('처음', xs[0][0] + xs[0][1] / 2, 360, { size: 22, align: 'center', color: c.sub, alpha: k(7.2, 7.6) })
+      a.text('끝', xs[2][0] + xs[2][1] / 2, 360, { size: 22, align: 'center', color: c.sub, alpha: k(8.8, 9.2) })
+    },
+  }
+
+  S['k4-summary'] = {
+    len: 11,
+    steps: [
+      [0, '문단을 대표하는 문장이 <b>중심 문장</b>'],
+      [3.5, '나머지는 자세히 풀어 주는 <b>뒷받침 문장</b>'],
+      [7, '요약: 예는 묶고, 내 생각은 넣지 않아요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const lines = [
+        '㉠ 우리 동네에는 여러 가지 가게가 있다.',
+        '㉡ 빵집에서는 빵을 판다.',
+        '㉢ 꽃집에서는 꽃을 판다.',
+        '㉣ 문구점에서는 학용품을 판다.',
+      ]
+      lines.forEach((s, i) => {
+        const y = 55 + i * 66
+        if (i === 0) a.hl(36, y + 2, tw(a, s, 24, 700) + 8, 16, k(1.6, 2.4))
+        a.text(s, 40, y, { size: 24, weight: 700, alpha: k(i * 0.3, i * 0.3 + 0.4) })
+      })
+      a.text('중심 문장', 610, 55, { size: 24, weight: 900, color: c.kor, alpha: k(2, 2.5) })
+      const pb = k(3.7, 4.3)
+      a.line(590, 105, 590, 270, { color: c.sub, width: 3, alpha: pb })
+      a.line(578, 105, 590, 105, { color: c.sub, width: 3, alpha: pb })
+      a.line(578, 270, 590, 270, { color: c.sub, width: 3, alpha: pb })
+      a.text('뒷받침 문장', 610, 187, { size: 24, weight: 900, color: c.sub, alpha: pb })
+      // 요약
+      const ps = k(7.2, 7.8)
+      a.box(30, 320, 740, 150, { stroke: c.kor, width: 3, r: 12, alpha: ps })
+      a.text('요약', 50, 350, { size: 22, weight: 900, color: c.kor, alpha: ps })
+      a.wrap('우리 동네에는 빵집, 꽃집, 문구점 같은 여러 가게가 있다.', 50, 395, 700, { size: 26, weight: 800, lh: 38, alpha: k(7.6, 8.2) })
+      a.text('“참 좋은 동네다.” 같은 내 생각은 넣지 않아요.', 50, 445, { size: 22, color: c.red, alpha: k(8.6, 9.1) })
+    },
+  }
+
+  S['k6-media'] = {
+    len: 10,
+    steps: [
+      [0, '<b>뉴스</b>: 있었던 일을 알리려고 만들어요.'],
+      [3, '<b>광고</b>: 사도록 설득해요. 부풀린 말이 있기도 해요.'],
+      [6.5, '믿을 만한지 <b>누가 · 언제 · 출처 · 다른 자료</b>를 확인해요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const p1 = k(0.2, 0.7)
+      a.box(30, 30, 360, 230, { fill: c.paper2, stroke: c.rule, r: 12, alpha: p1 })
+      a.text('뉴스', 210, 65, { size: 28, weight: 900, align: 'center', color: c.kor, alpha: p1 })
+      a.wrap('우리 시에 오늘 새 놀이터가 문을 열었습니다.', 50, 110, 320, { size: 22, weight: 700, lh: 32, alpha: p1 })
+      a.text('목적: 알리기', 210, 230, { size: 24, weight: 900, align: 'center', color: c.green, alpha: k(1.2, 1.7) })
+      const p2 = k(3.1, 3.6)
+      a.box(410, 30, 360, 230, { fill: c.paper2, stroke: c.rule, r: 12, alpha: p2 })
+      a.text('광고', 590, 65, { size: 28, weight: 900, align: 'center', color: c.kor, alpha: p2 })
+      const ad2 = '누구나 달리기 1등!'
+      a.text('이 운동화만 신으면', 430, 110, { size: 24, alpha: p2 })
+      a.hl(428, 152, tw(a, ad2, 24) + 4, 16, k(4.3, 4.9))
+      a.text(ad2, 430, 150, { size: 24, alpha: p2 })
+      a.text('↑ 부풀린 말', 430, 188, { size: 22, color: c.red, alpha: k(4.6, 5) })
+      a.text('목적: 설득하기', 590, 230, { size: 24, weight: 900, align: 'center', color: c.amber, alpha: k(5, 5.5) })
+      const checks = ['누가 만들었나', '언제 만들었나', '출처가 있나', '다른 자료와 같나']
+      checks.forEach((s, i) => {
+        const x = 30 + (i % 2) * 380
+        const y = 330 + Math.floor(i / 2) * 80
+        const al = k(6.7 + i * 0.5, 7.1 + i * 0.5)
+        a.box(x, y - 30, 360, 60, { stroke: c.kor, width: 2, r: 10, alpha: al })
+        a.text(`${i + 1}. ${s}`, x + 20, y, { size: 24, weight: 800, alpha: al })
+      })
+    },
+  }
+
+  // ───── 영어
+  S['ee-word'] = {
+    len: 10,
+    steps: [
+      [0, '낱말은 <b>묶음</b>으로 외워요: 요일 · 달 · 과일'],
+      [3, '여럿이면 끝에 <b>-s / -es</b>: cats, boxes'],
+      [6.5, '모양이 바뀌는 낱말: <b>children</b>, <b>feet</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const groups = [
+        ['요일', 'Monday', 'Friday'],
+        ['달', 'March', 'July'],
+        ['과일', 'apple', 'grape'],
+      ]
+      groups.forEach(([h, w1, w2], i) => {
+        const x = 30 + i * 250
+        const al = k(0.3 + i * 0.6, 0.8 + i * 0.6)
+        a.box(x, 30, 240, 160, { fill: c.paper2, stroke: c.rule, r: 12, alpha: al })
+        a.text(h, x + 120, 65, { size: 24, weight: 900, align: 'center', color: c.eng, alpha: al })
+        a.text(w1, x + 120, 115, { size: 28, weight: 700, align: 'center', alpha: al })
+        a.text(w2, x + 120, 158, { size: 28, weight: 700, align: 'center', alpha: al })
+      })
+      const p1 = k(3.1, 3.6)
+      const p2 = k(4.3, 4.8)
+      a.text('끝에 -s / -es', 60, 245, { size: 24, color: c.sub, alpha: p1 })
+      segs(a, 60, 310, [['cat → cat'], ['s', c.eng]], { size: 32, alpha: p1 })
+      segs(a, 60, 390, [['box → box'], ['es', c.eng]], { size: 32, alpha: p2 })
+      const p3 = k(6.6, 7.1)
+      const p4 = k(7.8, 8.3)
+      a.text('모양이 바뀜', 430, 245, { size: 24, color: c.sub, alpha: p3 })
+      segs(a, 430, 310, [['child → '], ['children', c.red]], { size: 32, alpha: p3 })
+      segs(a, 430, 390, [['foot → '], ['feet', c.red]], { size: 32, alpha: p4 })
+      a.line(400, 225, 400, 420, { color: c.rule, width: 2, alpha: p3 })
+    },
+  }
+
+  S['ee-verb'] = {
+    len: 11,
+    steps: [
+      [0, '주어에 맞춰 <b>am / are / is</b>'],
+      [3.5, 'he · she · it · Tom이면 동사 끝에 <b>-s</b> (have → has)'],
+      [7, '물을 때는 <b>Do / Does</b> + 원래 모양'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      a.text('주어', 60, 45, { size: 22, color: c.sub })
+      a.text('be동사', 380, 45, { size: 22, color: c.sub })
+      a.text('일반동사', 540, 45, { size: 22, color: c.sub })
+      a.line(40, 70, 760, 70, { color: c.rule, width: 2 })
+      const rows = [
+        ['I', 'am', 0.2],
+        ['you · we · they', 'are', 1],
+        ['he · she · it · Tom', 'is', 1.8],
+      ]
+      rows.forEach(([s, be, at], i) => {
+        const y = 110 + i * 60
+        const al = k(at, at + 0.4)
+        a.text(s, 60, y, { size: 28, alpha: al })
+        a.text(be, 380, y, { size: 28, color: c.eng, alpha: al })
+        if (i < 2) a.text('like / have', 540, y, { size: 28, alpha: k(3.6, 4) })
+        else segs(a, 540, y, [['like'], ['s', c.red], [' / '], ['has', c.red]], { size: 28, alpha: k(4, 4.6) })
+      })
+      const p = k(7.1, 7.6)
+      a.box(150, 300, 500, 170, { fill: c.paper2, stroke: c.rule, r: 12, alpha: p })
+      segsC(a, 400, 340, [['Do', c.eng], [' you like milk?']], { size: 32, alpha: p })
+      const parts = [['Does', c.eng], [' he '], ['like'], [' milk?']]
+      const x0 = 400 - segsW(a, parts, 32) / 2
+      const lx = x0 + tw(a, 'Does he ', 32)
+      a.hl(lx - 2, 408, tw(a, 'like', 32) + 4, 16, k(8, 8.6))
+      segs(a, x0, 400, parts, { size: 32, alpha: k(7.5, 8) })
+      a.text('원래 모양', lx + tw(a, 'like', 32) / 2, 448, { size: 22, align: 'center', color: c.marker, alpha: k(8.4, 8.8) })
+    },
+  }
+
+  S['ee-progressive'] = {
+    len: 10,
+    steps: [
+      [0, '“지금 ~하고 있어요” = <b>be동사 + 동사-ing</b>'],
+      [3.5, '대부분 +ing, 끝이 e면 <b>e를 빼고</b> +ing'],
+      [7, 'run처럼 <b>모음 하나 + 자음 하나</b>로 끝나면 끝 글자를 한 번 더'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const words = ['The kids', 'are', 'playing', 'now.']
+      const labs = ['주어', 'be동사', '동사-ing', '']
+      const xs = rowXs(a, words, 30, 14)
+      words.forEach((s, i) => {
+        const al = k(i * 0.5, i * 0.5 + 0.4)
+        const hot = i === 1 || i === 2
+        chip(a, xs[i][0], 80, s, { size: 30, alpha: al, stroke: hot ? c.eng : c.ink, color: hot ? c.eng : c.ink, bw: hot ? 3 : 2 })
+        if (labs[i]) a.text(labs[i], xs[i][0] + xs[i][1] / 2, 135, { size: 22, align: 'center', color: c.sub, alpha: k(1.8, 2.3) })
+      })
+      const cards = [
+        ['play', [['play'], ['ing', c.eng]], '+ing', 3.6, null],
+        ['make', [['mak'], ['ing', c.eng]], 'e 빼고 +ing', 4.8, 'mak'],
+        ['run', [['run'], ['n', c.red], ['ing', c.eng]], 'n 한 번 더', 7.2, null],
+      ]
+      cards.forEach(([w0, parts, lab, at, cut], i) => {
+        const x = 30 + i * 255
+        const al = k(at, at + 0.4)
+        a.box(x, 190, 230, 270, { fill: c.paper2, stroke: c.rule, r: 12, alpha: al })
+        const cx = x + 115
+        a.text(w0, cx, 240, { size: 34, align: 'center', alpha: al })
+        if (cut) {
+          const x0 = cx - tw(a, w0, 34) / 2 + tw(a, cut, 34)
+          a.strike(x0 + 2, 240, tw(a, 'e', 34) - 4, k(at + 0.4, at + 0.8))
+        }
+        a.arrow(cx, 270, cx, 320, { color: c.sub, width: 3, p: k(at + 0.6, at + 1) })
+        segsC(a, cx, 355, parts, { size: 34, alpha: k(at + 1, at + 1.4) })
+        a.text(lab, cx, 420, { size: 22, align: 'center', color: c.sub, alpha: k(at + 1.2, at + 1.6) })
+      })
+    },
+  }
+
+  S['ee-reading'] = {
+    len: 10,
+    steps: [
+      [0, '빈칸 문제는 <b>묻는 말</b>부터: Can you ~? 해 줄 수 있니?'],
+      [3.5, '빈칸 <b>뒤에 오는 말</b>도 봐요: 피아노 수업이 있대요.'],
+      [7, "그래서 답은 <b>Sorry, I can't.</b>"],
+    ],
+    draw(a) {
+      const { c, k } = a
+      a.hl(58 + tw(a, 'A: ', 30), 80, tw(a, 'Can you', 30) + 4, 16, k(0.5, 1.2))
+      a.text('A: Can you come to my party?', 60, 70, { size: 30 })
+      a.text('B:', 60, 150, { size: 30 })
+      const filled = k(7.6, 8)
+      a.box(110, 122, 300, 56, { stroke: filled > 0.5 ? c.green : c.sub, width: 2, r: 8, dash: filled > 0.5 ? undefined : [6, 6] })
+      a.text("Sorry, I can't.", 260, 150, { size: 30, align: 'center', color: c.eng, alpha: filled })
+      a.hl(108, 228, tw(a, 'I have a piano lesson today.', 30) + 4, 16, k(3.7, 4.5))
+      a.text('I have a piano lesson today.', 110, 218, { size: 30 })
+      const opts = ['① Sure, I can.', "② Sorry, I can't."]
+      opts.forEach((s, i) => {
+        const x = 60 + i * 360
+        const w = chip(a, x, 330, s, { size: 28, stroke: c.rule })
+        if (i === 0) a.strike(x + 10, 330, w - 20, k(7.1, 7.6))
+        else {
+          const p = k(7.2, 7.7)
+          if (p > 0) a.box(x - 6, 296, w + 12, 68, { stroke: c.green, width: 4, r: 14, alpha: p })
+        }
+      })
+      a.text('뒤에 오는 말과 이어지는 대답!', 400, 430, { size: 26, weight: 900, align: 'center', color: c.eng, alpha: k(8.2, 8.7) })
+    },
+  }
+
+  S['ee-phonics'] = {
+    len: 10,
+    steps: [
+      [0, '알파벳 26자의 <b>차례</b>를 익혀요.'],
+      [3, '첫소리가 같으면 첫 글자가 같아요: <b>b</b>ag, <b>b</b>all, <b>b</b>us'],
+      [6.5, '가운데 소리도 들어 봐요: b-<b>e</b>-d, [에] 소리는 e'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const n = Math.round(26 * k(0.2, 2.6))
+      for (let i = 0; i < n; i++) {
+        const x = 50 + i * 28
+        a.text(String.fromCharCode(65 + i), x, 55, { size: 26, weight: 900, align: 'center', color: c.eng })
+        a.text(String.fromCharCode(97 + i), x, 95, { size: 24, weight: 700, align: 'center', color: c.sub })
+      }
+      const ws = ['bag', 'ball', 'bus']
+      ws.forEach((w, i) => {
+        const x = 70 + i * 240
+        const al = k(3.1 + i * 0.5, 3.5 + i * 0.5)
+        a.box(x, 160, 180, 90, { fill: c.paper2, stroke: c.rule, r: 12, alpha: al })
+        segsC(a, x + 90, 205, [['b', c.red], [w.slice(1)]], { size: 38, alpha: al })
+      })
+      a.text('첫소리 [브] = b', 400, 290, { size: 26, weight: 900, align: 'center', color: c.red, alpha: k(4.8, 5.3) })
+      const letters = ['b', 'e', 'd']
+      const sounds = ['[브]', '[에]', '[드]']
+      letters.forEach((l, i) => {
+        const x = 230 + i * 100
+        const al = k(6.6 + i * 0.4, 7 + i * 0.4)
+        if (i === 1) a.box(x, 340, 90, 80, { fill: c.paper2, r: 10, alpha: al })
+        a.box(x, 340, 90, 80, { stroke: i === 1 ? c.eng : c.ink, width: i === 1 ? 3 : 2, r: 10, alpha: al })
+        a.text(l, x + 45, 380, { size: 42, weight: 900, align: 'center', color: i === 1 ? c.eng : c.ink, alpha: al })
+        a.text(sounds[i], x + 45, 450, { size: 22, align: 'center', color: c.sub, alpha: al })
+      })
+      a.text('→ bed', 540, 380, { size: 36, weight: 900, alpha: k(8, 8.4) })
+    },
+  }
+
+  S['ee-express'] = {
+    len: 10,
+    steps: [
+      [0, '처음 만나면: Nice to meet you. → ~, <b>too</b>.'],
+      [2.5, "기분: How are you? → I'm happy."],
+      [5, "좋아하는 것: What's your favorite ~? → I like ~."],
+      [7.5, "시각: What time is it? → It's four <b>o'clock</b>."],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const rows = [
+        ['Nice to meet you.', 'Nice to meet you, too.', '처음 만날 때', 0.3],
+        ['How are you?', "I'm happy.", '기분', 2.8],
+        ["What's your favorite color?", 'I like blue.', '좋아하는 것', 5.3],
+        ['What time is it?', "It's four o'clock.", '시각', 7.8],
+      ]
+      rows.forEach(([q, ans, lab, at], i) => {
+        const y = 65 + i * 110
+        const al = k(at, at + 0.4)
+        a.text(q, 40, y, { size: 26, alpha: al })
+        a.text(lab, 40, y + 38, { size: 22, color: c.sub, alpha: al })
+        a.arrow(405, y, 450, y, { color: c.sub, width: 3, p: k(at + 0.5, at + 0.9) })
+        a.text(ans, 465, y, { size: 26, color: c.eng, alpha: k(at + 0.9, at + 1.3) })
+      })
+    },
+  }
+
+  S['ee-place'] = {
+    len: 10,
+    steps: [
+      [0, '<b>on</b> 위에 · <b>under</b> 아래에 · <b>next to</b> 옆에'],
+      [3.5, '길 안내: <b>Go straight</b> → <b>Turn right</b>'],
+      [7, "<b>It's on your left.</b> 왼쪽에 있어요."],
+    ],
+    draw(a) {
+      const { c, k } = a
+      // 책상과 공
+      a.line(30, 380, 400, 380, { color: c.rule, width: 2 })
+      a.line(80, 250, 320, 250, { color: c.ink, width: 6 })
+      a.line(100, 250, 100, 380, { color: c.ink, width: 4 })
+      a.line(300, 250, 300, 380, { color: c.ink, width: 4 })
+      const balls = [
+        [200, 228, 'on', 200, 185, 0.3],
+        [200, 360, 'under', 200, 425, 1.2],
+        [360, 360, 'next to', 360, 425, 2.1],
+      ]
+      balls.forEach(([x, y, lab, lx, ly, at]) => {
+        const al = k(at, at + 0.4)
+        a.dot(x, y, { r: 18, color: c.eng, alpha: al })
+        a.text(lab, lx, ly, { size: 26, weight: 900, align: 'center', color: c.eng, alpha: al })
+      })
+      // 길 지도
+      const pm = k(3.5, 3.9)
+      a.line(500, 460, 500, 280, { color: c.rule, width: 14, alpha: pm })
+      a.line(493, 280, 770, 280, { color: c.rule, width: 14, alpha: pm })
+      a.dot(500, 450, { r: 9, color: c.ink, alpha: pm })
+      a.text('start', 520, 450, { size: 22, color: c.sub, alpha: pm })
+      a.arrow(500, 440, 500, 292, { color: c.eng, width: 4, p: k(3.9, 4.8) })
+      a.text('Go straight', 515, 360, { size: 22, weight: 900, color: c.eng, alpha: k(4.4, 4.8) })
+      a.arrow(512, 280, 700, 280, { color: c.eng, width: 4, p: k(5, 5.9) })
+      a.text('Turn right', 440, 240, { size: 22, weight: 900, color: c.eng, alpha: k(5, 5.4) })
+      const pl = k(7.1, 7.6)
+      a.box(640, 150, 120, 90, { fill: c.paper2, stroke: c.ink, width: 2, r: 8, alpha: pl })
+      a.text('library', 700, 195, { size: 24, weight: 900, align: 'center', alpha: pl })
+      a.text("It's on your left.", 555, 115, { size: 24, weight: 900, color: c.eng, alpha: k(7.6, 8.1) })
+    },
+  }
+
+  S['ee-past'] = {
+    len: 10,
+    steps: [
+      [0, '지난 일은 끝에 <b>-ed</b>: play → played'],
+      [3, '모양이 바뀌는 말: go → <b>went</b>, eat → <b>ate</b>, see → <b>saw</b>'],
+      [6.5, '앞으로 할 일은 <b>will</b> + 원래 모양'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      a.arrow(40, 90, 760, 90, { color: c.sub, width: 3 })
+      const ticks = [
+        [150, 'yesterday'],
+        [400, 'today'],
+        [650, 'tomorrow'],
+      ]
+      ticks.forEach(([x, s]) => {
+        a.line(x, 80, x, 100, { color: c.sub, width: 3 })
+        a.text(s, x, 50, { size: 24, weight: 800, align: 'center', color: c.sub })
+      })
+      segsC(a, 150, 160, [['I play'], ['ed', c.eng], [' soccer.']], { size: 26, alpha: k(0.4, 0.9) })
+      const irr = [
+        ['go', 'went', 3.2],
+        ['eat', 'ate', 3.9],
+        ['see', 'saw', 4.6],
+      ]
+      irr.forEach(([w0, w1, at], i) => {
+        const y = 250 + i * 70
+        segs(a, 60, y, [[w0 + ' → '], [w1, c.red]], { size: 30, alpha: k(at, at + 0.4) })
+      })
+      const pf = k(6.6, 7.1)
+      segsC(a, 650, 160, [['I '], ['will', c.eng], [' play soccer.']], { size: 26, alpha: pf })
+      a.text('will + 원래 모양', 650, 210, { size: 22, align: 'center', color: c.eng, alpha: k(7.3, 7.8) })
+    },
+  }
+
+  S['ee-compare'] = {
+    len: 10,
+    steps: [
+      [0, '두 개를 견줄 때: <b>tall → taller</b> + <b>than</b>(~보다)'],
+      [3.5, 'big → <b>bigger</b>(끝 글자 한 번 더), easy → <b>easier</b>(y는 i로)'],
+      [7, 'than <b>앞</b>이 더 그런 쪽이에요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const g = k(0.2, 1.2)
+      a.line(40, 400, 360, 400, { color: c.rule, width: 2 })
+      a.box(80, 400 - 260 * g, 100, 260 * g, { fill: c.eng, r: 0, alpha: 0.75 })
+      a.box(220, 400 - 180 * g, 100, 180 * g, { fill: c.paper2, r: 0 })
+      a.box(220, 400 - 180 * g, 100, 180 * g, { stroke: c.ink, width: 2, r: 0 })
+      a.text('Mina', 130, 430, { size: 26, weight: 900, align: 'center' })
+      a.text('Sam', 270, 430, { size: 26, weight: 900, align: 'center' })
+      const ps = k(1, 1.6)
+      const parts = [['Mina is tall'], ['er', c.eng], [' '], ['than', c.eng], [' Sam.']]
+      segs(a, 390, 80, parts, { size: 30, alpha: ps })
+      a.text('미나가 샘보다 키가 커요.', 390, 125, { size: 22, color: c.sub, alpha: ps })
+      const rules = [
+        [[['tall'], ['er', c.eng]], 'tall →', 3.6],
+        [[['big'], ['g', c.red], ['er', c.eng]], 'big →', 4.4],
+        [[['eas'], ['i', c.red], ['er', c.eng]], 'easy →', 5.2],
+      ]
+      rules.forEach(([p, head, at], i) => {
+        const y = 200 + i * 60
+        const al = k(at, at + 0.4)
+        a.text(head, 390, y, { size: 30, alpha: al })
+        segs(a, 390 + tw(a, 'easy → ', 30), y, p, { size: 30, alpha: al })
+      })
+      const pk = k(7.2, 7.7)
+      if (pk > 0) a.box(70, 130, 120, 280, { stroke: c.green, width: 4, r: 10, alpha: pk })
+      a.text('than 앞(Mina)이 더 커요', 390, 410, { size: 24, weight: 900, color: c.green, alpha: k(7.6, 8.1) })
+    },
+  }
+
+  S['ee-ability'] = {
+    len: 10.5,
+    steps: [
+      [0, "할 수 있다 <b>I can</b> ~ / 할 수 없다 <b>I can't</b> ~"],
+      [3.5, "<b>Can you</b> ~? → Yes, I can. / No, I can't."],
+      [7, '<b>Can I</b> ~? (해도 돼요?) → Sure. Here you are.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const p1 = k(0.2, 0.7)
+      const p2 = k(1.2, 1.7)
+      segs(a, 60, 70, [['I '], ['can', c.green], [' swim.']], { size: 30, alpha: p1 })
+      a.text('할 수 있다', 60, 112, { size: 22, color: c.sub, alpha: p1 })
+      segs(a, 430, 70, [['I '], ["can't", c.red], [' skate.']], { size: 30, alpha: p2 })
+      a.text('할 수 없다', 430, 112, { size: 22, color: c.sub, alpha: p2 })
+      a.line(40, 150, 760, 150, { color: c.rule, width: 2 })
+      const q = k(3.6, 4)
+      segs(a, 60, 220, [['Can you', c.eng], [' swim?']], { size: 30, alpha: q })
+      a.text('할 수 있니?', 60, 262, { size: 22, color: c.sub, alpha: q })
+      a.arrow(300, 220, 400, 195, { color: c.sub, width: 3, p: k(4.2, 4.6) })
+      a.arrow(300, 220, 400, 250, { color: c.sub, width: 3, p: k(4.2, 4.6) })
+      a.text('Yes, I can.', 420, 190, { size: 28, color: c.green, alpha: k(4.6, 5) })
+      a.text("No, I can't.", 420, 250, { size: 28, color: c.red, alpha: k(5, 5.4) })
+      a.line(40, 300, 760, 300, { color: c.rule, width: 2 })
+      const r = k(7.1, 7.5)
+      segs(a, 60, 360, [['Can I', c.eng], [' use your pen?']], { size: 30, alpha: r })
+      a.text('해도 돼요?', 60, 402, { size: 22, color: c.sub, alpha: r })
+      a.arrow(370, 360, 420, 360, { color: c.sub, width: 3, p: k(7.6, 8) })
+      a.text('Sure. Here you are.', 435, 360, { size: 28, color: c.green, alpha: k(8, 8.4) })
+      a.text('can 뒤에는 원래 모양', 400, 455, { size: 24, weight: 900, align: 'center', color: c.marker, alpha: k(8.8, 9.3) })
+    },
+  }
+
+  S['ee-future'] = {
+    len: 10,
+    steps: [
+      [0, '앞으로 할 일: <b>will</b> + 원래 모양'],
+      [3.5, '<b>be going to</b> + 원래 모양도 같은 뜻이에요.'],
+      [7, 'tomorrow, next week처럼 <b>앞으로의 때</b>와 함께 써요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const line = (words, hot, base, y, at) => {
+        const xs = rowXs(a, words, 28, 12)
+        words.forEach((s, i) => {
+          const al = k(at + i * 0.3, at + i * 0.3 + 0.4)
+          const isHot = i === hot
+          const isBase = i === base
+          chip(a, xs[i][0], y, s, {
+            size: 28,
+            alpha: al,
+            stroke: isHot ? c.eng : isBase ? c.amber : c.ink,
+            color: isHot ? c.eng : c.ink,
+            bw: isHot || isBase ? 3 : 2,
+          })
+        })
+        const p = k(at + 1.6, at + 2)
+        a.text('원래 모양', xs[base][0] + xs[base][1] / 2, y + 52, { size: 22, align: 'center', color: c.amber, alpha: p })
+      }
+      line(['I', 'will', 'visit', 'my uncle.'], 1, 2, 80, 0.2)
+      line(['I', 'am going to', 'buy', 'a new bag.'], 1, 2, 230, 3.6)
+      const pt = k(7.1, 7.5)
+      a.text('앞으로의 때', 400, 345, { size: 22, align: 'center', color: c.sub, alpha: pt })
+      const ts = ['tomorrow', 'next week', 'this Saturday']
+      const xs = rowXs(a, ts, 26, 20)
+      ts.forEach((s, i) => chip(a, xs[i][0], 400, s, { size: 26, alpha: k(7.3 + i * 0.4, 7.7 + i * 0.4), stroke: c.eng, color: c.eng }))
+    },
+  }
+})()
