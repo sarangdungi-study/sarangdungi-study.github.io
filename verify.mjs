@@ -6596,6 +6596,619 @@ const checks = {
       },
     }
   })(),
+  // hs (2026-11-28): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // hq11 ~ hq30 검산: 풀이를 옮기지 않고 조건을 만족하는 것을 격자로 훑어 찾는다.
+    // 답이 여러 개(또는 0개)면 throw.
+
+    const range = (a, b, step = 1) => Array.from({ length: Math.round((b - a) / step) + 1 }, (_, i) => a + i * step)
+    const integrate = (f, a, b, n = 20000) => {
+      let s = 0
+      const h = (b - a) / n
+      for (let i = 0; i < n; i++) s += f(a + (i + 0.5) * h) * h
+      return s
+    }
+    const one = (sols, name) => {
+      if (sols.length !== 1) throw new Error(`${name}: 해 ${sols.length}개 ${JSON.stringify(sols).slice(0, 300)}`)
+      return sols[0]
+    }
+    const near = (a, b, eps = 1e-6) => Math.abs(a - b) < eps
+    // 실수를 작은 분모의 분수로: p + q
+    const fracSum = (v, maxD = 200) => {
+      for (let d = 1; d <= maxD; d++) {
+        const n = Math.round(v * d)
+        if (Math.abs(v * d - n) < 1e-6) {
+          const g = gcd(n, d)
+          return n / g + d / g
+        }
+      }
+      throw new Error('분수 아님 ' + v)
+    }
+    const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a))
+
+    // BigInt 분수
+    const bg = (a, b) => (b ? bg(b, a % b) : a < 0n ? -a : a)
+    class F {
+      constructor(n, d = 1n) {
+        if (d < 0n) (n = -n), (d = -d)
+        const g = bg(n, d) || 1n
+        this.n = n / g
+        this.d = d / g
+      }
+      static of(x) {
+        // x는 분모가 2의 거듭제곱인 수(격자 값)
+        let d = 1
+        while (!Number.isInteger(x * d)) d *= 2
+        return new F(BigInt(x * d), BigInt(d))
+      }
+      add(o) {
+        return new F(this.n * o.d + o.n * this.d, this.d * o.d)
+      }
+      sub(o) {
+        return new F(this.n * o.d - o.n * this.d, this.d * o.d)
+      }
+      mul(o) {
+        return new F(this.n * o.n, this.d * o.d)
+      }
+      div(o) {
+        return new F(this.n * o.d, this.d * o.n)
+      }
+      sign() {
+        return this.n > 0n ? 1 : this.n < 0n ? -1 : 0
+      }
+    }
+    const I = (k) => new F(BigInt(k))
+    // 삼차 As³ + Bs² + Cs + D (A ≠ 0)의 서로 다른 실근 개수 (판별식, 정확)
+    const cubicDistinct = (A, B, C, D) => {
+      const t18 = I(18).mul(A).mul(B).mul(C).mul(D)
+      const t4b = I(4).mul(B).mul(B).mul(B).mul(D)
+      const tbc = B.mul(B).mul(C).mul(C)
+      const t4a = I(4).mul(A).mul(C).mul(C).mul(C)
+      const t27 = I(27).mul(A).mul(A).mul(D).mul(D)
+      const disc = t18.sub(t4b).add(tbc).sub(t4a).sub(t27)
+      const s = disc.sign()
+      if (s > 0) return 3
+      if (s < 0) return 1
+      // 중근: 세 근이 모두 같으면 B² = 3AC
+      return B.mul(B).sub(I(3).mul(A).mul(C)).sign() === 0 ? 1 : 2
+    }
+
+    // 표준정규 누적 (erf 근사, 오차 1.5e-7)
+    const Phi = (z) => {
+      const x = Math.abs(z) / Math.SQRT2
+      const t = 1 / (1 + 0.3275911 * x)
+      const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x)
+      return 0.5 * (1 + (z >= 0 ? y : -y))
+    }
+    return {
+      hq11: () => {
+        // 격자점을 2차원으로 전부 훑는다: 2ʸ ≤ x + m 이고 2ˣ ≤ y + m
+        const f = (m) => {
+          let c = 0
+          for (let x = -m - 2; x <= 12; x++) for (let y = -m - 2; y <= 12; y++) if (x + m > 0 && 2 ** y <= x + m && 2 ** x <= y + m) c++
+          return c
+        }
+        const vals = range(1, 30).map(f)
+        for (let i = 1; i < vals.length; i++) if (vals[i] <= vals[i - 1]) throw new Error('증가 아님')
+        return vals.findIndex((v) => v >= 100) + 1
+      },
+
+      hq12: () => {
+        // a를 1/8 간격으로 훑고, x를 촘촘히 찍어 근을 세서 g(k) = 8인 k 구간을 잰다
+        const N = 2048
+        const xs = range(0, N - 1).map((i) => (2 * Math.PI * i) / N)
+        const count = (F, k) => {
+          let c = 0
+          for (let i = 0; i < N; i++) {
+            const u = F[i] - k,
+              w = F[(i + 1) % N] - k
+            if (u === 0 || u * w < 0) c++
+          }
+          return c
+        }
+        const sols = []
+        for (const a of range(0.125, 6, 0.125)) {
+          const Fv = xs.map((x) => 2 * Math.cos(x) ** 2 + a * Math.abs(Math.sin(x)))
+          const ks = range(1.5, 6, 1 / 512).filter((k) => count(Fv, k) === 8)
+          if (!ks.length) continue
+          const len = ks.length / 512
+          if (Math.abs(len - 1 / 8) < 0.01) {
+            // 한 구간인지 확인
+            if (!near(ks[ks.length - 1] - ks[0], (ks.length - 1) / 512, 1e-9)) throw new Error('구간이 둘 이상')
+            sols.push({ a, beta: ks[ks.length - 1] })
+          }
+        }
+        if (sols.length !== 2) throw new Error('hq12 해 ' + JSON.stringify(sols))
+        const s = sols.reduce((t, o) => t + 8 * o.beta, 0)
+        if (Math.abs(s - Math.round(s)) > 0.05) throw new Error('hq12 8S ' + s)
+        return Math.round(s)
+      },
+
+      hq13: () => {
+        // u = 2ˣ > 0. |u² − au + b| = t의 양수 근 개수를 정확히 센다
+        const npos = (a, c) => {
+          // u² − au + c = 0의 양수 근 개수
+          const D = a * a - 4 * c
+          if (D < 0) return 0
+          if (D === 0) return 1
+          return c > 0 ? 2 : 1
+        }
+        const g = (a, b, t) => (t < 0 ? 0 : t === 0 ? npos(a, b) : npos(a, b - t) + npos(a, b + t))
+        const sols = []
+        for (let a = 1; a <= 40; a++)
+          for (let b = 1; b <= 60; b++) {
+            const top = b + (a * a) / 4 + 5
+            let disc = [],
+              three = 0,
+              twoInt = 0
+            for (let k = -8; k <= top * 8; k++) {
+              const t = k / 8
+              const v = g(a, b, t),
+                l = g(a, b, t - 1 / 16),
+                r = g(a, b, t + 1 / 16)
+              if (l !== v || r !== v) disc.push(t)
+              if (v === 3) three++
+              if (l === 3 || r === 3) three += 10
+              if (Number.isInteger(t) && v === 2) twoInt++
+            }
+            if (g(a, b, top + 100) !== 1) throw new Error('큰 t')
+            const sum = disc.reduce((s, x) => s + x, 0)
+            if (three === 1 && sum === 16 && twoInt === 6) sols.push([a, b])
+          }
+        const [a, b] = one(sols, 'hq13')
+        return a * b
+      },
+
+      hq14: () => {
+        // 부호 2⁹가지를 다 해 본다
+        let best = -Infinity
+        for (let mask = 0; mask < 512; mask++) {
+          const a = [0]
+          for (let n = 1; n <= 9; n++) a.push(a[n - 1] + ((mask >> (n - 1)) & 1 ? -n : n))
+          if (a[9] !== 3) continue
+          best = Math.max(
+            best,
+            a.reduce((s, x) => s + x, 0),
+          )
+        }
+        return best
+      },
+
+      hq15: () => {
+        const set = new Set()
+        for (let a1 = 1; a1 <= 100; a1++)
+          for (let d = -100; d <= 100; d++)
+            for (let m = 2; m <= 100; m++) {
+              let S = 0,
+                A = 0
+              for (let k = 0; k < m; k++) (S += a1 + k * d), (A += Math.abs(a1 + k * d))
+              if (S === 0 && A === 60) set.add(a1)
+            }
+        const s = [...set].reduce((x, y) => x + y, 0)
+        return ['57', '67', '87', '97', '117'].indexOf(String(s)) + 1
+      },
+
+      hq16: () => {
+        // g = x² + bx + c를 훑고, 연속이 되는 a를 수치로 찾는다(부호 바뀜 + 격자에서 정확히 0)
+        const sols = []
+        const as = range(-30000, 30000).map((i) => i / 1000)
+        for (const b of range(-10, 10, 0.5))
+          for (const c of range(-10, 10, 0.5)) {
+            const g = (x) => x * x + b * x + c
+            const jump = (a) => (a + 3) * g(a) - (a * a - a) * g(a) // 왼쪽 값 − 오른쪽 극한
+            const A = []
+            let prev = jump(as[0])
+            for (let i = 1; i < as.length; i++) {
+              const cur = jump(as[i])
+              if (cur === 0) A.push(as[i])
+              else if (prev !== 0 && prev * cur < 0) A.push(as[i] - 0.0005)
+              prev = cur
+            }
+            if (A.length === 3 && Math.abs(A.reduce((s, x) => s + x, 0) - 4) < 0.01) sols.push(g(5))
+          }
+        if (sols.length !== 3) throw new Error('hq16 ' + sols)
+        return sols.reduce((s, x) => s + x, 0)
+      },
+
+      hq17: () => {
+        // f = x³ + ax² + bx + c, f′의 최솟값 4 ⇒ b = 4 + a²/3. 접점 s의 삼차방정식 근 개수를 정확히 센다
+        const sols = []
+        // 끝점 ±1 바로 안팎(1/1024)까지 넣는다
+        const ts = [...range(-6, 6, 0.25), -1 - 2 ** -10, -1 + 2 ** -10, 1 - 2 ** -10, 1 + 2 ** -10]
+        for (const a of range(-15, 15, 0.5))
+          for (const c of range(-40, 40, 0.5)) {
+            const b = 4 + (a * a) / 3
+            // 빠른 거르기: t = 0에서 세 근이어야 한다 (실수 판별식)
+            const fl = (t) => {
+              const A = -2,
+                B = 3 * t - a,
+                C = 2 * a * t,
+                D = b * t + c
+              return 18 * A * B * C * D - 4 * B ** 3 * D + B * B * C * C - 4 * A * C ** 3 - 27 * A * A * D * D
+            }
+            if (fl(0) < -1e-6 * (1 + Math.abs(c) ** 2)) continue
+            const Af = F.of(a),
+              Bf = Af.mul(Af).div(I(3)).add(I(4)),
+              Cf = F.of(c)
+            const h = (t) => {
+              const T = F.of(t)
+              return cubicDistinct(I(-2), I(3).mul(T).sub(Af), I(2).mul(Af).mul(T), Bf.mul(T).add(Cf))
+            }
+            if (ts.every((t) => (h(t) === 3) === (t > -1 && t < 1))) sols.push({ a, c, f2: 8 + 4 * a + 2 * b + c })
+          }
+        if (sols.length !== 2) throw new Error('hq17 ' + JSON.stringify(sols))
+        const s = Math.round(sols.reduce((x, o) => x + o.f2, 0) * 1e6) / 1e6
+        return ['118', '129', '140', '151', '162'].indexOf(String(s)) + 1
+      },
+
+      hq18: () => {
+        // f = x³ + ax² + bx. f(x) − f(t) = (x − t)(x² + (t + a)x + t² + at + b)로 근을 정확히 센다
+        const g = (a, b, t) => {
+          const p = t + a,
+            q = t * t + a * t + b
+          const D = p * p - 4 * q
+          const qt = t * t + p * t + q // 이차식에 x = t 대입
+          if (D < 0) return 1
+          if (D === 0) return -p / 2 === t ? 1 : 2
+          return qt === 0 ? 2 : 3
+        }
+        const sols = []
+        for (const a of range(-12, 12, 0.25))
+          for (const b of range(-12, 12, 0.25)) if ([0, 1, 3].every((t) => g(a, b, t) === 2)) sols.push(216 + 36 * a + 6 * b)
+        return one(sols, 'hq18')
+      },
+
+      hq19: () => {
+        // f = x⁴ + ax³ + bx² (f(0) = f′(0) = 0). 극값들을 수치로 구해 불연속점 수를 세고, f(x) = 81의 근을 센다
+        const sols = []
+        for (const a of range(-20, 20, 0.5))
+          for (const b of range(-20, 60, 0.5)) {
+            const f = (x) => ((x + a) * x + b) * x * x
+            const D = 9 * a * a - 32 * b
+            const cr = [0]
+            if (D > 0) cr.push((-3 * a - Math.sqrt(D)) / 8, (-3 * a + Math.sqrt(D)) / 8)
+            else if (D === 0) cr.push((-3 * a) / 8)
+            // 극값인 점만 (도함수 부호가 바뀌는 점)
+            const fp = (x) => 4 * x ** 3 + 3 * a * x * x + 2 * b * x
+            const ext = [...new Set(cr)].filter((x) => fp(x - 1e-6) * fp(x + 1e-6) < 0)
+            const vals = []
+            for (const x of ext) if (!vals.some((v) => near(v, f(x), 1e-9))) vals.push(f(x))
+            if (vals.length !== 2) continue
+            // g(81): 부호 바뀜 + 극점에서 정확히 81
+            let roots = 0
+            const xs = range(-40, 40, 0.001)
+            for (let i = 1; i < xs.length; i++) if ((f(xs[i - 1]) - 81) * (f(xs[i]) - 81) < 0) roots++
+            for (const x of ext) if (near(f(x), 81, 1e-9)) roots++
+            if (roots === 3) sols.push(f(1))
+          }
+        if (sols.length !== 2) throw new Error('hq19 ' + sols)
+        return sols.reduce((s, x) => s + x, 0)
+      },
+
+      hq20: () => {
+        // f = (x − 1)²(x² + px + q). 접선을 뺀 식을 (x − t)²로 나눈 몫 Q의 근을 정확히 센다
+        const sols = []
+        const e = 2 ** -10
+        const ts = [...range(-5, 7, 0.125), -1 - e, -1 + e, 3 - e, 3 + e]
+        for (const p of range(-20, 20, 0.5))
+          for (const q of range(-20, 20, 0.5)) {
+            const a = p - 2,
+              b = q - 2 * p + 1
+            const h = (t) => {
+              const B = 2 * t + a,
+                C = 3 * t * t + 2 * a * t + b
+              const D = B * B - 4 * C
+              const Qt = t * t + B * t + C
+              if (D < 0) return 1
+              if (D === 0) return -B / 2 === t ? 1 : 2
+              return Qt === 0 ? 2 : 3
+            }
+            if (ts.every((t) => (h(t) === 1) === (t < -1 || t > 3))) sols.push(16 * (25 + 5 * p + q))
+          }
+        return one(sols, 'hq20')
+      },
+
+      hq21: () => {
+        // f = x³ + ax² + bx + 9, f′(1) = 0 ⇒ b = −3 − 2a, 극대 ⇒ a < −3. |f| = f(1)의 근을 판별식으로 센다
+        const sols = []
+        for (const a of range(-40, -3.125, 0.125)) {
+          const b = -3 - 2 * a
+          const M = 1 + a + b + 9
+          if (M <= 0) continue
+          const Af = F.of(a),
+            Bf = F.of(b),
+            Mf = F.of(M)
+          const n1 = cubicDistinct(I(1), Af, Bf, I(9).sub(Mf))
+          const n2 = cubicDistinct(I(1), Af, Bf, I(9).add(Mf))
+          if (n1 + n2 === 4) sols.push(729 + 81 * a + 9 * b + 9)
+        }
+        return one(sols, 'hq21')
+      },
+
+      hq22: () => {
+        // f = x² + px + q, g = x³/3 + px²/2 + qx. p, q는 1/12 간격 (분수 해가 있을 수 있어서)
+        const sols = []
+        for (let i = -120; i <= 120; i++)
+          for (let j = -120; j <= 120; j++) {
+            const p = i / 12,
+              q = j / 12
+            const f = (x) => x * x + p * x + q
+            if (!near(f(2), 0, 1e-9) || !(f(1.999) < 0 && f(2.001) > 0)) continue
+            // g(x) = x(2x² + 3px + 6q)/6 의 서로 다른 실근
+            const D = 9 * p * p - 48 * q
+            const rs = [0]
+            if (D > -1e-9)
+              for (const r of [(-3 * p - Math.sqrt(Math.max(D, 0))) / 4, (-3 * p + Math.sqrt(Math.max(D, 0))) / 4])
+                if (!rs.some((x) => near(x, r, 1e-7))) rs.push(r)
+            if (rs.length === 2) sols.push(f(5))
+          }
+        if (sols.length !== 2) throw new Error('hq22 ' + sols)
+        return Math.round(sols.reduce((s, x) => s + x, 0) * 1e6) / 1e6
+      },
+
+      hq23: () => {
+        // f = x³ + ax² + bx, 두 넓이를 수치 적분
+        const sols = []
+        for (const a of range(-10, 10, 0.25))
+          for (const b of range(-10, 10, 0.25)) {
+            const D = a * a - 4 * b
+            if (D <= 0 || b === 0) continue
+            const r = [0, (-a - Math.sqrt(D)) / 2, (-a + Math.sqrt(D)) / 2].sort((x, y) => x - y)
+            const f = (x) => ((x + a) * x + b) * x
+            const A1 = integrate((x) => Math.abs(f(x)), r[0], r[1], 400),
+              A2 = integrate((x) => Math.abs(f(x)), r[1], r[2], 400)
+            if (Math.abs(A1 - A2) > 0.05 || Math.abs(A1 + A2 - 8) > 0.05) continue
+            const B1 = integrate((x) => Math.abs(f(x)), r[0], r[1], 200000),
+              B2 = integrate((x) => Math.abs(f(x)), r[1], r[2], 200000)
+            if (near(B1, B2, 1e-6) && near(B1 + B2, 8, 1e-6)) sols.push(f(3))
+          }
+        if (sols.length !== 3) throw new Error('hq23 ' + sols)
+        return sols.reduce((s, x) => s + x, 0)
+      },
+
+      hq24: () => {
+        // x(t) = t³ + (a/2)t² + bt. 조건을 수치로 확인
+        const sols = []
+        const ts = range(0.001, 2.999, 0.001)
+        for (const a of range(-30, 10, 0.25))
+          for (const b of range(-20, 30, 0.25)) {
+            const x = (t) => t ** 3 + (a / 2) * t * t + b * t
+            if (x(3) !== 0) continue
+            const s0 = Math.sign(x(1.5))
+            if (s0 === 0 || !ts.every((t) => Math.sign(x(t)) === s0)) continue
+            const v = (t) => 3 * t * t + a * t + b
+            const d3 = integrate((t) => Math.abs(v(t)), 0, 3, 200000)
+            if (near(d3, 8, 1e-5)) sols.push(integrate((t) => Math.abs(v(t)), 0, 4, 200000))
+          }
+        if (sols.length !== 2) throw new Error('hq24 ' + sols)
+        const s = sols.reduce((p, q) => p + q, 0)
+        if (Math.abs(s - Math.round(s)) > 1e-5) throw new Error('hq24 ' + s)
+        return Math.round(s)
+      },
+
+      hq25: () => {
+        // 역함수를 이분법으로 구해 |g|를 수치 적분
+        const f = (x) => x ** 3 + x
+        const g = (y) => {
+          let lo = -10,
+            hi = 10
+          for (let i = 0; i < 80; i++) {
+            const mid = (lo + hi) / 2
+            if (f(mid) < y) lo = mid
+            else hi = mid
+          }
+          return (lo + hi) / 2
+        }
+        return fracSum(integrate((y) => Math.abs(g(y)), -2, 10, 200000))
+      },
+
+      hq26: () => {
+        const f = (x) => Math.abs(x * x - 4 * x + 3)
+        const S = (a) => integrate(f, a, a + 3, 2000)
+        let best = Infinity,
+          ba = 0
+        for (const a of range(-5, 5, 0.001)) {
+          const s = S(a)
+          if (s < best) (best = s), (ba = a)
+        }
+        // 둘레를 좁혀 다시
+        let lo = ba - 0.01,
+          hi = ba + 0.01
+        const Sf = (a) => integrate(f, a, a + 3, 400000)
+        for (let i = 0; i < 60; i++) {
+          const m1 = lo + (hi - lo) / 3,
+            m2 = hi - (hi - lo) / 3
+          if (Sf(m1) < Sf(m2)) hi = m2
+          else lo = m1
+        }
+        return fracSum(Sf((lo + hi) / 2))
+      },
+
+      hq27: () => {
+        let c = 0
+        const f = [0, 0, 0, 0, 0, 0, 0]
+        for (let code = 0; code < 6 ** 6; code++) {
+          let k = code
+          for (let x = 1; x <= 6; x++) (f[x] = (k % 6) + 1), (k = Math.floor(k / 6))
+          let ok = true
+          for (let x = 1; x <= 6 && ok; x++) if (f[x] < x || f[f[x]] !== f[x]) ok = false
+          if (ok && new Set(f.slice(1)).size === 3) c++
+        }
+        return c
+      },
+
+      hq28: () => {
+        let c = 0
+        for (let a = 0; a <= 12; a++)
+          for (let b = 0; b <= 12; b++)
+            for (let cc = 0; cc <= 12; cc++) {
+              const d = 12 - a - b - cc
+              if (d >= 0 && d % 2 === 0 && a >= b + cc) c++
+            }
+        return c
+      },
+
+      hq29: () => {
+        // 공에 번호를 붙여 모든 경우를 분수로 센다 (분모 공통: 6 × 꺼내는 순서)
+        // 흰 0,1 / 검 2,3,4
+        const white = (i) => i < 2
+        let num = 0,
+          den = 0 // 확률 × 큰 공통분모
+        const L = 6 * 20 * 6 * 5 * 4 // 넉넉한 공통분모
+        for (let die = 1; die <= 6; die++) {
+          const pairs = []
+          if (die <= 2) {
+            for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) pairs.push([i, j])
+          } else for (let i = 0; i < 5; i++) pairs.push([i])
+          for (const pick of pairs) {
+            const left = [0, 1, 2, 3, 4].filter((i) => !pick.includes(i)).map(white)
+            const addB = pick.filter(white).length
+            const bag = [...left, ...Array(addB).fill(false)]
+            const w = bag.filter((x) => x).length
+            // 이 경우의 확률 = 1/6 × 1/pairs.length, 그다음 흰 공 확률 = w / bag.length
+            const p = ((L / 6 / pairs.length) * w) / bag.length
+            den += p
+            if (die <= 2) num += p
+          }
+        }
+        return fracSum(num / den, 2000)
+      },
+
+      hq30: () => {
+        const sols = []
+        const as = range(-10, 30, 0.01)
+        for (const m of range(0, 20, 0.25))
+          for (const s of range(0.25, 10, 0.25)) {
+            const h = (a) => Phi((a + 4 - m) / s) - Phi((a - m) / s)
+            if (Math.abs(h(8) - 0.3413) > 0.0005) continue
+            let best = -1,
+              ba = 0
+            for (const a of as) {
+              const v = h(a)
+              if (v > best) (best = v), (ba = a)
+            }
+            if (Math.abs(ba - 6) < 0.006) sols.push({ m, s, v: h(2) + h(12) })
+          }
+        const o = one(sols, 'hq30')
+        const ch = [0.2417, 0.2857, 0.3413, 0.3776, 0.4332]
+        const i = ch.reduce((bi, c, k) => (Math.abs(c - o.v) < Math.abs(ch[bi] - o.v) ? k : bi), 0)
+        if (Math.abs(ch[i] - o.v) > 0.001) throw new Error('hq30 ' + o.v)
+        return i + 1
+      },
+    }
+  })(),
+  // hs 검토에서 다시 쓴 검산 (hq12 · hq19): 앞의 같은 id를 덮어씀
+  ...(() => {
+    // A 담당(hq11~hq20) 검산 바꿈: hq12, hq19
+    // hq12: 원래는 a를 1/8 격자에서만 찾아 격자 밖의 a를 놓칠 수 있었다.
+    //       → a를 촘촘히 훑어 'g(k) = 8 구간 길이 − 1/8'의 부호 바뀜을 찾고 이분법으로 다듬는다.
+    // hq19: 원래는 f(x) = 81의 근을 x 격자의 부호 바뀜으로만 세어, 근이 격자점에 딱 걸리면 놓쳤다.
+    //       → 임계점 사이 단조 구간마다 부호를 보아 근을 정확히 센다. 불연속점도 임계값 양옆을 직접 비교.
+
+    const range = (a, b, step = 1) => Array.from({ length: Math.round((b - a) / step) + 1 }, (_, i) => a + i * step)
+
+    // hq12 도우미: a 하나에 대해 g(k) = 8인 k의 길이와 위 끝 β를 잰다(k 간격 1/4096)
+    const N12 = 8192,
+      K0 = 1,
+      KS = 4096,
+      KN = 6 * KS
+    const measure12 = (a) => {
+      const F = new Float64Array(N12 + 1)
+      for (let i = 0; i <= N12; i++) {
+        const x = (2 * Math.PI * i) / N12 + 1e-7 // 격자점이 정확히 근에 걸리지 않게 살짝 민다
+        F[i] = 2 * Math.cos(x) ** 2 + a * Math.abs(Math.sin(x))
+      }
+      const diff = new Int32Array(KN + 2)
+      for (let i = 0; i < N12; i++) {
+        const lo = Math.min(F[i], F[i + 1]),
+          hi = Math.max(F[i], F[i + 1])
+        // lo < k < hi 인 격자 k_j = K0 + j/KS 에 교점 하나
+        const j0 = Math.max(0, Math.floor((lo - K0) * KS) + 1),
+          j1 = Math.min(KN, Math.ceil((hi - K0) * KS) - 1)
+        if (j0 <= j1) diff[j0]++, diff[j1 + 1]--
+      }
+      let c = 0,
+        len = 0,
+        beta = null,
+        runs = 0,
+        prev8 = false
+      for (let j = 0; j <= KN; j++) {
+        c += diff[j]
+        const is8 = c === 8
+        if (is8) len++, (beta = K0 + j / KS)
+        if (is8 && !prev8) runs++
+        prev8 = is8
+      }
+      return { len: len / KS, beta, runs }
+    }
+
+    // hq19 도우미
+    const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps
+    const nRoots19 = (f, crit, t) => {
+      // f − t는 임계점 사이에서 단조. 양 끝(±∞)은 +∞
+      const v = crit.map((x) => f(x) - t)
+      let n = 0
+      const sg = [1, ...v.map((y) => (Math.abs(y) < 1e-9 ? 0 : Math.sign(y))), 1]
+      for (let i = 0; i + 1 < sg.length; i++) if (sg[i] * sg[i + 1] < 0) n++
+      n += sg.filter((s) => s === 0).length
+      return n
+    }
+    return {
+      hq12: () => {
+        const as = range(1 / 64, 6, 1 / 64)
+        const L = as.map((a) => measure12(a).len - 1 / 8)
+        const roots = []
+        for (let i = 1; i < as.length; i++) {
+          if (L[i - 1] * L[i] > 0) continue
+          let lo = as[i - 1],
+            hi = as[i],
+            fl = L[i - 1]
+          for (let it = 0; it < 30; it++) {
+            const mid = (lo + hi) / 2,
+              fm = measure12(mid).len - 1 / 8
+            if (fm * fl > 0) (lo = mid), (fl = fm)
+            else hi = mid
+          }
+          const a = (lo + hi) / 2
+          if (!roots.some((r) => Math.abs(r - a) < 1e-3)) roots.push(a)
+        }
+        if (roots.length !== 2) throw new Error('hq12 a ' + JSON.stringify(roots))
+        let s = 0
+        for (const a of roots) {
+          const m = measure12(a)
+          if (m.runs !== 1) throw new Error('hq12 구간이 하나가 아님 a=' + a)
+          s += 8 * m.beta
+        }
+        if (Math.abs(s - Math.round(s)) > 0.03) throw new Error('hq12 8S ' + s)
+        return Math.round(s)
+      },
+
+      hq19: () => {
+        const sols = []
+        for (const a of range(-24, 24, 0.25))
+          for (const b of range(-30, 80, 0.25)) {
+            const f = (x) => ((x + a) * x + b) * x * x
+            const D = 9 * a * a - 32 * b // f′ = 2x(4x² + 3ax + 2b)
+            let crit = [0]
+            if (D >= 0) crit.push((-3 * a - Math.sqrt(D)) / 8, (-3 * a + Math.sqrt(D)) / 8)
+            crit = [...new Set(crit.map((x) => (near(x, 0) ? 0 : x)))].sort((p, q) => p - q)
+            crit = crit.filter((x, i) => i === 0 || !near(x, crit[i - 1]))
+            // 불연속점은 임계값 중에서만 생긴다: 양옆과 비교
+            const cv = []
+            for (const x of crit) if (!cv.some((v) => near(v, f(x)))) cv.push(f(x))
+            const e = 1e-5
+            const disc = cv.filter((t) => {
+              const g0 = nRoots19(f, crit, t)
+              return nRoots19(f, crit, t - e) !== g0 || nRoots19(f, crit, t + e) !== g0
+            })
+            if (disc.length !== 2) continue
+            if (nRoots19(f, crit, 81) === 3) sols.push({ a, b, f1: 1 + a + b })
+          }
+        if (sols.length !== 2) throw new Error('hq19 ' + JSON.stringify(sols))
+        return sols.reduce((s, o) => s + o.f1, 0)
+      },
+    }
+  })(),
 }
 
 let bad = 0
