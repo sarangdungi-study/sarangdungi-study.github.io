@@ -1040,6 +1040,9 @@
     go(0)
   }
 
+  // 초·중 학년에서는 '통합과학·통합사회' 대신 '과학·사회'
+  const MID_NAME = { sci: '과학', soc: '사회' }
+  const subjName = (s) => (/^[초중]/.test(ui.grade) && MID_NAME[s.id]) || s.name
   // ───────── 인스타 모드: 개념 릴스 · 퀴즈 · 한국사 · 헷갈리지 마 · 한마디를 피드로
   // 내용은 이미 검토한 개념 · 문제 · 지도 데이터에서만 가져옴. 명언은 출처가 확실한 것만.
   const SAYINGS = [
@@ -1120,7 +1123,7 @@
     const likes = lsLikes()
     const liked = !!likes[po.key]
     const sj = po.sj === 'all' ? null : S(po.sj)
-    const who = sj ? `사랑둥이 · ${sj.name}` : '사랑둥이'
+    const who = sj ? `사랑둥이 · ${subjName(sj)}` : '사랑둥이'
     let media = ''
     let cap = ''
     let link = ''
@@ -1172,7 +1175,7 @@
   }
   function feed() {
     const posts = feedPosts()
-    const stories = [['all', '전체', 'var(--marker)'], ...SUBJECTS.map((s) => [s.id, s.name, s.color])]
+    const stories = [['all', '전체', 'var(--marker)'], ...SUBJECTS.map((s) => [s.id, subjName(s), s.color])]
     $app.innerHTML = `<div class="ig">
       <div class="ig-stories">${stories.map(([v, n, col]) => `<button type="button" data-s="${v}" class="${feedState.subj === v ? 'on' : ''}" style="--c:${col}"><span class="ig-ring"><span>${{ sci: '과학', soc: '사회', his: '역사' }[v] || n.slice(0, 2)}</span></span><small>${n}</small></button>`).join('')}</div>
       <div class="filters ig-grade">${gradeSeg()}</div>
@@ -1483,7 +1486,6 @@
     recent: ['최근 푼 순', (a, b) => ((Store.stat(b.id).last || {}).ts || 0) - ((Store.stat(a.id).last || {}).ts || 0)],
   }
   // 초·중 학년에서는 '통합과학·통합사회' 대신 '과학·사회'로, 그 학년에 문제가 없는 과목(중1 한국사 등)은 숨겨요
-  const MID_NAME = { sci: '과학', soc: '사회' }
   function subjSeg(key, pool) {
     const young = /^[초중]/.test(ui.grade)
     const subs = SUBJECTS.filter((s) => !pool || ui[key] === s.id || pool.some((p) => p.subject === s.id))
