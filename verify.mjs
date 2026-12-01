@@ -10294,6 +10294,634 @@ const checks = {
       s1h65: () => 75 / 15,
     }
   })(),
+  // m3h (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // m3h 배치 검산: 풀이를 따라 하지 않고 문제 조건을 직접 확인 (브루트포스 · 대입 · 좌표 · 수치 계산)
+    // 답이 하나뿐인지도 함께 확인한다.
+    const one = (arr, what = '답') => {
+      const u = [...new Set(arr.map((v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : JSON.stringify(v))))]
+      if (u.length !== 1) throw new Error(what + ' 개수 ' + u.length + ' ' + u.slice(0, 5).join(','))
+      return typeof arr[0] === 'number' ? Math.round(arr[0] * 1e6) / 1e6 : arr[0]
+    }
+    const pick = (vals, target, eps = 1e-6) => {
+      const hits = vals.map((v, i) => (Math.abs(v - target) < eps ? i + 1 : 0)).filter(Boolean)
+      if (hits.length !== 1) throw new Error('정답 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    const isSq = (n) => n >= 0 && Number.isInteger(n) && Math.round(Math.sqrt(n)) ** 2 === n
+    const isPrime = (n) => {
+      if (!Number.isInteger(n) || n < 2) return false
+      for (let d = 2; d * d <= n; d++) if (n % d === 0) return false
+      return true
+    }
+    const frac = (x) => x - Math.floor(x)
+    const R = (d) => (d * Math.PI) / 180
+    // 연속 함수 f의 근을 [a, b]에서 촘촘히 찾기 (부호 바뀜 + 이분법, 접하는 근은 따로)
+    const roots = (f, a, b, n = 200000) => {
+      const out = []
+      let x0 = a
+      let y0 = f(a)
+      for (let i = 1; i <= n; i++) {
+        const x1 = a + ((b - a) * i) / n
+        const y1 = f(x1)
+        if (y0 === 0) out.push(x0)
+        else if (y0 * y1 < 0) {
+          let lo = x0
+          let hi = x1
+          for (let k = 0; k < 100; k++) {
+            const mid = (lo + hi) / 2
+            if (f(lo) * f(mid) <= 0) hi = mid
+            else lo = mid
+          }
+          out.push((lo + hi) / 2)
+        }
+        x0 = x1
+        y0 = y1
+      }
+      return out
+    }
+    const shoelace = (pts) => {
+      let s = 0
+      for (let i = 0; i < pts.length; i++) {
+        const [x1, y1] = pts[i]
+        const [x2, y2] = pts[(i + 1) % pts.length]
+        s += x1 * y2 - x2 * y1
+      }
+      return Math.abs(s) / 2
+    }
+    const angAt = (p, a, b) => {
+      const u = [a[0] - p[0], a[1] - p[1]]
+      const v = [b[0] - p[0], b[1] - p[1]]
+      return (Math.acos((u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v))) * 180) / Math.PI
+    }
+    const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length
+    const vari = (a) => {
+      const mu = mean(a)
+      return a.reduce((s, x) => s + (x - mu) ** 2, 0) / a.length
+    }
+    const median = (a) => {
+      const s = [...a].sort((x, y) => x - y)
+      const n = s.length
+      return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2
+    }
+    // 두 선분의 교점
+    const inter = (p1, p2, p3, p4) => {
+      const d = (p2[0] - p1[0]) * (p4[1] - p3[1]) - (p2[1] - p1[1]) * (p4[0] - p3[0])
+      const t = ((p3[0] - p1[0]) * (p4[1] - p3[1]) - (p3[1] - p1[1]) * (p4[0] - p3[0])) / d
+      return [p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1])]
+    }
+    const onCircle = (deg, r = 1) => [r * Math.cos(R(deg)), r * Math.sin(R(deg))]
+    return {
+      // 1. √(120n), √(270/n) 모두 자연수
+      m3h1: () => {
+        let s = 0
+        for (let n = 1; n <= 100000; n++) if (isSq(120 * n) && isSq(270 / n) && 270 / n >= 1) s += n
+        return s
+      },
+      // 2. N(n) = √n보다 작은 자연수 개수 (k를 직접 세기, k < √n)
+      m3h2: () => {
+        let s = 0
+        for (let n = 1; n <= 30; n++) for (let k = 1; k <= 30; k++) if (k < Math.sqrt(n) - 1e-12) s++
+        return s
+      },
+      // 3. 소수 부분을 수치로
+      m3h3: () => {
+        const a = frac(5 - Math.sqrt(10))
+        const b = frac(Math.sqrt(10) + 1)
+        return Math.round((b * (b + 6) - a * (a - 8)) * 1e9) / 1e9
+      },
+      // 4. 대소 관계: 다섯 선택지를 실제 값으로 판정
+      m3h4: () => {
+        const v = { a: 2 * Math.sqrt(3) - 1, b: 3 * Math.sqrt(2) - 2, c: 4 - Math.sqrt(3) }
+        const opts = ['bca', 'acb', 'bac', 'cba', 'abc']
+        const ok = opts.map((o) => (v[o[0]] < v[o[1]] && v[o[1]] < v[o[2]] ? 1 : 0))
+        return pick(ok, 1)
+      },
+      // 5. x 대입
+      m3h5: () => {
+        const x = (Math.sqrt(5) + 1) / (Math.sqrt(5) - 1)
+        return Math.round((2 * x * x - 6 * x + 11) * 1e9) / 1e9
+      },
+      // 6. 곱을 직접 계산
+      m3h6: () => {
+        let p = 1
+        for (let k = 2; k <= 20; k++) p *= 1 - 1 / (k * k)
+        return Math.round(p * 1e9) / 1e9
+      },
+      // 7. 사차식의 정수근을 찾아 (x - r) 네 개의 합
+      m3h7: () => {
+        const f = (x) => (x * x + 3 * x) ** 2 - 2 * (x * x + 3 * x) - 8
+        const rs = []
+        for (let r = -100; r <= 100; r++) if (f(r) === 0) rs.push(r)
+        if (rs.length !== 4) throw new Error('근 개수 ' + rs.length)
+        // 사차식이 (x - r1)(x - r2)(x - r3)(x - r4)와 같은지 여러 점에서 확인
+        for (let x = -7.5; x <= 7.5; x += 0.37) {
+          const g = rs.reduce((s, r) => s * (x - r), 1)
+          if (Math.abs(f(x) - g) > 1e-6) throw new Error('인수분해 불일치')
+        }
+        const a = 4
+        const b = rs.reduce((s, r) => s - r, 0)
+        return a + b
+      },
+      // 8. k를 바꿔 가며 (x²+px+q)² 꼴인지 계수로 직접 확인
+      m3h8: () => {
+        const mul = (A, B) => {
+          const C = Array(A.length + B.length - 1).fill(0)
+          A.forEach((a, i) => B.forEach((b, j) => (C[i + j] += a * b)))
+          return C
+        }
+        const base = [
+          [1, 1],
+          [2, 1],
+          [3, 1],
+          [4, 1],
+        ].reduce((acc, f) => mul(acc, f), [1]) // 상수항부터
+        const hit = []
+        for (let k = -200; k <= 200; k += 0.5) {
+          const c = [...base]
+          c[0] += k
+          // (x² + p x + q)²의 계수: [q², 2pq, p² + 2q, 2p, 1]
+          const p = c[3] / 2
+          const q = (c[2] - p * p) / 2
+          if (Math.abs(2 * p * q - c[1]) < 1e-9 && Math.abs(q * q - c[0]) < 1e-9) hit.push(k)
+        }
+        return one(hit, 'k')
+      },
+      // 9. n을 넓게 대입해 소수인지 확인
+      m3h9: () => {
+        const hit = []
+        for (let n = 1; n <= 20000; n++) {
+          const v = n * n + 4 * n - 21
+          if (isPrime(v)) hit.push(n + v)
+        }
+        return one(hit)
+      },
+      // 10. a를 촘촘히 바꿔 두 조건 확인
+      m3h10: () => {
+        const f = (a) => {
+          const b = 20 - a // 4a + 4b = 80
+          return a * a - b * b - 60
+        }
+        const rs = roots(f, 10, 20).filter((a) => a > 20 - a)
+        return one(rs.map((x) => Math.round(x * 1e6) / 1e6))
+      },
+      // 11. 잘못 본 사람의 근으로 계수를 정한 뒤, 바른 방정식의 근을 정수 범위에서 찾기
+      m3h11: () => {
+        // 민수: x² + a'x + b = 0 이 -2, 7을 근으로 → 두 식에서 a', b 찾기 (정수 탐색)
+        let b = null
+        let a = null
+        for (let p = -100; p <= 100; p++)
+          for (let q = -100; q <= 100; q++) {
+            const f = (x) => x * x + p * x + q
+            if (f(-2) === 0 && f(7) === 0) b = q
+            if (f(3) === 0 && f(-8) === 0) a = p
+          }
+        const rs = roots((x) => x * x + a * x + b, -100, 100, 200001)
+        return Math.round(Math.max(...rs) * 1e6) / 1e6
+      },
+      // 12. 상자 부피 조건으로 세로 x를 찾고 종이 넓이
+      m3h12: () => {
+        const V = (x) => (x + 4 - 6) * (x - 6) * 3 - 180
+        const rs = roots(V, 6.0001, 1000)
+        return one(rs.map((x) => Math.round(x * (x + 4) * 1e4) / 1e4))
+      },
+      // 13. 가격을 직접 바꿔 보기
+      m3h13: () => {
+        const f = (x) => 1 * (1 + x / 100) * (1 - (x + 10) / 100) - 0.84
+        const rs = roots(f, 0.0001, 90)
+        return one(rs.map((x) => Math.round(x * 1e6) / 1e6))
+      },
+      // 14. a를 바꿔 가며 x² + 2ax + 3a + 4의 최솟값이 0(그래프가 x축에 접함)인지 확인
+      m3h14: () => {
+        const sols = []
+        for (let i = -400; i <= 400; i++) {
+          const a = i / 4
+          const f = (x) => x * x + 2 * a * x + 3 * a + 4
+          // 촘촘한 격자에서 최솟값 위치
+          let bx = -200
+          let by = Infinity
+          for (let x = -200; x <= 200; x += 0.25) {
+            const y = f(x)
+            if (y < by) {
+              by = y
+              bx = x
+            }
+          }
+          if (Math.abs(by) < 1e-9) sols.push(bx)
+        }
+        if (sols.length !== 2) throw new Error('a 개수 ' + sols.length)
+        return sols[0] + sols[1]
+      },
+      // 15. 근을 수치로 구해 소수 부분
+      m3h15: () => {
+        const rs = roots((x) => x * x - 6 * x + 4, -10, 10)
+        const b = frac(Math.max(...rs))
+        return Math.round((b * b + 4 * b) * 1e6) / 1e6
+      },
+      // 16. 점 좌표를 수치로 찾아 신발끈 공식
+      m3h16: () => {
+        const f = (x) => -x * x + 4 * x + 5
+        const A = [0, f(0)]
+        let bx = 0
+        for (let x = -10; x <= 10; x += 0.001) if (f(x) > f(bx)) bx = x
+        bx = Math.round(bx * 1000) / 1000
+        const B = [bx, f(bx)]
+        const C = [Math.max(...roots(f, -10, 10)), 0]
+        return Math.round(shoelace([[0, 0], A, B, C]) * 1e6) / 1e6
+      },
+      // 17. 세 조건을 만족하는 계수를 정수 · 반정수 격자에서 찾고, m을 수치로
+      m3h17: () => {
+        const cands = []
+        for (let a = -10; a <= 10; a += 0.5)
+          for (let b = -20; b <= 20; b += 0.5)
+            for (let c = -20; c <= 20; c += 0.5) {
+              if (a === 0) continue
+              const f = (x) => a * x * x + b * x + c
+              // 축 x = 2: f(2 + t) = f(2 - t)
+              if (Math.abs(f(3) - f(1)) > 1e-9 || Math.abs(f(5) - f(-1)) > 1e-9) continue
+              if (f(0) === 1 && f(3) === -2) cands.push([a, b, c])
+            }
+        if (cands.length !== 1) throw new Error('식 개수 ' + cands.length)
+        const [a, b, c] = cands[0]
+        const f = (x) => a * x * x + b * x + c
+        // 평행이동 그래프 y = f(x - m)이 (4, 1)을 지남
+        const rs = roots((mm) => f(4 - mm) - 1, 0.001, 100).filter((mm) => mm > 0)
+        return one(rs.map((x) => Math.round(x * 1e6) / 1e6))
+      },
+      // 18. 조건을 만족하는 (a, b, c)를 많이 뽑아 각 선택지가 항상 참인지
+      m3h18: () => {
+        let seed = 7
+        const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 20 - 10
+        const st = [
+          (a) => a > 0,
+          (a, b, c) => a * b * c > 0,
+          (a, b) => b > 0,
+          (a, b, c) => c < 0,
+          (a, b, c) => {
+            // y = c x² + b x + a 의 꼭짓점을 수치로
+            let bx = -1e3
+            let by = Infinity
+            for (let x = -50; x <= 50; x += 0.01) {
+              const y = c * x * x + b * x + a
+              if (c > 0 ? y < by : -y < -by) {
+                by = y
+                bx = x
+              }
+            }
+            return bx > 0 && by > 0
+          },
+        ]
+        const always = [true, true, true, true, true]
+        let n = 0
+        while (n < 300) {
+          const a = rnd()
+          const b = rnd()
+          const c = rnd()
+          if (!(a < 0)) continue
+          const vx = -b / (2 * a)
+          const vy = a * vx * vx + b * vx + c
+          // 꼭짓점이 실제 최고점인지 확인
+          if (a * (vx + 0.1) ** 2 + b * (vx + 0.1) + c > vy) continue
+          if (!(vx < 0 && vy > 0 && c > 0)) continue
+          n++
+          st.forEach((g, i) => {
+            if (!g(a, b, c)) always[i] = false
+          })
+        }
+        return pick(
+          always.map((x) => (x ? 1 : 0)),
+          1,
+        )
+      },
+      // 19. 신발끈 공식으로 △OBP 넓이 = 3인 t
+      m3h19: () => {
+        const B = [4, 8]
+        const rs = roots((t) => shoelace([[0, 0], B, [t, (t * t) / 2]]) - 3, 0.00001, 3.99999)
+        if (rs.length !== 2) throw new Error('t 개수 ' + rs.length)
+        return Math.round((rs[0] + rs[1]) * 1e6) / 1e6
+      },
+      // 20. (0,0), (8,0)을 지나고 최고 높이 4인 포물선 찾기 → 높이 1.75인 두 x
+      m3h20: () => {
+        // y = a x² + b x 에서 a를 수치로 맞추기 (최고 높이 = 4)
+        const top = (a) => {
+          const b = -8 * a // (8, 0) 지남
+          let m = -Infinity
+          for (let x = 0; x <= 8; x += 0.001) m = Math.max(m, a * x * x + b * x)
+          return m
+        }
+        const as = roots((a) => top(a) - 4, -2, -0.01, 2000)
+        const a = one(as.map((x) => Math.round(x * 1e6) / 1e6))
+        const f = (x) => a * x * x - 8 * a * x
+        const xs = roots((x) => f(x) - 1.75, 0, 8)
+        if (xs.length !== 2) throw new Error('지점 개수')
+        return Math.round((xs[1] - xs[0]) * 1e5) / 1e5
+      },
+      // 21. 좌표로 놓고 각도 조건으로 거리 · 높이 찾기
+      m3h21: () => {
+        const P = [0, 30]
+        const ds = roots((d) => angAt(P, [d, 30], [d, 0]) - 45, 0.01, 500)
+        const d = one(ds.map((x) => Math.round(x * 1e6) / 1e6))
+        const hs = roots((h) => angAt(P, [d, 30], [d, h]) - 30, 30.001, 500)
+        const H = one(hs.map((x) => Math.round(x * 1e6) / 1e6))
+        const s3 = Math.sqrt(3)
+        return pick([10 * s3, 30 + 30 * s3, 30 + 10 * s3, 30 + 20 * s3, 45], H, 1e-4)
+      },
+      // 22. 좌표로 D를 잡고 ∠ADC의 tan
+      m3h22: () => {
+        const C = [0, 0]
+        // ∠B = 30°, AC = 1: B를 x축 위에서 찾기
+        const bxs = roots((x) => angAt([x, 0], [0, 1], C) - 30, 0.01, 10)
+        if (bxs.length !== 1) throw new Error('B 개수')
+        const bx = bxs[0]
+        const B = [bx, 0]
+        const A = [0, 1]
+        const BA = Math.hypot(A[0] - B[0], A[1] - B[1])
+        const D = [bx + BA, 0]
+        const ang = angAt(D, A, C)
+        if (Math.abs(ang - 15) > 1e-6) throw new Error('15도 아님')
+        const t = A[1] / D[0]
+        if (Math.abs(t - Math.tan(R(15))) > 1e-9) throw new Error('tan 불일치')
+        const s3 = Math.sqrt(3)
+        return pick([2 + s3, s3 - 1, (s3 - 1) / 2, 2 * s3 - 3, 2 - s3], t)
+      },
+      // 23. A를 정수 격자에서 찾아 각도로 tan 계산
+      m3h23: () => {
+        const B = [0, 0]
+        const C = [14, 0]
+        const As = []
+        for (let x = -30; x <= 30; x++)
+          for (let y = 1; y <= 30; y++) if (x * x + y * y === 169 && (x - 14) ** 2 + y * y === 225) As.push([x, y])
+        if (As.length !== 1) throw new Error('A 개수')
+        const A = As[0]
+        const tb = Math.tan(R(angAt(B, A, C)))
+        const tc = Math.tan(R(angAt(C, A, B)))
+        return Math.round(tb * tc * 1e6) / 1e6
+      },
+      // 24. 매단 점 기준 좌표, cos 37° = 0.8 (sin 0.6)인 방향으로 줄을 놓기
+      m3h24: () => {
+        const pivot = [0, 0.3 + 2.5]
+        const dir = [0.6, -0.8] // 연직 아래와 이루는 각의 cos = 0.8
+        const seat = [pivot[0] + 2.5 * dir[0], pivot[1] + 2.5 * dir[1]]
+        if (Math.abs(Math.hypot(seat[0] - pivot[0], seat[1] - pivot[1]) - 2.5) > 1e-9) throw new Error('줄 길이')
+        return Math.round(seat[1] * 1e9) / 1e9
+      },
+      // 25. 정십이각형 꼭짓점 좌표 → 신발끈 공식
+      m3h25: () => {
+        const pts = []
+        for (let i = 0; i < 12; i++) pts.push(onCircle(i * 30, 4))
+        return Math.round(shoelace(pts) * 1e6) / 1e6
+      },
+      // 26. r을 바꿔 가며 두 평행한 현 사이 거리
+      m3h26: () => {
+        const g = (r) => Math.sqrt(r * r - 225) + Math.sqrt(r * r - 64) - 23
+        const rs = roots(g, 15, 100)
+        return one(rs.map((x) => Math.round(x * 1e6) / 1e6))
+      },
+      // 27. 중심 높이 h, 반지름 r: 바닥 양 끝 (±8, 0)과 꼭대기 (0, 16)을 지나는 원 → 높이 14의 폭
+      m3h27: () => {
+        // 꼭대기가 원의 가장 높은 점이니 중심은 (0, 16 - r)
+        const rs = roots((r) => Math.hypot(8, 0 - (16 - r)) - r, 0.01, 100)
+        const r = one(rs.map((x) => Math.round(x * 1e9) / 1e9))
+        const cy = 16 - r
+        // 높이 14인 수평선과 원의 교점을 x로 찾기
+        const xs = roots((x) => Math.hypot(x, 14 - cy) - r, -r - 1, r + 1)
+        if (xs.length !== 2) throw new Error('교점')
+        return Math.round((xs[1] - xs[0]) * 1e6) / 1e6
+      },
+      // 28. 직각을 원점, 두 변을 축에: 내접원 중심 (3,3)에서 빗변까지 거리 = 3
+      m3h28: () => {
+        const dist = (a) => {
+          const b = Math.sqrt(289 - a * a)
+          // 빗변: x/a + y/b = 1 → b x + a y - ab = 0
+          return Math.abs(b * 3 + a * 3 - a * b) / Math.hypot(a, b) - 3
+        }
+        const as = roots(dist, 3.01, 16.99)
+        if (!as.length) throw new Error('없음')
+        return one(as.map((a) => Math.round(((a * Math.sqrt(289 - a * a)) / 2) * 1e5) / 1e5))
+      },
+      // 29. 9등분 점 좌표로 교점과 각
+      m3h29: () => {
+        const p = (i) => onCircle(i * 40)
+        const [A, B, D, G] = [p(0), p(1), p(3), p(6)]
+        const P = inter(A, D, B, G)
+        return Math.round(angAt(P, A, B) * 1e6) / 1e6
+      },
+      // 30. 접선 두 개가 48°를 이루는 점 P를 찾고 작은 호 위의 여러 점 C에서 각 재기
+      m3h30: () => {
+        // 원: 중심 원점, 반지름 1. 접점 A(θ), B(-θ), P는 x축 위 (1/cos θ, 0)
+        const apb = (th) => {
+          const P = [1 / Math.cos(R(th)), 0]
+          return angAt(P, onCircle(th), onCircle(-th))
+        }
+        const th = one(roots((t) => apb(t) - 48, 1, 89).map((x) => Math.round(x * 1e9) / 1e9))
+        const A = onCircle(th)
+        const B = onCircle(-th)
+        const vals = []
+        for (let k = 1; k < 20; k++) {
+          const t = -th + ((2 * th) / 20) * k // P 쪽 작은 호 위
+          vals.push(angAt(onCircle(t), A, B))
+        }
+        return one(
+          vals.map((x) => Math.round(x * 1e6) / 1e6),
+          '각',
+        )
+      },
+      // 31. 조건을 만족하는 실제 자료를 여러 개 찾아 고친 분산이 늘 같은지
+      m3h31: () => {
+        const found = []
+        const others = []
+        const dfs = (arr, start) => {
+          if (found.length >= 30) return
+          if (arr.length === 8) {
+            const wrong = [7, 7, ...arr]
+            if (Math.abs(mean(wrong) - 6) < 1e-9 && Math.abs(vari(wrong) - 4) < 1e-9) {
+              const right = [5, 9, ...arr]
+              found.push(vari(right))
+            }
+            return
+          }
+          for (let v = start; v <= 12; v++) {
+            arr.push(v)
+            dfs(arr, v)
+            arr.pop()
+          }
+        }
+        dfs(others, 0)
+        if (found.length < 3) throw new Error('자료 부족 ' + found.length)
+        return one(found, '분산')
+      },
+      // 32. a, b 자연수 전부 탐색
+      m3h32: () => {
+        const vs = []
+        for (let a = 1; a <= 100; a++)
+          for (let b = 1; b <= 100; b++) {
+            const d = [3, 9, 10, 12, a, b]
+            if (mean(d) === 8 && median(d) === 8) vs.push(vari(d))
+          }
+        return one(vs, '분산')
+      },
+      // 33. 조건에 맞는 실제 자료 두 무리를 찾아 합친 분산 (여러 쌍으로 확인)
+      m3h33: () => {
+        const groups = (n, mu, v, lo, hi, lim) => {
+          const res = []
+          const rec = (arr, start) => {
+            if (res.length >= lim) return
+            if (arr.length === n) {
+              if (Math.abs(mean(arr) - mu) < 1e-9 && Math.abs(vari(arr) - v) < 1e-9) res.push([...arr])
+              return
+            }
+            for (let x = start; x <= hi; x++) {
+              arr.push(x)
+              rec(arr, x)
+              arr.pop()
+            }
+          }
+          rec([], lo)
+          return res
+        }
+        const boys = groups(4, 70, 10, 60, 80, 5)
+        const girls = groups(6, 75, 15, 66, 84, 5)
+        if (!boys.length || !girls.length) throw new Error('자료 없음')
+        const vs = []
+        for (const b of boys) for (const g of girls) vs.push(vari([...b, ...g]))
+        return one(vs, '분산')
+      },
+      // 34. 실제 4명 자료를 놓고 두 점수를 0.5점 간격으로 모두 탐색
+      m3h34: () => {
+        const base = [72, 72, 68, 68]
+        if (mean(base) !== 70 || vari(base) !== 4) throw new Error('기본 자료')
+        const ds = []
+        for (let x = 0; x <= 100; x += 0.5)
+          for (let y = x; y <= 100; y += 0.5) {
+            const d = [...base, x, y]
+            if (Math.abs(mean(d) - 70) < 1e-9 && Math.abs(vari(d) - 8) < 1e-9) ds.push(y - x)
+          }
+        return one(ds, '차')
+      },
+      // 35. 표준편차를 직접 계산해 두 번째로 큰 것
+      m3h35: () => {
+        const sets = [
+          [1, 5, 5, 5, 5, 9],
+          [1, 1, 5, 5, 9, 9],
+          [1, 3, 4, 6, 7, 9],
+          [1, 1, 1, 9, 9, 9],
+          [1, 2, 3, 7, 8, 9],
+        ]
+        const sd = sets.map((s) => Math.sqrt(vari(s)))
+        const sorted = [...sd].sort((a, b) => b - a)
+        if (sorted[0] === sorted[1] || sorted[1] === sorted[2]) throw new Error('같은 값')
+        return pick(sd, sorted[1])
+      },
+      // 36
+      m3h36: () => {
+        const d = [
+          [55, 60],
+          [60, 55],
+          [65, 70],
+          [70, 65],
+          [70, 80],
+          [75, 75],
+          [80, 70],
+          [80, 85],
+          [85, 90],
+          [90, 80],
+          [90, 95],
+          [95, 90],
+        ]
+        const g = d.filter(([x, y]) => x + y >= 160)
+        return (g.filter(([x, y]) => y < x).length / g.length) * 100
+      },
+      // 37. 다섯 문장을 자료로 직접 판정
+      m3h37: () => {
+        const d = [
+          [10, 150],
+          [20, 140],
+          [20, 120],
+          [30, 130],
+          [40, 100],
+          [50, 110],
+          [60, 80],
+          [70, 90],
+          [80, 60],
+          [90, 70],
+        ]
+        const xs = d.map((p) => p[0])
+        const ys = d.map((p) => p[1])
+        const mx = mean(xs)
+        const my = mean(ys)
+        const cov = d.reduce((s, [x, y]) => s + (x - mx) * (y - my), 0)
+        const maxX = Math.max(...xs)
+        const s1 = cov > 0
+        const s2 = d.filter((p) => p[0] === maxX).every((p) => p[1] === Math.min(...ys))
+        const hi = d.filter((p) => p[0] >= 50).map((p) => p[1])
+        const lo = d.filter((p) => p[0] < 50).map((p) => p[1])
+        const s3 = mean(lo) - mean(hi) >= 50
+        const s4 = (d.filter(([x, y]) => x + y >= 150).length / d.length) * 100 === 60
+        const s5 = median(ys) === 3 * median(xs)
+        if (!(cov < 0)) throw new Error('음의 상관 아님')
+        return pick(
+          [s1, s2, s3, s4, s5].map((v) => (v ? 1 : 0)),
+          1,
+        )
+      },
+      // 38
+      m3h38: () => {
+        const d = [
+          [60, 65],
+          [65, 55],
+          [70, 80],
+          [75, 70],
+          [80, 75],
+          [85, 90],
+          [90, 85],
+          [70, 60],
+          [80, 90],
+          [95, 80],
+        ]
+        const mx = mean(d.map((p) => p[0]))
+        const my = mean(d.map((p) => p[1]))
+        return (d.filter(([x, y]) => x >= mx && y >= my).length / d.length) * 100
+      },
+      // 39
+      m3h39: () => {
+        const d = [
+          [2, 4],
+          [4, 7],
+          [6, 8],
+          [8, 10],
+          [3, 4],
+          [4, 5],
+          [5, 5],
+          [6, 7],
+          [7, 8],
+          [9, 10],
+        ]
+        if (d.some(([x, y]) => x < 0 || y > 10)) throw new Error('범위')
+        return vari(d.filter(([x, y]) => y - x >= 2).map((p) => p[0]))
+      },
+      // 40. 남은 학생 (a, b)를 정수로 탐색
+      m3h40: () => {
+        const nine = [
+          [4, 3],
+          [5, 5],
+          [6, 4],
+          [6, 6],
+          [7, 7],
+          [8, 6],
+          [8, 8],
+          [9, 7],
+          [10, 9],
+        ]
+        const res = []
+        for (let a = 0; a <= 10; a++)
+          for (let b = 0; b <= 10; b++) {
+            const d = [...nine, [a, b]]
+            if (mean(d.map((p) => p[0])) === 7 && mean(d.map((p) => p[1])) === 6) res.push((d.filter(([x, y]) => y < x).length / 10) * 100)
+          }
+        return one(res)
+      },
+    }
+  })(),
 }
 
 let bad = 0
