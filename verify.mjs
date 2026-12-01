@@ -7209,6 +7209,461 @@ const checks = {
       },
     }
   })(),
+  // math (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // math 배치 검산: 문제 조건을 직접 확인 (브루트포스 · 대입 · 세기)
+    const gcdM = (a, b) => (b ? gcdM(b, a % b) : Math.abs(a))
+    const isSq = (n) => n >= 0 && Number.isInteger(Math.sqrt(n)) && Math.sqrt(n) ** 2 === n
+    const fr = (n, d) => {
+      const g = gcdM(n, d)
+      return [n / g, d / g]
+    }
+    const frEq = (a, b) => a[0] * b[1] === a[1] * b[0]
+    const pick = (list, ok) => {
+      const hits = list.map((x, i) => (ok(x) ? i + 1 : 0)).filter(Boolean)
+      if (hits.length !== 1) throw new Error('정답 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    const linSolve = (f, lo = -1000, hi = 1000, step = 0.5) => {
+      // f(x) = 0 인 x를 촘촘히 찾아 하나만 있는지 확인
+      const hits = []
+      for (let x = lo; x <= hi; x += step) if (Math.abs(f(x)) < 1e-9) hits.push(x)
+      if (hits.length !== 1) throw new Error('해 ' + hits.length + '개')
+      return hits[0]
+    }
+    const varOf = (a) => {
+      const mu = a.reduce((s, x) => s + x, 0) / a.length
+      return a.reduce((s, x) => s + (x - mu) ** 2, 0) / a.length
+    }
+    return {
+      m1n1: () => {
+        let c = 0
+        for (let d = 1; d <= 180; d++) if (180 % d === 0) c++
+        return c
+      },
+      m1n2: () => {
+        for (let n = 1; ; n++) if (n % 20 === 0 && n % 28 === 0) return n
+      },
+      m1n3: () => {
+        let c = 0
+        for (let x = -10; x <= 10; x++) if (Math.abs(x) <= 3) c++
+        return c
+      },
+      m1n4: () => (-2) ** 3 / 4 - (-3) ** 2 / 3,
+      m1n5: () => {
+        const f = (x) => 3 * (2 * x - 1) - 2 * (x - 4)
+        const b = f(0)
+        const a = f(1) - f(0)
+        if (f(7) !== a * 7 + b) throw new Error('일차식 아님')
+        return a + b
+      },
+      m1n6: () => linSolve((x) => 5 - 2 * (x + 3) - (3 * x - 11)),
+      m1n7: () => {
+        const [A, B, C] = [
+          [-2, 3],
+          [-2, -1],
+          [3, -1],
+        ]
+        return Math.abs((B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1])) / 2
+      },
+      m1n8: () => {
+        let c = 0
+        for (let x = -100; x <= 100; x++) if (x !== 0 && Number.isInteger(-12 / x)) c++
+        return c
+      },
+      m1n9: () => {
+        for (let x = 0; x <= 180; x++) if (x + (2 * x + 15) + (3 * x - 15) === 180) return x
+      },
+      m1n10: () => (180 * (12 - 2)) / 12,
+      m1n11: () => (Math.PI * 6 * 6 * 150) / 360 / Math.PI,
+      m1n12: () => {
+        const data = [5, 7, 8, 10, 12, 12, 14, 16, 19, 21, 23, 28]
+        if (data.length !== 12) throw new Error('12명 아님')
+        return (data.filter((x) => x >= 20).length / data.length) * 100
+      },
+      m1n13: () => {
+        for (let s = 84; s >= 1; s--) if (84 % s === 0 && 60 % s === 0) return (84 / s) * (60 / s)
+      },
+      m1n14: () => {
+        let c = 0
+        for (let t = 0; t <= 300; t++) if (t % 12 === 0 && t % 18 === 0) c++
+        return c
+      },
+      m1n15: () => {
+        const hits = []
+        for (let candy = 1; candy <= 1000; candy++)
+          for (let s = 1; s <= 200; s++) if (candy === 4 * s + 6 && candy === 5 * s - 3) hits.push(candy)
+        if (hits.length !== 1) throw new Error('m1n15')
+        return hits[0]
+      },
+      m1n16: () => {
+        const x = linSolve((x) => 3 * x - 2 - (x + 6))
+        return linSolve((a) => 2 * x + a - (5 * x - 1))
+      },
+      m1n17: () => {
+        // 1분 동안 맞물려 지나간 톱니 수가 같음: 40 × y = 24 × 15
+        for (let y = 1; y <= 100; y++) if (40 * y === 24 * 15) return y
+      },
+      m1n18: () => {
+        const r = 6
+        const a = (4 * Math.PI * r * r) / 2 / Math.PI + (Math.PI * r * r) / Math.PI
+        const b = ((4 / 3) * Math.PI * r ** 3) / 2 / Math.PI
+        return a + b
+      },
+      m1n19: () => {
+        for (let n = 3; n <= 100; n++) {
+          const ext = 360 / n
+          const inn = 180 - ext
+          if (Math.abs(inn - 5 * ext) < 1e-9) return (n * (n - 3)) / 2
+        }
+      },
+      m1n20: () => (0.24 * 25 + 0.4 * 15) / (25 + 15),
+
+      m2n1: () =>
+        pick(
+          [
+            [3, 8],
+            [11, 40],
+            [9, 12],
+            [21, 60],
+            [5, 18],
+          ],
+          ([n, d]) => {
+            // 실제로 나눠서 유한소수인지: 10^k 곱해 정수가 되는 k가 있나
+            let [p, q] = fr(n, d)
+            for (let k = 0; k < 30; k++) {
+              if (p % q === 0) return false
+              p = (p * 10) % q
+            }
+            return true
+          },
+        ),
+      m2n2: () => {
+        // x = 0.4555… : 100x − 10x = 45.5… − 4.5… = 41 → 소수 자리를 직접 만들어 확인
+        const digits = '4' + '5'.repeat(15)
+        const x = Number('0.' + digits)
+        for (let b = 1; b <= 1000; b++) for (let a = 1; a < b; a++) if (gcdM(a, b) === 1 && Math.abs(a / b - x) < 1e-12) return b - a
+      },
+      m2n3: () => {
+        // a = 2, b = 3 넣어 지수 찾기
+        const v = (s, t) => (s ** 2 * t ** 3) ** 4 / (s * t ** 2) ** 3
+        for (let mm = 0; mm <= 20; mm++)
+          for (let n = 0; n <= 20; n++) if (v(2, 3) === 2 ** mm * 3 ** n && v(5, 7) === 5 ** mm * 7 ** n) return mm + n
+      },
+      m2n4: () => {
+        const f = (x, y) => (6 * x * x * y - 9 * x * y * y) / (3 * x * y) + (x - 5 * y)
+        const a = f(2, 1) - f(1, 1)
+        const b = f(1, 2) - f(1, 1)
+        if (Math.abs(f(3, 7) - (3 * a + 7 * b)) > 1e-9) throw new Error('ax + by 아님')
+        return a + b
+      },
+      m2n5: () => {
+        for (let x = 1; x < 25; x++) if (x * x + 49 === 625) return x
+      },
+      m2n6: () => {
+        let best = null
+        for (let x = -100; x <= 100; x++) if ((x - 1) / 3 - (2 * x + 1) / 4 >= -1) best = x
+        return best
+      },
+      m2n7: () => {
+        for (let x = -20; x <= 20; x++)
+          for (let y = -20; y <= 20; y++) if (x + y === 5 && 2 * x - y === 4) for (let a = -20; a <= 20; a++) if (a * x - y === 7) return a
+      },
+      m2n8: () => linSolve((a) => 3 * a - 2 + 5 - 9),
+      m2n9: () => {
+        for (let A = 1; A < 180; A++) {
+          const B = 180 - A
+          if (A * 2 === B * 3) return A // ∠C = ∠A (대각)
+        }
+      },
+      m2n10: () => {
+        // 좌표로 만든 삼각형에서 내심을 구해 직접 잼: ∠A = 70°, ∠B = 50°, ∠C = 60°
+        const deg = Math.PI / 180
+        const A = [0, 0]
+        const B = [10, 0]
+        const ang = (180 - 70 - 50) * deg
+        const AC = (10 * Math.sin(50 * deg)) / Math.sin(ang)
+        const C = [AC * Math.cos(70 * deg), AC * Math.sin(70 * deg)]
+        const len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1])
+        const a = len(B, C)
+        const b = len(A, C)
+        const c = len(A, B)
+        const I = [(a * A[0] + b * B[0] + c * C[0]) / (a + b + c), (a * A[1] + b * B[1] + c * C[1]) / (a + b + c)]
+        const u = [B[0] - I[0], B[1] - I[1]]
+        const v = [C[0] - I[0], C[1] - I[1]]
+        return Math.acos((u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v))) / deg
+      },
+      m2n11: () => {
+        // 좌표: A(0,0), B(10,0) 방향, C 임의 → D는 AB 위 4, DE ∥ BC
+        const C = [3, 7]
+        const B = [10, 0]
+        const t = 4 / 10
+        const D = [B[0] * t, 0]
+        const E = [C[0] * t, C[1] * t]
+        const DE = Math.hypot(E[0] - D[0], E[1] - D[1])
+        const BC = Math.hypot(C[0] - B[0], C[1] - B[1])
+        return (BC * 6) / DE // DE를 6 cm로 맞춘 배율
+      },
+      m2n12: () => {
+        let good = 0
+        let all = 0
+        for (let s = 0; s < 8; s++) {
+          all++
+          const heads = (s & 1) + ((s >> 1) & 1) + ((s >> 2) & 1)
+          if (heads >= 2) good++
+        }
+        const ans = fr(good, all)
+        return pick(['1/8', '3/8', '1/2', '5/8', '3/4'], (c) => frEq(c.split('/').map(Number), ans))
+      },
+      m2n13: () => {
+        for (let x = 0; x <= 800; x++) {
+          const y = 800 - x
+          if (Math.abs(x * 1.1 + y * 0.95 - 805) < 1e-9) return Math.round(x * 1.1)
+        }
+      },
+      m2n14: () => {
+        for (let x = 1; x < 20; x++) if (5000 * x > 20 * 5000 * 0.8) return x
+      },
+      m2n15: () => {
+        for (let t = 0; t <= 75; t++) if (Math.abs(30 - 0.4 * t - 12) < 1e-9) return t
+      },
+      m2n16: () => {
+        const s = (-2 - 7) / (2 - -1)
+        const b = 1 - s * 3
+        // 평행(기울기 같음)이고 (3, 1)을 지나는지 다시 확인
+        if (s * 3 + b !== 1) throw new Error('m2n16')
+        return b
+      },
+      m2n17: () => {
+        // 높이 h는 h² + (벽까지 거리)² = 250² 인 양의 정수를 세어서 찾음
+        const top = (foot) => {
+          const hs = []
+          for (let h = 1; h < 250; h++) if (h * h + foot * foot === 250 * 250) hs.push(h)
+          if (hs.length !== 1) throw new Error('높이 ' + hs.length + '개')
+          return hs[0]
+        }
+        return top(70) - top(70 + 80)
+      },
+      m2n18: () => {
+        const ppl = ['A', 'B', 'C', 'D', 'E']
+        let all = 0
+        let good = 0
+        for (let i = 0; i < 5; i++)
+          for (let j = i + 1; j < 5; j++) {
+            all++
+            const g = [ppl[i], ppl[j]]
+            if (g.includes('A') && !g.includes('B')) good++
+          }
+        const ans = fr(good, all)
+        return pick(['1/5', '3/10', '2/5', '1/2', '3/5'], (c) => frEq(c.split('/').map(Number), ans))
+      },
+      m2n19: () => (1.6 / 2) * 7.5,
+      m2n20: () => {
+        // 오목한 사각형까지 여러 모양으로 확인: 대각선 길이를 10, 14로 맞춰 둘레를 잼
+        const per = (A, B, C, D) => {
+          const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
+          const P = mid(A, B)
+          const Q = mid(B, C)
+          const R = mid(C, D)
+          const S = mid(D, A)
+          const L = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1])
+          return L(P, Q) + L(Q, R) + L(R, S) + L(S, P)
+        }
+        const res = new Set()
+        const A = [0, 0]
+        const C = [10, 0] // AC = 10
+        for (const [bx, bY, th] of [
+          [3, 6, -40],
+          [7, -2, 95],
+          [4, 1, 10], // 오목한 모양도 섞음
+        ]) {
+          const t = (th * Math.PI) / 180
+          const B = [bx, bY]
+          const D = [bx + 14 * Math.cos(t), bY + 14 * Math.sin(t)] // BD = 14
+          res.add(per(A, B, C, D).toFixed(9))
+        }
+        if (res.size !== 1) throw new Error('모양에 따라 다름')
+        return Number([...res][0])
+      },
+
+      m3n1: () => {
+        for (let x = 1; ; x++) if (isSq(24 * x)) return x
+      },
+      m3n2: () => {
+        // [분자, 분모, 근호 여부]: 근호 안 유리수가 유리수의 제곱이 아니면 무리수
+        const items = [
+          [16, 1, true],
+          [12, 99, false], // 0.121212… = 12/99
+          [25, 1, true],
+          [12, 1, true],
+          [4, 9, true],
+        ]
+        if (Math.abs(12 / 99 - 0.121212121212) > 1e-11) throw new Error('순환소수')
+        return pick(items, ([n, d, root]) => {
+          if (!root) return false
+          const [p, q] = fr(n, d)
+          return !(isSq(p) && isSq(q))
+        })
+      },
+      m3n3: () => (Math.sqrt(12) - Math.sqrt(3)) ** 2,
+      m3n4: () => (12 / Math.sqrt(6) + Math.sqrt(24)) / Math.sqrt(6),
+      m3n5: () => {
+        const f = (x) => (2 * x - 3) * (x + 4)
+        // f(x) = 2x² + ax + b
+        const b = f(0)
+        const a = f(1) - 2 - b
+        if (f(5) !== 2 * 25 + a * 5 + b) throw new Error('m3n5')
+        return a + b
+      },
+      m3n6: () => {
+        for (let a = -30; a <= 30; a++)
+          for (let b = -30; b < a; b++) {
+            let ok = true
+            for (const x of [0, 1, 2, -3]) if ((x + a) * (x + b) !== x * x + x - 20) ok = false
+            if (ok) return a - b
+          }
+      },
+      m3n7: () => {
+        for (let x = -50; x <= 50; x++) {
+          const d = [3, 5, x, 7, 9]
+          if (d.reduce((s, v) => s + v, 0) / 5 === 6) return Math.sqrt(varOf(d))
+        }
+      },
+      m3n8: () => {
+        const a = linSolve((a) => 9 - 3 * a + 15)
+        const roots = []
+        for (let x = -50; x <= 50; x++) if (x * x - a * x + 15 === 0) roots.push(x)
+        if (roots.length !== 2 || !roots.includes(3)) throw new Error('m3n8')
+        return roots.find((r) => r !== 3)
+      },
+      m3n9: () => {
+        // 근을 촘촘히 찾아 근이 딱 하나(중근)인 k
+        const ks = []
+        for (let k = -50; k <= 50; k++) {
+          const f = (x) => x * x + 10 * x + k
+          let zeros = 0
+          let sign = 0
+          for (let x = -30; x <= 30; x += 0.25) {
+            const v = f(x)
+            if (v === 0) zeros++
+            else {
+              const sg = Math.sign(v)
+              if (sign && sg !== sign) zeros++
+              sign = sg
+            }
+          }
+          if (zeros === 1) ks.push(k)
+        }
+        if (ks.length !== 1) throw new Error('m3n9 ' + ks)
+        return ks[0]
+      },
+      m3n10: () => {
+        // y = −2x² 를 (1, 3)으로 옮김: 원래 점 (x0, −2x0²) → (x0 + 1, −2x0² + 3)
+        const x0 = 3 - 1
+        return -2 * x0 * x0 + 3
+      },
+      m3n11: () => {
+        const d = Math.PI / 180
+        return 4 * Math.sin(30 * d) * Math.cos(60 * d) + Math.tan(45 * d)
+      },
+      m3n12: () => {
+        // 좌표로: 반지름 1, P를 x축 위에 두고 ∠APB = 50°가 되게
+        const d = Math.PI / 180
+        const OP = 1 / Math.sin(25 * d)
+        const PA = Math.sqrt(OP * OP - 1)
+        // A의 위치: O(0,0), P(OP,0), ∠OPA = 25°
+        const A = [OP - PA * Math.cos(25 * d), PA * Math.sin(25 * d)]
+        if (Math.abs(Math.hypot(...A) - 1) > 1e-9) throw new Error('A가 원 위에 없음')
+        const half = Math.atan2(A[1], A[0]) / d
+        return 2 * half
+      },
+      m3n13: () => {
+        let c = 0
+        for (let x = 1; x <= 10; x++) if (isSq(10 - x)) c++
+        return c
+      },
+      m3n14: () => {
+        for (let n = 3; n <= 100; n++) if ((n * (n - 3)) / 2 === 35) return n
+      },
+      m3n15: () => {
+        const h = (t) => -5 * t * t + 20 * t + 25
+        let a = -Infinity
+        for (let t = 0; t <= 10; t += 0.001) a = Math.max(a, h(t))
+        let b = null
+        for (let t = 0.001; t <= 20; t += 0.001)
+          if (h(t) <= 1e-9) {
+            b = t
+            break
+          }
+        return Math.round(a * 1000) / 1000 + Math.round(b * 1000) / 1000
+      },
+      m3n16: () => {
+        const f = (x) => x * x - 4 * x - 5
+        const r = []
+        for (let x = -50; x <= 50; x++) if (f(x) === 0) r.push(x)
+        let vx = 0
+        for (let x = -50; x <= 50; x += 0.5) if (f(x) < f(vx)) vx = x
+        return (Math.abs(r[1] - r[0]) * Math.abs(f(vx))) / 2
+      },
+      m3n17: () => {
+        // 좌표로 평행사변형: B(0,0), C(10,0), A = 8(cos60, sin60), D = A + C
+        const d = Math.PI / 180
+        const A = [8 * Math.cos(60 * d), 8 * Math.sin(60 * d)]
+        const C = [10, 0]
+        const D = [A[0] + C[0], A[1] + C[1]]
+        const pts = [[0, 0], C, D, A]
+        let s = 0
+        for (let i = 0; i < 4; i++) {
+          const [x1, y1] = pts[i]
+          const [x2, y2] = pts[(i + 1) % 4]
+          s += x1 * y2 - x2 * y1
+        }
+        return Math.abs(s) / 2 / Math.sqrt(3)
+      },
+      m3n18: () => {
+        // 단위원, A(−1,0), B(1,0), C를 ∠CAB = 34°가 되게: C = (cos 2θ', …) 중심각 = 2 × 34° (호 BC)
+        const d = Math.PI / 180
+        const C = [Math.cos(68 * d), Math.sin(68 * d)]
+        const A = [-1, 0]
+        const B = [1, 0]
+        const angAt = (P, Q, R) => {
+          const u = [Q[0] - P[0], Q[1] - P[1]]
+          const v = [R[0] - P[0], R[1] - P[1]]
+          return Math.acos((u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v))) / d
+        }
+        if (Math.abs(angAt(A, C, B) - 34) > 1e-9) throw new Error('∠CAB')
+        return angAt(B, A, C)
+      },
+      m3n19: () => {
+        // 평균 70, 분산 20 / 30인 10명짜리 자료를 실제로 만들어 합침
+        const mk = (v) => {
+          const s = Math.sqrt(v)
+          return [1, -1, 1, -1, 1, -1, 1, -1, 1, -1].map((e) => 70 + e * s)
+        }
+        const A = mk(20)
+        const B = mk(30)
+        if (Math.abs(varOf(A) - 20) > 1e-9 || Math.abs(varOf(B) - 30) > 1e-9) throw new Error('자료')
+        // 다른 모양의 자료로도 같은지
+        const A2 = [70 + Math.sqrt(100), 70 - Math.sqrt(100), ...Array(8).fill(70)]
+        if (Math.abs(varOf(A2) - 20) > 1e-9) throw new Error('A2')
+        const v1 = varOf([...A, ...B])
+        const v2 = varOf([...A2, ...B])
+        if (Math.abs(v1 - v2) > 1e-9) throw new Error('자료 모양에 따라 다름')
+        return v1
+      },
+      m3n20: () => {
+        // 한쪽이 늘 때 다른 쪽: +1 같이 늘어남, −1 줄어듦, 0 관계없음
+        const trend = {
+          '자동차의 주행 거리와 남은 연료의 양': -1,
+          '사람의 키와 몸무게': 1,
+          '여름철 기온과 아이스크림 판매량': 1,
+          '학생의 키와 수학 점수': 0,
+          '공부 시간과 시험 점수': 1,
+        }
+        return pick(Object.keys(trend), (k) => trend[k] === -1)
+      },
+    }
+  })(),
 }
 
 let bad = 0
