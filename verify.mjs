@@ -8835,6 +8835,659 @@ const checks = {
       },
     }
   })(),
+  // m3p (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // m3p 배치 검산: 문제 조건을 직접 확인 (브루트포스 · 대입 · 좌표로 그려 재기)
+    const pick = (list, ok) => {
+      const hits = list.map((x, i) => (ok(x, i) ? i + 1 : 0)).filter(Boolean)
+      if (hits.length !== 1) throw new Error('정답 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    const only = (arr) => {
+      if (arr.length !== 1) throw new Error('답 ' + arr.length + '개: ' + arr.join(','))
+      return arr[0]
+    }
+    const near = (a, b, e = 1e-9) => Math.abs(a - b) < e
+    const intOf = (v) => {
+      const r = Math.round(v)
+      if (!near(v, r, 1e-7)) throw new Error('정수 아님 ' + v)
+      return r
+    }
+    const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i)
+    const XS = [-3, -1.5, 0, 0.7, 2, 3.3, 5]
+    const same = (f, g) => XS.every((x) => near(f(x), g(x), 1e-7))
+    const same2 = (f, g) => XS.every((x) => XS.every((y) => near(f(x, y), g(x, y), 1e-7)))
+    // 다항식 (낮은 차수부터 계수)
+    const pmul = (a, b) => {
+      const r = Array(a.length + b.length - 1).fill(0)
+      a.forEach((x, i) => b.forEach((y, j) => (r[i + j] += x * y)))
+      return r
+    }
+    const r3 = Math.sqrt(3)
+    // 기하
+    const P = (x, y) => ({ x, y })
+    const sub = (a, b) => P(a.x - b.x, a.y - b.y)
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+    const deg = (r) => (r * 180) / Math.PI
+    const rad = (d) => (d * Math.PI) / 180
+    const ang = (a, o, b) => {
+      const u = sub(a, o)
+      const v = sub(b, o)
+      return deg(Math.acos((u.x * v.x + u.y * v.y) / (Math.hypot(u.x, u.y) * Math.hypot(v.x, v.y))))
+    }
+    const onC = (t) => P(Math.cos(rad(t)), Math.sin(rad(t)))
+    const meet = (a, b, c, d) => {
+      // 직선 ab와 cd의 교점
+      const d1 = sub(b, a)
+      const d2 = sub(d, c)
+      const den = d1.x * d2.y - d1.y * d2.x
+      const t = ((c.x - a.x) * d2.y - (c.y - a.y) * d2.x) / den
+      return P(a.x + t * d1.x, a.y + t * d1.y)
+    }
+    const lineDist = (p, a, b) => {
+      const d = sub(b, a)
+      return Math.abs(d.x * (a.y - p.y) - d.y * (a.x - p.x)) / Math.hypot(d.x, d.y)
+    }
+    // 단조 함수 f(x) = target 을 [lo, hi]에서 이분법으로
+    const solve = (f, target, lo, hi) => {
+      let flo = f(lo) - target
+      for (let i = 0; i < 200; i++) {
+        const mid = (lo + hi) / 2
+        const fm = f(mid) - target
+        if (Math.sign(fm) === Math.sign(flo)) {
+          lo = mid
+          flo = fm
+        } else hi = mid
+      }
+      return (lo + hi) / 2
+    }
+    // 통계
+    const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length
+    const vari = (a) => {
+      const m = mean(a)
+      return a.reduce((s, x) => s + (x - m) ** 2, 0) / a.length
+    }
+    const median = (a) => {
+      const s = [...a].sort((x, y) => x - y)
+      const k = s.length
+      return k % 2 ? s[(k - 1) / 2] : (s[k / 2 - 1] + s[k / 2]) / 2
+    }
+    const mode = (a) => {
+      const c = {}
+      a.forEach((x) => (c[x] = (c[x] || 0) + 1))
+      const mx = Math.max(...Object.values(c))
+      return only(
+        Object.keys(c)
+          .filter((k) => c[k] === mx)
+          .map(Number),
+      )
+    }
+    const cov = (pts) => {
+      const mx = mean(pts.map((p) => p[0]))
+      const my = mean(pts.map((p) => p[1]))
+      return pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0)
+    }
+    // 상관 판단표: +1 같이 늘어남, −1 반대로, 0 관계없음
+    const trendPick = (choices, table, want) =>
+      pick(choices, (c) => {
+        if (!(c in table)) throw new Error('판단표 없음 ' + c)
+        return table[c] === want
+      })
+    return {
+      m3p1: () => {
+        const sameSet = (a, b) => a.length === b.length && a.every((x) => b.some((y) => near(x, y)))
+        const rootsOf = (v) => [Math.sqrt(v), -Math.sqrt(v)]
+        const st = [
+          sameSet(rootsOf(16), [4]),
+          near((-Math.sqrt(7)) ** 2, 7),
+          Math.sqrt((-5) ** 2) === -5,
+          sameSet(rootsOf(Math.sqrt(81)), [9, -9]),
+          sameSet(rootsOf(0.4), [0.2, -0.2]),
+        ]
+        return pick(st, (x) => x)
+      },
+      m3p2: () => {
+        const s = Math.sqrt
+        const st = [s(10) > 3.2, 4 < s(15), 3 * s(2) > 2 * s(5), s(1 / 3) > s(1 / 2), -s(6) > -2.5]
+        return pick(st, (x) => x)
+      },
+      m3p3: () => intOf((Math.sqrt(45) - 10 / Math.sqrt(5) + Math.sqrt(20)) / Math.sqrt(5)),
+      m3p4: () => {
+        const b = Math.sqrt(32)
+        const c = Math.sqrt(18)
+        const poly = [P(0, 0), P(b + c, 0), P(b + c, c), P(b, c), P(b, b), P(0, b)]
+        let per = 0
+        poly.forEach((p, i) => (per += dist(p, poly[(i + 1) % poly.length])))
+        return intOf(per / Math.sqrt(2))
+      },
+      m3p5: () => {
+        const lo = 3 - Math.sqrt(5)
+        const hi = Math.sqrt(30) + 1
+        return range(-20, 20).filter((k) => k > lo && k < hi).length
+      },
+      m3p6: () => {
+        const p = pmul([-5, 1], [-5, 1])
+        return p[1] + p[0]
+      },
+      m3p7: () => {
+        const p = pmul([2, 3], [-2, 3])
+        if (p[1] !== 0) throw new Error('x항 있음')
+        return p[2] + p[0]
+      },
+      m3p8: () => {
+        const p = pmul([2, 1], [-7, 1])
+        return p[1] * p[0]
+      },
+      m3p9: () => {
+        const f = (x, y) => (2 * x - y) ** 2
+        // f = 4x² + kxy + y² 에서 k
+        const k = f(1, 1) - 4 - 1
+        if (!same2(f, (x, y) => 4 * x * x + k * x * y + y * y)) throw new Error('꼴 다름')
+        return k
+      },
+      m3p10: () => 103 * 97,
+      m3p11: () =>
+        only(
+          range(-30, 30).flatMap((a) =>
+            range(-30, 30)
+              .filter((b) =>
+                same(
+                  (x) => (x + 4) * (x + a),
+                  (x) => x * x + b * x - 12,
+                ),
+              )
+              .map((b) => a + b),
+          ),
+        ),
+      m3p12: () => {
+        const hits = []
+        for (const x of range(-20, 20)) for (const y of range(-20, 20)) if (x + y === 7 && x * y === 10) hits.push(x * x + y * y)
+        if (new Set(hits).size !== 1) throw new Error('값 여러 개')
+        return hits[0]
+      },
+      m3p13: () => {
+        const vals = [2 + r3, 2 - r3].map((x) => {
+          if (!near(x + 1 / x, 4)) throw new Error('조건 안 맞음')
+          return x * x + 1 / (x * x)
+        })
+        if (!near(vals[0], vals[1])) throw new Error('값 다름')
+        return intOf(vals[0])
+      },
+      m3p14: () => {
+        const d = range(4, 60).map((x) => x * x - (x + 3) * (x - 3))
+        if (new Set(d).size !== 1) throw new Error('x마다 다름')
+        return d[0]
+      },
+      m3p15: () => {
+        const v = (Math.sqrt(5) + 2) * (Math.sqrt(5) - 2) + (r3 - 1) ** 2
+        const hits = []
+        for (const a of range(-30, 30)) for (const b of range(-30, 30)) if (near(a + b * r3, v)) hits.push(a + b)
+        return only(hits)
+      },
+      m3p16: () =>
+        only(
+          range(1, 50).filter((a) =>
+            same(
+              (x) => x * x - 12 * x + 36,
+              (x) => (x - a) ** 2,
+            ),
+          ),
+        ),
+      m3p17: () => {
+        const hits = []
+        for (const a of range(1, 20))
+          for (const b of range(1, 20))
+            if (
+              same2(
+                (x, y) => 9 * x * x - 16 * y * y,
+                (x, y) => (a * x + b * y) * (a * x - b * y),
+              )
+            )
+              hits.push(a + b)
+        return only(hits)
+      },
+      m3p18: () => {
+        const hits = []
+        for (const a of range(-40, 40))
+          for (const b of range(-40, 40))
+            if (
+              a > b &&
+              same(
+                (x) => x * x - 3 * x - 28,
+                (x) => (x + a) * (x + b),
+              )
+            )
+              hits.push(a - b)
+        return only(hits)
+      },
+      m3p19: () => {
+        const f = (x) => 3 * x * x + 5 * x - 2
+        const c = [
+          (x) => (3 * x + 1) * (x - 2),
+          (x) => (3 * x - 2) * (x + 1),
+          (x) => (3 * x + 2) * (x - 1),
+          (x) => (3 * x - 1) * (x + 2),
+          (x) => (x - 1) * (3 * x - 2),
+        ]
+        return pick(c, (g) => same(f, g))
+      },
+      m3p20: () => {
+        const ks = new Set()
+        for (const p of range(-10, 10))
+          for (const q of range(-10, 10)) {
+            const k = 2 * p * q
+            if (
+              k > 0 &&
+              same(
+                (x) => 4 * x * x + k * x + 9,
+                (x) => (p * x + q) ** 2,
+              )
+            )
+              ks.add(k)
+          }
+        return only([...ks])
+      },
+      m3p21: () =>
+        only(
+          range(-50, 50).filter((a) =>
+            same2(
+              (x, y) => 3 * x * x * y - 12 * x * y,
+              (x, y) => 3 * x * y * (x - a),
+            ),
+          ),
+        ),
+      m3p22: () => 57 ** 2 - 43 ** 2,
+      m3p23: () => {
+        const x = 2 + r3
+        const y = 2 - r3
+        return intOf(x * x * y + x * y * y)
+      },
+      m3p24: () => {
+        const as = new Set()
+        for (const p of range(-30, 30)) for (const q of range(-30, 30)) if (p * q === 12) as.add(p + q)
+        // 각 a가 실제로 그 꼴로 인수분해되는지 확인
+        for (const a of as)
+          if (
+            !range(-30, 30).some((p) =>
+              range(-30, 30).some((q) =>
+                same(
+                  (x) => x * x + a * x + 12,
+                  (x) => (x + p) * (x + q),
+                ),
+              ),
+            )
+          )
+            throw new Error('안 됨 ' + a)
+        return as.size
+      },
+      m3p25: () => {
+        const per = (x) => {
+          const h = x + 3
+          const w = (x * x + 8 * x + 15) / h
+          return 2 * (w + h)
+        }
+        const a = per(2) - per(1)
+        const b = per(1) - a
+        if (![0.5, 3, 7.2, 20].every((x) => near(per(x), a * x + b))) throw new Error('일차식 아님')
+        return intOf(a + b)
+      },
+      m3p26: () => {
+        const f = (x) => 3 * x * x - 5 * x + 1
+        const hits = []
+        for (const a of range(1, 40))
+          for (const b of range(1, 200)) {
+            const x1 = (5 + Math.sqrt(b)) / a
+            const x2 = (5 - Math.sqrt(b)) / a
+            if (near(f(x1), 0) && near(f(x2), 0) && !near(x1, x2)) hits.push(a + b)
+          }
+        return only(hits)
+      },
+      m3p27: () => only(range(3, 200).filter((x) => (x + 4) * (x - 2) === 40)),
+      m3p28: () => {
+        const f = (x) => -((x + 2) ** 2) + 5
+        const ts = [0.5, 1, 2.7, 4]
+        const st = [
+          ts.every((t) => near(f(-2 + t), f(-2 - t))),
+          f(0) + f(2) > 2 * f(1),
+          near(f(2), 5) && range(-20, 20).every((x) => f(x) <= f(2) + 1e-12),
+          near(f(0), 5),
+          range(-1, 10).every((x) => f(x + 1) > f(x)),
+        ]
+        return pick(st, (x) => x)
+      },
+      m3p29: () => {
+        const hits = []
+        for (const a of range(-10, 10)) {
+          if (a === 0) continue
+          for (const b of range(-60, 60))
+            for (const c of range(-60, 60)) {
+              const f = (x) => a * x * x + b * x + c
+              if (near(-b / (2 * a), 2) && f(2) === -3 && f(4) === 5) hits.push(a + b + c)
+            }
+        }
+        return only(hits)
+      },
+      m3p30: () => {
+        const B = P(0, 0)
+        const A = P(0, 6)
+        const C = P(8, 0)
+        const t = rad(ang(B, A, C))
+        return intOf(5 * (Math.sin(t) + Math.cos(t)))
+      },
+      m3p31: () => {
+        const C = P(0, 0)
+        const A = P(0, 2)
+        const B = P(Math.sqrt(3 * 3 - 2 * 2), 0)
+        if (!near(dist(A, B), 3)) throw new Error('AB 다름')
+        const v = Math.cos(rad(ang(A, B, C)))
+        const s = Math.sqrt
+        return pick([2 / 3, s(5) / 2, s(5) / 3, (2 * s(5)) / 5, 3 / 2], (x) => near(x, v))
+      },
+      m3p32: () => intOf(Math.sin(rad(60)) * Math.tan(rad(30)) + Math.cos(rad(45)) * Math.sin(rad(45))),
+      m3p33: () => {
+        const t = Math.asin(3 / 5)
+        return intOf(20 * (Math.cos(t) + Math.tan(t)))
+      },
+      m3p34: () => {
+        // 사다리 아래 끝 (0,0), 위 끝은 벽(x = d) 위 → 사다리 방향 60°
+        const top = P(8 * Math.cos(rad(60)), 8 * Math.sin(rad(60)))
+        return intOf(top.x)
+      },
+      m3p35: () => {
+        const C = P(0, 0)
+        const A = P(8 * Math.cos(rad(60)), 8 * Math.sin(rad(60)))
+        // B = (x, 0), ∠ABC = 45°가 되도록
+        const x = solve((t) => ang(A, P(t, 0), C), 45, 4.0001, 1000)
+        const B = P(x, 0)
+        if (!near(ang(A, C, B), 60, 1e-6)) throw new Error('∠C 다름')
+        const bc = dist(B, C)
+        const hits = []
+        for (const a of range(-30, 30)) for (const b of range(-30, 30)) if (near(a + b * r3, bc, 1e-7)) hits.push(a + b)
+        return only(hits)
+      },
+      m3p36: () => {
+        // 중심 (0,0), 반지름 10, 현은 y = 6 위
+        const xs = Math.sqrt(100 - 36)
+        return intOf(dist(P(-xs, 6), P(xs, 6)))
+      },
+      m3p37: () => {
+        // 단위원, A는 90°, B는 90°+u. OM = ON 이 되는 C를 원 위에서 찾고 ∠BAC = 70°가 되게 u를 맞춤
+        const A = onC(90)
+        const make = (u) => {
+          const B = onC(90 + u)
+          const dB = lineDist(P(0, 0), A, B)
+          // C는 90° − v (A의 반대쪽), 거리가 같아지는 v
+          const v = solve((w) => lineDist(P(0, 0), A, onC(90 - w)), dB, 0.001, 179.999)
+          return { B, C: onC(90 - v) }
+        }
+        const u = solve(
+          (t) => {
+            const { B, C } = make(t)
+            return ang(B, A, C)
+          },
+          70,
+          1,
+          179,
+        )
+        const { B, C } = make(u)
+        return ang(A, B, C)
+      },
+      m3p38: () => {
+        const PA = 9
+        const d = PA / Math.cos(rad(30))
+        const r = Math.sqrt(d * d - PA * PA)
+        const Pp = P(d, 0)
+        const ax = (r * r) / d
+        const A = P(ax, Math.sqrt(r * r - ax * ax))
+        const B = P(ax, -A.y)
+        if (!near(dist(Pp, A), 9) || !near(ang(A, Pp, B), 60, 1e-7)) throw new Error('조건 안 맞음')
+        return intOf(dist(A, B))
+      },
+      m3p39: () => {
+        const r = 6 / rad(2 * 20) // 호 = 반지름 × 중심각(라디안)
+        return intOf(r * rad(2 * 50))
+      },
+      m3p40: () => {
+        const a = 11
+        const b = 8
+        const c = 9 // a = BC, b = CA, c = AB
+        const B = P(0, 0)
+        const C = P(a, 0)
+        const ax = (c * c - b * b + a * a) / (2 * a)
+        const A = P(ax, Math.sqrt(c * c - ax * ax))
+        if (!near(dist(A, C), b)) throw new Error('CA 다름')
+        const I = P((a * A.x + b * B.x + c * C.x) / (a + b + c), (a * A.y + b * B.y + c * C.y) / (a + b + c))
+        // 내접원이 BC(x축)에 닿는 점 D = (I.x, 0)
+        const r = lineDist(I, A, B)
+        if (!near(r, I.y) || !near(lineDist(I, A, C), I.y)) throw new Error('내심 아님')
+        return intOf(I.x)
+      },
+      m3p41: () => {
+        // A = 0°, 반시계로 B, C, D. B 위치를 바꿔 가며 조건을 맞추고 ∠APD가 항상 같은지 확인
+        const A = onC(0)
+        const res = [40, 70, 100].map((b) => {
+          const B = onC(b)
+          const d = solve((t) => ang(A, B, onC(t)), 30, b + 0.001, 359.999)
+          const D = onC(d)
+          const c = solve((t) => ang(B, D, onC(t)), 45, b + 0.001, d - 0.001)
+          const C = onC(c)
+          if (!(b < c && c < d)) throw new Error('순서 다름')
+          const Pp = meet(A, C, B, D)
+          return ang(A, Pp, D)
+        })
+        if (!res.every((x) => near(x, res[0], 1e-6))) throw new Error('값이 위치마다 다름 ' + res)
+        return res[0]
+      },
+      m3p42: () => {
+        const r = 6
+        // 원 밖 P(d,0): 원 위 점과의 최소 거리가 4가 되는 d
+        const minD = (d) => Math.min(...range(0, 3599).map((k) => dist(P(d, 0), P(r * Math.cos(rad(k / 10)), r * Math.sin(rad(k / 10))))))
+        const d = solve(minD, 4, 6.0001, 100)
+        const ax = (r * r) / d
+        const A = P(ax, Math.sqrt(r * r - ax * ax))
+        const B = P(ax, -A.y)
+        const Pp = P(d, 0)
+        const O = P(0, 0)
+        // 접선 확인: OA ⊥ PA
+        if (!near(ang(O, A, Pp), 90, 1e-6)) throw new Error('접선 아님')
+        const poly = [Pp, A, O, B]
+        let s = 0
+        poly.forEach((p, i) => {
+          const q = poly[(i + 1) % 4]
+          s += p.x * q.y - q.x * p.y
+        })
+        return intOf(Math.abs(s) / 2)
+      },
+      m3p43: () => median([13, 7, 9, 21, 15, 11]),
+      m3p44: () => {
+        const x = only(range(-100, 100).filter((t) => mean([4, 7, t, 7, 10, 6]) === 7))
+        const d = [4, 7, x, 7, 10, 6]
+        return median(d) + mode(d)
+      },
+      m3p45: () => {
+        const x = only(range(-50, 50).filter((t) => -4 + 2 + t + 3 - 1 === 0))
+        const dev = [-4, 2, x, 3, -1]
+        // 아무 평균 m으로 실제 자료를 만들어 분산 계산
+        return intOf(vari(dev.map((e) => 30 + e)))
+      },
+      m3p46: () => intOf(Math.sqrt(vari([4, 8, 10, 12, 16]))),
+      m3p47: () => {
+        const sd = { A반: 8, B반: 6.5, C반: 9, D반: 4.5, E반: 7 }
+        const mn = Math.min(...Object.values(sd))
+        return pick(['A반', 'B반', 'C반', 'D반', 'E반'], (k) => sd[k] === mn)
+      },
+      m3p48: () => {
+        // b = 12 − a (평균 6), a ≥ 6으로 두고 분산 4가 되는 a를 찾음
+        const v = (a) => vari([a, 12 - a, 4, 6, 8])
+        const a = solve(v, 4, 6, 30)
+        const b = 12 - a
+        if (!near(mean([a, b, 4, 6, 8]), 6) || !near(vari([a, b, 4, 6, 8]), 4, 1e-7)) throw new Error('조건 안 맞음')
+        return intOf(a * b)
+      },
+      m3p49: () => {
+        const xs = range(-100, 100).filter((t) => {
+          const d = [8, 6, 9, t, 7]
+          return mean(d) === 7 && median(d) === 7
+        })
+        return vari([8, 6, 9, only(xs), 7])
+      },
+      m3p50: () =>
+        trendPick(
+          [
+            '산에서 오른 높이와 그곳의 기온',
+            '하루 동안 걸은 걸음 수와 소모한 열량',
+            '학생의 발 크기와 국어 점수',
+            '물건 한 개의 가격과 같은 돈으로 살 수 있는 물건의 개수',
+            '겨울철 하루 평균 기온과 난방비',
+          ],
+          {
+            '산에서 오른 높이와 그곳의 기온': -1,
+            '하루 동안 걸은 걸음 수와 소모한 열량': 1,
+            '학생의 발 크기와 국어 점수': 0,
+            '물건 한 개의 가격과 같은 돈으로 살 수 있는 물건의 개수': -1,
+            '겨울철 하루 평균 기온과 난방비': -1,
+          },
+          1,
+        ),
+      m3p51: () =>
+        trendPick(
+          [
+            '집에서 학교까지의 거리와 통학 시간',
+            '하루 운동 시간과 체지방률',
+            '초등학생의 나이와 키',
+            '자동차의 속력과 같은 거리를 가는 데 걸리는 시간',
+            '학생의 몸무게와 영어 점수',
+          ],
+          {
+            '집에서 학교까지의 거리와 통학 시간': 1,
+            '하루 운동 시간과 체지방률': -1,
+            '초등학생의 나이와 키': 1,
+            '자동차의 속력과 같은 거리를 가는 데 걸리는 시간': -1,
+            '학생의 몸무게와 영어 점수': 0,
+          },
+          0,
+        ),
+      m3p52: () =>
+        [
+          [60, 65],
+          [70, 60],
+          [75, 80],
+          [80, 85],
+          [85, 75],
+          [90, 95],
+          [65, 70],
+          [95, 90],
+        ].filter(([x, y]) => x > y).length,
+      m3p53: () =>
+        [
+          [3, 4],
+          [5, 5],
+          [6, 7],
+          [7, 6],
+          [7, 8],
+          [8, 8],
+          [8, 9],
+          [9, 7],
+          [9, 10],
+          [10, 9],
+        ].filter(([x, y]) => x >= 8 && y >= 8).length,
+      m3p54: () => {
+        const d = [
+          [24, 26],
+          [25, 25],
+          [25, 27],
+          [26, 26],
+          [26, 28],
+          [27, 26],
+          [27, 29],
+          [28, 28],
+          [29, 28],
+          [29, 30],
+        ]
+        return intOf((d.filter(([x, y]) => y > x).length / d.length) * 100)
+      },
+      m3p55: () => {
+        const d = [
+          [5, 48],
+          [8, 44],
+          [10, 40],
+          [12, 41],
+          [15, 33],
+          [18, 30],
+          [20, 26],
+          [25, 20],
+        ]
+        const maxX = Math.max(...d.map((p) => p[0]))
+        const maxY = Math.max(...d.map((p) => p[1]))
+        const st = [
+          cov(d) < 0,
+          cov(d) > 0,
+          d.find((p) => p[0] === maxX)[1] === maxY,
+          d.filter((p) => p[1] >= 40).length === 3,
+          d.filter((p) => p[0] <= 10).every((p) => p[1] >= 45),
+        ]
+        return pick(st, (x) => x)
+      },
+      m3p56: () => {
+        const d = [
+          [50, 55],
+          [60, 72],
+          [65, 60],
+          [70, 70],
+          [75, 88],
+          [80, 78],
+          [85, 95],
+          [90, 80],
+          [95, 98],
+          [55, 70],
+        ]
+        return intOf((d.filter(([x, y]) => y - x >= 10).length / d.length) * 100)
+      },
+      m3p57: () => {
+        const d = [
+          [70, 75],
+          [85, 80],
+          [60, 70],
+          [90, 97],
+          [75, 70],
+          [80, 90],
+          [65, 60],
+          [95, 90],
+        ]
+        return mean(d.filter(([x, y]) => y > x).map((p) => p[1]))
+      },
+      m3p58: () => {
+        const d = [
+          [150, 42],
+          [152, 45],
+          [155, 47],
+          [158, 50],
+          [160, 49],
+          [162, 55],
+          [165, 53],
+          [168, 60],
+          [170, 57],
+          [172, 64],
+        ]
+        return median(d.filter(([x]) => x >= 160).map((p) => p[1]))
+      },
+      m3p59: () => {
+        const d = [
+          [55, 62],
+          [58, 50],
+          [62, 65],
+          [64, 70],
+          [70, 58],
+          [72, 75],
+          [78, 80],
+          [80, 84],
+          [85, 90],
+          [92, 88],
+        ]
+        return intOf((d.filter(([x, y]) => x < 60 || y < 60).length / d.length) * 100)
+      },
+    }
+  })(),
 }
 
 let bad = 0
