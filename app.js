@@ -2073,7 +2073,12 @@
     const weak = Store.weakConcepts()
     $app.innerHTML = `<h1>개념 지도</h1><p class="lead">위에서 아래로 순서대로 보면 돼요. 각 개념에서 그 개념을 쓰는 실전 문제로 올라가요.</p>
       <div class="filters">${gradeSeg()}</div>
-      <div class="filters">${subjSeg('csubj')}</div>
+      <div class="filters">${subjSeg(
+        'csubj',
+        Object.keys(CONCEPTS)
+          .filter((k) => inGrade(gradesOfConcept(k)))
+          .map(C),
+      )}</div>
       ${subs
         .map((s) =>
           s.units
