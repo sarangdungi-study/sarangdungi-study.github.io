@@ -10241,7 +10241,6 @@ const checks = {
       s1h27: () => 6 / (0.5 * (80 - 20)),
       // 지구 무게 490 N → 질량, 달에서도 같은 질량
       s1h41: () => {
-        const m = 490 / 9.8
         const moonWeight = 490 / 6
         return moonWeight / (9.8 / 6) // 달에서 무게 / 달의 1 kg당 무게 = 질량
       },
