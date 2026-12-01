@@ -11590,7 +11590,6 @@ const checks = {
       m2h35: () => {
         const res = []
         for (const th of [0.3, 0.7, 1.0, 1.2]) {
-          const A = [0, 0]
           const B = [10 * Math.cos(th), 0]
           const C = [0, 10 * Math.sin(th)]
           for (const ph of [0.2, 0.8, 1.3]) {
