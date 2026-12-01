@@ -1946,7 +1946,13 @@
       }
       const box = $app.querySelector('.qcard .qbox')
       const parts = box.querySelectorAll('.passage, i')
-      const text = parts.length ? [...parts].map((e) => e.innerText).join(' ') : box.innerText.replace(/[ㄱ-ㅎ가-힣]+/g, ' ')
+      let text = parts.length ? [...parts].map((e) => e.innerText).join(' ') : box.innerText.replace(/[ㄱ-ㅎ가-힣]+/g, ' ')
+      // 문제 글에 영어가 없으면(대화 고르기 등) 물음표만 읽지 말고 영어 보기를 번호와 함께 읽어요
+      if (!/[A-Za-z]/.test(text) && p.choices) {
+        const ch = p.choices.map((c, i) => [i + 1, strip(c)]).filter(([, c]) => /[A-Za-z]/.test(c))
+        text = ch.map(([i, c]) => `Number ${i}. ${c}`).join(' ')
+      }
+      if (!text.trim()) return
       btn.classList.add('on')
       Speak.say(text, rate, () => btn.classList.remove('on'))
       if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
