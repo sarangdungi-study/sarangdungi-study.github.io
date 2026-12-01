@@ -6831,7 +6831,7 @@
       [8, '어느 쪽이든 입자의 수와 크기는 그대로예요'],
     ],
     draw(a) {
-      const { c, k, t } = a
+      const { c, k } = a
       const n = 10
       const r = 8
       // 실린더 그리기: 안쪽 x0~x1, 바닥 yb, 피스톤 py
@@ -7006,6 +7006,1135 @@
         a.text('흑점: 주변보다 온도가 낮아', 650, 52, { size: 22, weight: 900, align: 'right', alpha: ks })
         a.text('어둡게 보여요', 650, 90, { size: 22, weight: 900, align: 'right', color: c.red, alpha: ks })
       }
+    },
+  }
+})()
+
+// mso1 중1 사회① · 국어 개념 장면: 지도 · 흐름도 · 문장 조각으로 눈에 보이게
+;(function () {
+  const S = (window.SCENES = window.SCENES || {})
+  const tw = (a, s, size = 26, weight = 800) => a.width(s, { size, weight })
+  // 상자 낱말: x 왼쪽, y 가운데, 너비 돌려줌
+  function chip(a, x, y, s, o = {}) {
+    const size = o.size || 26
+    const pad = o.pad ?? 14
+    const w = o.w || tw(a, s, size, o.weight || 800) + pad * 2
+    const h = o.h || size + 24
+    const al = o.alpha ?? 1
+    if (al <= 0.001) return w
+    a.box(x, y - h / 2, w, h, { fill: o.fill || a.c.paper2, r: 10, alpha: al })
+    if (o.hi) a.box(x, y - h / 2, w, h, { fill: o.hi, r: 10, alpha: 0.3 * al })
+    a.box(x, y - h / 2, w, h, { stroke: o.stroke || a.c.ink, width: o.bw || 2, r: 10, alpha: al, dash: o.dash })
+    a.text(s, x + w / 2, y, { size, weight: o.weight || 800, align: 'center', color: o.color || a.c.ink, alpha: al })
+    return w
+  }
+  // 가운데(cx) 기준 chip
+  const chipC = (a, cx, y, s, o = {}) => {
+    const w = tw(a, s, o.size || 26, o.weight || 800) + (o.pad ?? 14) * 2
+    chip(a, cx - w / 2, y, s, o)
+    return [cx - w / 2, w]
+  }
+  // 상자 낱말 한 줄을 가운데 맞춰 놓을 자리 [x, w] 목록
+  function rowXs(a, list, size, gap = 12, cx = 400, pad = 14) {
+    const ws = list.map((s) => tw(a, s, size) + pad * 2)
+    const total = ws.reduce((p, q) => p + q, 0) + gap * (list.length - 1)
+    let x = cx - total / 2
+    return ws.map((w) => {
+      const r = [x, w]
+      x += w + gap
+      return r
+    })
+  }
+  // 색을 나눈 문장 한 줄: parts = [[글, 색]]. o.left 있으면 왼쪽 맞춤. 조각마다 [x, w]
+  function segs(a, parts, cx, y, o = {}) {
+    const size = o.size || 26
+    const weight = o.weight || 800
+    const ws = parts.map(([s]) => a.width(s, { size, weight }))
+    const total = ws.reduce((p, q) => p + q, 0)
+    let x = o.left ?? cx - total / 2
+    return parts.map(([s, col], i) => {
+      a.text(s, x, y, { size, weight, color: col || a.c.ink, alpha: o.alpha ?? 1 })
+      const r = [x, ws[i]]
+      x += ws[i]
+      return r
+    })
+  }
+  // 두 줄 카드: 제목(굵게) + 아랫줄
+  function card(a, x, y, w, h, title, sub, o = {}) {
+    const al = o.alpha ?? 1
+    if (al <= 0.001) return
+    a.box(x, y, w, h, { fill: a.c.paper2, r: 12, alpha: al })
+    if (o.hi) a.box(x, y, w, h, { fill: o.hi, r: 12, alpha: 0.25 * al })
+    a.box(x, y, w, h, { stroke: o.stroke || a.c.ink, width: o.bw || 2, r: 12, alpha: al })
+    const cx = x + w / 2
+    if (sub) {
+      a.text(title, cx, y + h / 2 - 16, { size: o.size || 26, weight: 900, align: 'center', color: o.color || a.c.ink, alpha: al })
+      a.text(sub, cx, y + h / 2 + 18, { size: o.sub || 22, weight: 700, align: 'center', color: a.c.sub, alpha: al })
+    } else a.text(title, cx, y + h / 2, { size: o.size || 26, weight: 900, align: 'center', color: o.color || a.c.ink, alpha: al })
+  }
+  const mid = (p) => p[0] + p[1] / 2
+  // 아직 안 보일 때(p · alpha가 0)는 점도 찍지 않는 화살표
+  function arr(a, x1, y1, x2, y2, o = {}) {
+    if ((o.p ?? 1) <= 0.01 || (o.alpha ?? 1) <= 0.01) return
+    a.arrow(x1, y1, x2, y2, o)
+  }
+  // 양쪽 화살표
+  function both(a, x1, y1, x2, y2, o = {}) {
+    arr(a, x1, y1, x2, y2, { ...o, p: 1 })
+    arr(a, x2, y2, x1, y1, { ...o, p: 1 })
+  }
+
+  // ───── 중1 사회① 지리
+  S['mso1-geo'] = {
+    len: 11,
+    steps: [
+      [0, '<b>위도</b>는 적도에서 남북으로, <b>경도</b>는 본초 자오선에서 동서로 재요.'],
+      [4, '경도 <b>15°</b>마다 <b>1시간</b>, 동쪽으로 갈수록 시각이 빨라요.'],
+      [7.5, '0°가 오전 6시면 동경 135°는 6 + 9 = <b>오후 3시</b>예요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      // 격자 지도: 경도 −180~180 → x 60~420, 위도 90~−90 → y 40~280
+      const X = (lon) => 240 + lon
+      const Y = (lat) => 160 - (lat * 4) / 3
+      const g = k(0, 0.6)
+      a.box(60, 40, 360, 240, { fill: c.paper2, r: 6, alpha: g })
+      a.box(60, 40, 360, 240, { stroke: c.sub, width: 2, r: 6, alpha: g })
+      const la = k(0.6, 1.4)
+      ;[60, 30, -30, -60].forEach((lat) => a.line(60, Y(lat), 420, Y(lat), { color: c.rule, width: 2, alpha: la }))
+      a.line(60, Y(0), 420, Y(0), { color: c.red, width: 4, alpha: la })
+      a.text('적도 0°', 430, Y(0), { size: 22, weight: 900, color: c.red, alpha: la })
+      a.text('북위', 430, Y(45), { size: 22, weight: 800, color: c.sub, alpha: la })
+      a.text('남위', 430, Y(-45), { size: 22, weight: 800, color: c.sub, alpha: la })
+      const lo = k(1.6, 2.4)
+      ;[-120, -60, 60, 120].forEach((lon) => a.line(X(lon), 40, X(lon), 280, { color: c.rule, width: 2, alpha: lo }))
+      a.line(X(0), 40, X(0), 280, { color: c.soc, width: 4, alpha: lo })
+      a.text('본초 자오선 0°', X(0), 302, { size: 22, weight: 900, align: 'center', color: c.soc, alpha: lo })
+      a.text('← 서경', 64, 302, { size: 22, weight: 800, color: c.sub, alpha: lo })
+      a.text('동경 →', 416, 302, { size: 22, weight: 800, align: 'right', color: c.sub, alpha: lo })
+      const r1 = k(2.6, 3.1)
+      a.text('위도: 남북 90°까지', 520, 70, { size: 24, weight: 900, color: c.red, alpha: r1 })
+      a.text('경도: 동서 180°까지', 520, 115, { size: 24, weight: 900, color: c.soc, alpha: r1 })
+      // 15° = 1시간
+      const r2 = k(4, 4.5)
+      a.text('360° ÷ 24시간 = 15°', 520, 185, { size: 24, weight: 800, alpha: r2 })
+      a.text('경도 15° = 1시간', 520, 230, { size: 26, weight: 900, color: c.amber, alpha: r2 })
+      // 시각 띠
+      const s = k(4.6, 5.4)
+      const TX = (lon) => 120 + (lon / 45) * 200
+      arr(a, 80, 380, 765, 380, { color: c.sub, width: 3, alpha: s, p: 1, head: 12 })
+      for (let lon = 0; lon <= 135; lon += 15) a.line(TX(lon), 372, TX(lon), 388, { color: c.sub, width: 2, alpha: s })
+      const lab = ['0°', '동경 45°', '동경 90°', '동경 135°']
+      const hr = ['오전 6시', '오전 9시', '낮 12시', '오후 3시']
+      lab.forEach((t, i) => {
+        a.dot(TX(i * 45), 380, { r: 7, color: c.soc, alpha: s })
+        a.text(t, TX(i * 45), 348, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: s })
+        const h = k(5.4 + i * 0.5, 5.8 + i * 0.5)
+        a.text(hr[i], TX(i * 45), 418, { size: 24, weight: 900, align: 'center', color: i === 3 ? c.red : c.ink, alpha: h })
+        if (i > 0) a.text('+3시간', TX(i * 45 - 22.5), 418, { size: 22, weight: 800, align: 'center', color: c.amber, alpha: h })
+      })
+      a.text('135° ÷ 15° = 9시간 → 6 + 9 = 15시(오후 3시)', 400, 460, {
+        size: 24,
+        weight: 900,
+        align: 'center',
+        color: c.red,
+        alpha: k(7.6, 8.1),
+      })
+    },
+  }
+
+  S['mso1-asia'] = {
+    len: 11,
+    steps: [
+      [0, '여름 계절풍: <b>바다 → 대륙</b>, 습해서 비가 많아요.'],
+      [3.5, '겨울 계절풍: <b>대륙 → 바다</b>, 차고 건조해요.'],
+      [7, '종교에 따라 먹는 것 · 생활 모습이 달라요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const panel = (x0, title, up, t1, note, col) => {
+        const al = k(t1, t1 + 0.5)
+        a.text(title, x0 + 170, 50, { size: 28, weight: 900, align: 'center', color: col, alpha: al })
+        a.box(x0, 80, 340, 90, { fill: c.amber, r: 10, alpha: 0.2 * al })
+        a.box(x0, 200, 340, 90, { fill: c.soc, r: 10, alpha: 0.2 * al })
+        a.text('대륙', x0 + 300, 125, { size: 24, weight: 900, align: 'center', alpha: al })
+        a.text('바다', x0 + 300, 245, { size: 24, weight: 900, align: 'center', alpha: al })
+        const p = k(t1 + 0.6, t1 + 1.6)
+        ;[60, 140, 220].forEach((dx) => {
+          if (up) arr(a, x0 + dx, 275, x0 + dx, 100, { color: col, width: 4, p, head: 14, alpha: al })
+          else arr(a, x0 + dx, 100, x0 + dx, 275, { color: col, width: 4, p, head: 14, alpha: al })
+        })
+        a.text(note, x0 + 170, 322, { size: 24, weight: 900, align: 'center', color: col, alpha: k(t1 + 1.8, t1 + 2.3) })
+      }
+      panel(40, '여름', true, 0, '습한 바람 → 비가 많아 벼농사', c.soc)
+      panel(420, '겨울', false, 3.5, '차고 건조한 바람', c.amber)
+      const rel = [
+        ['인도', '힌두교'],
+        ['서남아시아', '이슬람교'],
+        ['타이', '불교'],
+        ['필리핀', '크리스트교'],
+      ]
+      rel.forEach(([p, r], i) => {
+        const x = 31 + i * 188
+        const al = k(7.2 + i * 0.4, 7.7 + i * 0.4)
+        card(a, x, 365, 175, 96, r, p, { alpha: al, stroke: c.soc, color: c.soc })
+      })
+    },
+  }
+
+  S['mso1-europe'] = {
+    len: 11,
+    steps: [
+      [0, '<b>편서풍</b>과 따뜻한 <b>북대서양 해류</b>: 서부 유럽은 겨울이 온화해요.'],
+      [4, '<b>지중해성 기후</b>: 여름에 비가 아주 적어요.'],
+      [7.5, 'EU로 <b>통합</b>하면서 <b>분리</b> 움직임도 있어요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      // 서안 해양성
+      const l = k(0, 0.5)
+      a.text('서안 해양성 기후', 210, 40, { size: 26, weight: 900, align: 'center', color: c.soc, alpha: l })
+      a.box(40, 65, 160, 265, { fill: c.soc, r: 10, alpha: 0.18 * l })
+      a.box(200, 65, 180, 265, { fill: c.amber, r: 10, alpha: 0.18 * l })
+      a.text('대서양', 120, 90, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: l })
+      a.text('서부 유럽', 290, 90, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: l })
+      const w = k(0.6, 1.6)
+      a.text('편서풍', 120, 128, { size: 24, weight: 900, align: 'center', alpha: w })
+      arr(a, 55, 160, 270, 160, { color: c.ink, width: 4, p: w, head: 14 })
+      arr(a, 55, 200, 270, 200, { color: c.ink, width: 4, p: w, head: 14 })
+      const cur = []
+      for (let i = 0; i <= 20; i++) {
+        const s = i / 20
+        cur.push([80 + 100 * s, 315 - 90 * s - 10 * Math.sin(Math.PI * s)])
+      }
+      const cp = k(1.8, 2.8)
+      a.poly(cur, { color: c.red, width: 5, p: cp })
+      if (cp > 0.98) arr(a, cur[18][0], cur[18][1], cur[20][0], cur[20][1], { color: c.red, width: 5, head: 14 })
+      a.text('북대서양 해류', 120, 350, { size: 22, weight: 900, align: 'center', color: c.red, alpha: cp })
+      const r = k(2.8, 3.3)
+      a.text('겨울에도 온화', 290, 250, { size: 24, weight: 900, align: 'center', color: c.green, alpha: r })
+      a.text('비가 고르게', 290, 290, { size: 24, weight: 900, align: 'center', color: c.green, alpha: r })
+      // 지중해성
+      const m = k(4, 4.5)
+      a.text('지중해성 기후', 595, 40, { size: 26, weight: 900, align: 'center', color: c.amber, alpha: m })
+      a.text('강수량', 595, 80, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: m })
+      a.line(460, 300, 730, 300, { color: c.ink, width: 2, alpha: m })
+      const b1 = k(4.5, 5.3)
+      a.box(480, 300 - 150 * b1, 90, 150 * b1, { fill: c.soc, r: 4, alpha: 0.75 * m })
+      const b2 = k(5.3, 5.9)
+      a.box(620, 300 - 14 * b2, 90, 14 * b2, { fill: c.soc, r: 2, alpha: 0.75 * m })
+      a.text('1월(겨울)', 525, 322, { size: 22, weight: 800, align: 'center', alpha: m })
+      a.text('7월(여름)', 665, 322, { size: 22, weight: 800, align: 'center', alpha: m })
+      a.text('비 많음', 525, 128, { size: 22, weight: 900, align: 'center', color: c.soc, alpha: b1 })
+      a.text('아주 건조', 665, 262, { size: 22, weight: 900, align: 'center', color: c.red, alpha: b2 })
+      a.text('→ 올리브 · 포도 재배', 595, 358, { size: 24, weight: 900, align: 'center', color: c.amber, alpha: k(6.2, 6.7) })
+      // 통합 · 분리
+      const u = k(7.7, 8.2)
+      const xs = rowXs(a, ['통합: EU · 유로화 · 자유 이동', '분리: 영국 탈퇴(2020) · 카탈루냐'], 22, 30, 400, 14)
+      chip(a, xs[0][0], 425, '통합: EU · 유로화 · 자유 이동', { size: 22, stroke: c.green, color: c.green, alpha: u })
+      chip(a, xs[1][0], 425, '분리: 영국 탈퇴(2020) · 카탈루냐', { size: 22, stroke: c.red, color: c.red, alpha: k(8.4, 8.9) })
+    },
+  }
+
+  S['mso1-africa'] = {
+    len: 11,
+    steps: [
+      [0, '적도에서 멀어질수록 <b>열대 우림 → 사바나 → 사막</b>.'],
+      [4, '식민 지배 때 그은 <b>직선 국경</b>이 민족을 갈랐어요.'],
+      [7.5, '한 품목에 기대면 값이 떨어질 때 크게 흔들려요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      // 기후 띠 (간단히 나타낸 그림)
+      const bands = [
+        [40, 105, '사막', c.amber, 0.45, 2.2],
+        [105, 185, '사바나', c.green, 0.18, 1.2],
+        [185, 295, '열대 우림', c.green, 0.45, 0.2],
+        [295, 375, '사바나', c.green, 0.18, 1.2],
+        [375, 440, '사막', c.amber, 0.45, 2.2],
+      ]
+      bands.forEach(([y0, y1, n, col, op, t1]) => {
+        const al = k(t1, t1 + 0.6)
+        a.box(40, y0, 320, y1 - y0, { fill: col, r: 0, alpha: op * al })
+        a.text(n, 60, (y0 + y1) / 2 - (n === '열대 우림' ? 25 : 0), { size: 24, weight: 900, alpha: al })
+      })
+      a.box(40, 40, 320, 400, { stroke: c.sub, width: 2, r: 8, alpha: k(0, 0.4) })
+      const e = k(0.2, 0.8)
+      a.line(40, 240, 360, 240, { color: c.red, width: 3, dash: [10, 8], alpha: e })
+      a.text('적도', 345, 215, { size: 24, weight: 900, align: 'right', color: c.red, alpha: e })
+      a.text('(간단히 나타낸 그림)', 200, 462, { size: 22, weight: 700, align: 'center', color: c.sub, alpha: k(0, 0.4) })
+      // 직선 국경
+      const b = k(4, 4.5)
+      a.box(420, 40, 340, 170, { fill: c.paper2, r: 10, alpha: b })
+      a.box(420, 40, 340, 170, { stroke: c.sub, width: 2, r: 10, alpha: b })
+      a.fillPoly(
+        [
+          [440, 110],
+          [480, 80],
+          [560, 78],
+          [640, 95],
+          [660, 140],
+          [610, 185],
+          [520, 190],
+          [455, 165],
+        ],
+        c.soc,
+        0.3 * b,
+      )
+      a.fillPoly(
+        [
+          [650, 90],
+          [700, 72],
+          [745, 95],
+          [745, 170],
+          [700, 192],
+          [665, 175],
+        ],
+        c.amber,
+        0.35 * b,
+      )
+      a.text('민족 A', 520, 135, { size: 22, weight: 900, align: 'center', alpha: b })
+      a.text('민족 B', 708, 135, { size: 22, weight: 900, align: 'center', alpha: b })
+      const bl = k(4.8, 5.6)
+      a.line(600, 40, 600, 40 + 170 * bl, { color: c.red, width: 5, alpha: bl > 0.01 ? 1 : 0 })
+      a.text('갑국', 470, 62, { size: 22, weight: 900, color: c.red, alpha: k(5.6, 6) })
+      a.text('을국', 740, 62, { size: 22, weight: 900, align: 'right', color: c.red, alpha: k(5.6, 6) })
+      a.text('직선 국경 → 한 민족이 두 나라로', 590, 235, { size: 22, weight: 900, align: 'center', color: c.red, alpha: k(6, 6.5) })
+      // 수출 막대: 100 = 280px
+      const u = 2.8
+      const p1 = k(7.5, 8)
+      a.text('D국 수출액', 470, 280, { size: 22, weight: 900, alpha: p1 })
+      a.text('전', 440, 320, { size: 22, weight: 900, align: 'center', alpha: p1 })
+      a.box(470, 300, 70 * u, 40, { fill: c.amber, r: 4, alpha: 0.7 * p1 })
+      a.box(470 + 70 * u, 300, 30 * u, 40, { fill: c.rule, r: 4, alpha: p1 })
+      a.text('구리 70', 470 + 35 * u, 320, { size: 22, weight: 900, align: 'center', alpha: p1 })
+      a.text('30', 470 + 85 * u, 320, { size: 22, weight: 900, align: 'center', alpha: p1 })
+      const p2 = k(8.4, 9)
+      a.text('후', 440, 385, { size: 22, weight: 900, align: 'center', alpha: p2 })
+      a.box(470, 365, 35 * u, 40, { fill: c.amber, r: 4, alpha: 0.7 * p2 })
+      a.box(470 + 35 * u, 365, 30 * u, 40, { fill: c.rule, r: 4, alpha: p2 })
+      a.box(470 + 65 * u, 365, 35 * u, 40, { stroke: c.red, width: 2, r: 4, dash: [6, 5], alpha: p2 })
+      a.text('35', 470 + 17.5 * u, 385, { size: 22, weight: 900, align: 'center', alpha: p2 })
+      a.text('30', 470 + 50 * u, 385, { size: 22, weight: 900, align: 'center', alpha: p2 })
+      a.text('−35', 470 + 82.5 * u, 385, { size: 22, weight: 900, align: 'center', color: c.red, alpha: p2 })
+      a.text('구리 값 절반 → 100이 65로', 610, 440, { size: 24, weight: 900, align: 'center', color: c.red, alpha: k(9.2, 9.7) })
+    },
+  }
+
+  S['mso1-america'] = {
+    len: 11,
+    steps: [
+      [0, '리오그란데강 북쪽은 <b>앵글로</b>, 남쪽은 <b>라틴</b>아메리카예요.'],
+      [4, '적도 부근 높은 곳은 기온이 낮아 <b>고산 도시</b>가 발달해요.'],
+      [7.5, '<b>초국적 기업</b>: 본사 · 연구소와 공장을 나눠 둬요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const g = k(0, 0.6)
+      const north = [
+        [50, 70],
+        [150, 45],
+        [290, 55],
+        [310, 110],
+        [270, 170],
+        [230, 215],
+        [190, 250],
+        [160, 245],
+        [150, 200],
+        [90, 160],
+        [45, 120],
+      ]
+      const south = [
+        [190, 270],
+        [260, 275],
+        [300, 320],
+        [285, 380],
+        [240, 440],
+        [215, 455],
+        [200, 400],
+        [175, 320],
+      ]
+      a.fillPoly(north, c.soc, 0.15 * g)
+      a.poly([...north, north[0]], { color: c.sub, width: 2, alpha: g })
+      a.fillPoly(south, c.amber, 0.2 * g)
+      a.poly([...south, south[0]], { color: c.sub, width: 2, alpha: g })
+      const r = k(0.8, 1.4)
+      a.line(70, 172, 300, 150, { color: c.red, width: 4, dash: [10, 7], alpha: r })
+      a.text('리오그란데강', 308, 150, { size: 22, weight: 900, color: c.red, alpha: r })
+      const n = k(1.5, 2)
+      a.text('앵글로아메리카', 170, 85, { size: 24, weight: 900, align: 'center', color: c.soc, alpha: n })
+      a.text('영어 · 개신교', 170, 118, { size: 22, weight: 800, align: 'center', alpha: n })
+      const s = k(2.2, 2.7)
+      a.text('라틴아메리카', 98, 300, { size: 24, weight: 900, align: 'center', color: c.amber, alpha: s })
+      a.text('에스파냐어 ·', 110, 345, { size: 22, weight: 800, align: 'center', alpha: s })
+      a.text('포르투갈어', 110, 378, { size: 22, weight: 800, align: 'center', alpha: s })
+      a.text('가톨릭', 110, 411, { size: 22, weight: 800, align: 'center', alpha: s })
+      // 고산 도시
+      const m = k(4, 4.6)
+      const mt = [
+        [370, 225],
+        [505, 220],
+        [570, 95],
+        [665, 90],
+        [725, 215],
+        [770, 225],
+      ]
+      a.fillPoly([...mt, [770, 230], [370, 230]], c.amber, 0.3 * m)
+      a.poly(mt, { color: c.ink, width: 3, alpha: m })
+      a.text('저지대: 무더움', 430, 196, { size: 22, weight: 900, align: 'center', color: c.red, alpha: k(4.6, 5) })
+      const h = k(5.2, 5.7)
+      a.dot(615, 92, { r: 9, color: c.soc, alpha: h })
+      a.text('고산 도시: 1년 내내 봄처럼', 615, 55, { size: 22, weight: 900, align: 'center', color: c.soc, alpha: h })
+      a.text('높이 올라갈수록 기온이 낮아져요', 570, 258, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: k(5.8, 6.3) })
+      // 초국적 기업
+      const f = k(7.7, 8.2)
+      card(a, 370, 305, 185, 84, '본사 · 연구소', '선진국 대도시', { alpha: f, stroke: c.soc, color: c.soc, size: 24 })
+      const f2 = k(8.4, 8.9)
+      arr(a, 560, 347, 598, 347, { color: c.ink, width: 3, alpha: f2, p: 1, head: 11 })
+      card(a, 600, 305, 170, 84, '생산 공장', '임금이 싼 곳', { alpha: f2, stroke: c.amber, color: c.amber, size: 24 })
+      a.text('판매 지사: 세계 여러 나라', 570, 432, { size: 24, weight: 900, align: 'center', alpha: k(9.1, 9.6) })
+    },
+  }
+
+  S['mso1-oceania'] = {
+    len: 11,
+    steps: [
+      [0, '오스트레일리아는 내륙이 건조해 <b>남동부 해안</b>에 사람이 모여요.'],
+      [4, '해수면이 오르면 낮은 <b>태평양 섬나라</b>가 잠길 수 있어요.'],
+      [7.5, '남극은 <b>남극 조약</b>으로 평화 · 과학 연구에만 써요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const g = k(0, 0.6)
+      const au = [
+        [50, 210],
+        [90, 160],
+        [150, 140],
+        [185, 95],
+        [230, 120],
+        [265, 80],
+        [290, 140],
+        [340, 190],
+        [370, 250],
+        [350, 320],
+        [300, 370],
+        [250, 350],
+        [200, 330],
+        [140, 340],
+        [80, 320],
+        [55, 270],
+      ]
+      a.fillPoly(au, c.green, 0.12 * g)
+      a.poly([...au, au[0]], { color: c.ink, width: 2, alpha: g })
+      const d = k(0.8, 1.4)
+      a.fillPoly(
+        [
+          [120, 200],
+          [200, 165],
+          [280, 190],
+          [300, 260],
+          [240, 300],
+          [140, 290],
+        ],
+        c.amber,
+        0.35 * d,
+      )
+      a.text('건조한 내륙', 210, 235, { size: 24, weight: 900, align: 'center', alpha: d })
+      const p = k(1.6, 2.4)
+      ;[
+        [345, 268],
+        [352, 290],
+        [338, 310],
+        [325, 330],
+        [305, 350],
+        [290, 355],
+        [348, 250],
+      ].forEach(([x, y], i) => a.dot(x, y, { r: 7, color: c.red, alpha: k(1.6 + i * 0.1, 2 + i * 0.1) }))
+      a.dot(75, 290, { r: 6, color: c.red, alpha: p })
+      a.text('남동부 해안', 320, 400, { size: 24, weight: 900, align: 'center', color: c.red, alpha: k(2.4, 2.9) })
+      a.text('큰 도시 · 인구가 모임', 300, 435, { size: 22, weight: 800, align: 'center', color: c.red, alpha: k(2.4, 2.9) })
+      a.text('(간단히 나타낸 그림)', 130, 50, { size: 22, weight: 700, align: 'center', color: c.sub, alpha: g })
+      // 섬나라 단면
+      const s = k(4, 4.5)
+      a.text('해발 고도가 낮은 섬나라', 595, 45, { size: 22, weight: 900, align: 'center', color: c.sub, alpha: s })
+      const isl = [
+        [460, 240],
+        [490, 205],
+        [540, 175],
+        [600, 165],
+        [660, 175],
+        [710, 205],
+        [740, 240],
+      ]
+      a.fillPoly(isl, c.amber, 0.45 * s)
+      const sea = 210 - 32 * k(4.8, 7)
+      a.box(430, sea, 340, 240 - sea, { fill: c.soc, r: 0, alpha: 0.35 * s })
+      a.line(430, sea, 770, sea, { color: c.soc, width: 3, alpha: s })
+      a.text('해수면', 440, sea - 18, { size: 22, weight: 900, color: c.soc, alpha: s })
+      const up = k(5, 5.5)
+      arr(a, 750, 230, 750, 150, { color: c.red, width: 4, alpha: up, p: 1, head: 13 })
+      a.text('상승', 735, 120, { size: 22, weight: 900, align: 'center', color: c.red, alpha: up })
+      a.text('땅이 잠길 위험', 600, 270, { size: 22, weight: 900, align: 'center', color: c.red, alpha: k(6.5, 7) })
+      // 남극
+      const q = k(7.6, 8.1)
+      a.ring(520, 385, 68, { color: c.sub, width: 3, alpha: q })
+      a.box(452, 317, 136, 136, { fill: c.paper2, r: 68, alpha: q })
+      a.text('남극', 520, 385, { size: 26, weight: 900, align: 'center', alpha: q })
+      a.dot(470, 340, { r: 7, color: c.red, alpha: q })
+      a.text('세종', 440, 310, { size: 22, weight: 900, align: 'center', color: c.red, alpha: q })
+      a.dot(565, 435, { r: 7, color: c.red, alpha: q })
+      a.text('장보고', 565, 466, { size: 22, weight: 900, align: 'center', color: c.red, alpha: q })
+      const tr = k(8.4, 8.9)
+      a.text('남극 조약', 620, 320, { size: 26, weight: 900, color: c.soc, alpha: tr })
+      ;['평화적 이용', '과학 연구', '군사 활동 금지'].forEach((x, i) =>
+        a.text(x, 620, 362 + i * 36, { size: 22, weight: 800, alpha: k(8.8 + i * 0.3, 9.2 + i * 0.3) }),
+      )
+    },
+  }
+
+  // ───── 중1 사회① 일반사회
+  S['mso1-social'] = {
+    len: 11,
+    steps: [
+      [0, '<b>사회화</b>: 가족에서 시작해 평생 배우며 이어져요.'],
+      [3.5, '태어나며 얻는 <b>귀속 지위</b>, 노력 · 선택으로 얻는 <b>성취 지위</b>.'],
+      [7.5, '역할이 같은 시간에 부딪치면 <b>역할 갈등</b>이에요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const list = ['가족', '또래 집단', '학교', '대중 매체', '직장']
+      const xs = rowXs(a, list, 22, 34, 370, 12)
+      arr(a, 40, 70, 705, 70, { color: c.sub, width: 3, p: k(0, 1.4), head: 12 })
+      list.forEach((s, i) => chip(a, xs[i][0], 70, s, { size: 22, pad: 12, alpha: k(0.3 + i * 0.35, 0.7 + i * 0.35) }))
+      a.text('평생', 718, 70, { size: 24, weight: 900, color: c.soc, alpha: k(2.2, 2.6) })
+      // 지위
+      const p = k(3.5, 4)
+      a.ring(400, 225, 42, { color: c.soc, width: 3, alpha: p })
+      a.text('을', 400, 225, { size: 28, weight: 900, align: 'center', alpha: p })
+      const l = k(4, 4.6)
+      a.line(358, 225, 236, 225, { color: c.amber, width: 3, alpha: l })
+      chip(a, 150, 225, '맏딸', { size: 24, hi: c.amber, alpha: l })
+      a.text('귀속 지위', 190, 168, { size: 24, weight: 900, align: 'center', color: c.amber, alpha: l })
+      a.text('태어나며 얻음', 190, 278, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: l })
+      const r = k(5, 5.6)
+      a.line(442, 225, 556, 195, { color: c.green, width: 3, alpha: r })
+      a.line(442, 225, 556, 260, { color: c.green, width: 3, alpha: r })
+      chip(a, 560, 195, '중학생', { size: 24, hi: c.green, alpha: r })
+      chip(a, 560, 260, '방송부 부장', { size: 24, hi: c.green, alpha: r })
+      a.text('성취 지위', 640, 140, { size: 24, weight: 900, align: 'center', color: c.green, alpha: r })
+      a.text('노력 · 선택으로 얻음', 640, 305, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: r })
+      // 역할 갈등
+      const g = k(7.6, 8.1)
+      const w1 = chip(a, 40, 380, '부장: 행사 준비', { size: 24, stroke: c.green, alpha: g })
+      const w2 = tw(a, '맏딸: 동생 돌보기', 24) + 28
+      chip(a, 760 - w2, 380, '맏딸: 동생 돌보기', { size: 24, stroke: c.amber, alpha: g })
+      const ar = k(8.2, 8.8)
+      arr(a, 48 + w1, 380, 335, 380, { color: c.red, width: 4, p: ar, head: 12 })
+      arr(a, 752 - w2, 380, 465, 380, { color: c.red, width: 4, p: ar, head: 12 })
+      a.text('토요일 2시', 400, 380, { size: 24, weight: 900, align: 'center', alpha: g })
+      a.text('역할 갈등', 400, 440, { size: 30, weight: 900, align: 'center', color: c.red, alpha: k(9, 9.5) })
+    },
+  }
+
+  S['mso1-culture'] = {
+    len: 11,
+    steps: [
+      [0, '문화의 특징: 공유성 · 학습성 · 축적성 · 변동성 · 총체성'],
+      [3.5, '내 문화만 높이면 <b>자문화 중심주의</b>, 남의 문화만 높이면 <b>문화 사대주의</b>.'],
+      [7.5, '<b>문화 상대주의</b>: 그 사회의 맥락에서 이해해요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      a.text('넓은 의미의 문화 = 생활 양식 전체', 400, 45, { size: 26, weight: 900, align: 'center', color: c.soc, alpha: k(0, 0.5) })
+      const f = ['공유성', '학습성', '축적성', '변동성', '총체성']
+      const xs = rowXs(a, f, 24, 22, 400, 16)
+      f.forEach((s, i) => chip(a, xs[i][0], 110, s, { size: 24, pad: 16, stroke: c.soc, alpha: k(0.6 + i * 0.4, 1 + i * 0.4) }))
+      // 태도 막대
+      const att = [
+        [140, '자문화 중심주의', 180, 50, 3.6, c.red],
+        [400, '문화 상대주의', 115, 115, 7.6, c.green],
+        [660, '문화 사대주의', 50, 180, 5, c.red],
+      ]
+      att.forEach(([cx, name, h1, h2, t1, col]) => {
+        const al = k(t1, t1 + 0.5)
+        const gr = k(t1 + 0.3, t1 + 1.1)
+        a.line(cx - 100, 380, cx + 100, 380, { color: c.ink, width: 2, alpha: al })
+        a.box(cx - 80, 380 - h1 * gr, 60, h1 * gr, { fill: c.soc, r: 4, alpha: 0.75 * al })
+        a.box(cx + 20, 380 - h2 * gr, 60, h2 * gr, { fill: c.amber, r: 4, alpha: 0.75 * al })
+        a.text('내 문화', cx - 50, 403, { size: 22, weight: 800, align: 'center', alpha: al })
+        a.text('남의 문화', cx + 50, 403, { size: 22, weight: 800, align: 'center', alpha: al })
+        a.text(name, cx, 445, { size: 24, weight: 900, align: 'center', color: col, alpha: al })
+      })
+      const g = k(8, 8.5)
+      a.box(285, 165, 230, 300, { stroke: c.green, width: 3, r: 12, alpha: g })
+      a.text('맥락에서 이해', 400, 195, { size: 22, weight: 900, align: 'center', color: c.green, alpha: g })
+    },
+  }
+
+  S['mso1-democracy'] = {
+    len: 11,
+    steps: [
+      [0, '근대 시민 혁명으로 시민의 자유와 권리가 커졌어요.'],
+      [3.5, '근본 이념은 <b>인간의 존엄성</b>, 그것을 받치는 <b>자유 · 평등</b>.'],
+      [7.5, '<b>권력 분립</b>: 국회 · 정부 · 법원이 서로 견제해요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const ev = [
+        [150, '1689', '영국 권리 장전'],
+        [400, '1776', '미국 독립 선언'],
+        [650, '1789', '프랑스 인권 선언'],
+      ]
+      arr(a, 50, 90, 760, 90, { color: c.sub, width: 3, p: k(0, 1.2), head: 12 })
+      ev.forEach(([x, y, n], i) => {
+        const al = k(0.6 + i * 0.7, 1.1 + i * 0.7)
+        a.dot(x, 90, { r: 8, color: c.soc, alpha: al })
+        a.text(y, x, 58, { size: 26, weight: 900, align: 'center', color: c.soc, alpha: al })
+        a.text(n, x, 124, { size: 22, weight: 800, align: 'center', alpha: al })
+      })
+      // 이념 기둥
+      const r = k(3.6, 4.1)
+      a.fillPoly(
+        [
+          [40, 240],
+          [200, 172],
+          [360, 240],
+        ],
+        c.soc,
+        0.25 * r,
+      )
+      a.poly(
+        [
+          [40, 240],
+          [200, 172],
+          [360, 240],
+          [40, 240],
+        ],
+        { color: c.soc, width: 3, alpha: r },
+      )
+      a.text('인간의 존엄성', 200, 224, { size: 24, weight: 900, align: 'center', alpha: r })
+      const p = k(4.4, 5)
+      ;[
+        [80, '자유'],
+        [240, '평등'],
+      ].forEach(([x, s]) => {
+        a.box(x, 245, 80, 150, { fill: c.paper2, r: 6, alpha: p })
+        a.box(x, 245, 80, 150, { stroke: c.ink, width: 2, r: 6, alpha: p })
+        a.text(s, x + 40, 320, { size: 26, weight: 900, align: 'center', alpha: p })
+      })
+      a.line(50, 400, 350, 400, { color: c.ink, width: 4, alpha: p })
+      a.text('민주주의의 이념', 200, 435, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: p })
+      // 권력 분립
+      const b = k(7.6, 8.1)
+      const A = [580, 200]
+      const B = [480, 410]
+      const C = [680, 410]
+      a.line(400, 165, 400, 465, { color: c.rule, width: 2, alpha: b })
+      chipC(a, A[0], A[1], '국회 (입법)', { size: 24, stroke: c.soc, alpha: b })
+      chipC(a, B[0], B[1], '정부 (행정)', { size: 24, stroke: c.soc, alpha: k(8, 8.5) })
+      chipC(a, C[0], C[1], '법원 (사법)', { size: 24, stroke: c.soc, alpha: k(8.4, 8.9) })
+      const e = k(9, 9.5)
+      if (e > 0.01) {
+        both(a, 555, 232, 495, 378, { color: c.red, width: 3, alpha: e, head: 11 })
+        both(a, 605, 232, 665, 378, { color: c.red, width: 3, alpha: e, head: 11 })
+        both(a, 548, 410, 612, 410, { color: c.red, width: 3, alpha: e, head: 11 })
+      }
+      a.text('견제', 580, 320, { size: 26, weight: 900, align: 'center', color: c.red, alpha: e })
+    },
+  }
+
+  S['mso1-politics'] = {
+    len: 12,
+    steps: [
+      [0, '선거의 4원칙: <b>보통 · 평등 · 직접 · 비밀</b>'],
+      [3.5, '요구 · 지지(<b>투입</b>) → 정책 결정 → 정책 · 법률(<b>산출</b>)'],
+      [8, '결과에 대한 반응이 다시 투입으로: <b>환류</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const pr = [
+        ['보통', '누구나'],
+        ['평등', '한 사람 한 표'],
+        ['직접', '본인이 직접'],
+        ['비밀', '아무도 모르게'],
+      ]
+      pr.forEach(([t1, t2], i) =>
+        card(a, 30 + i * 190, 35, 170, 86, t1, t2, { alpha: k(0.3 + i * 0.5, 0.8 + i * 0.5), stroke: c.soc, color: c.soc }),
+      )
+      // 정치 과정
+      const b1 = k(3.6, 4.1)
+      card(a, 30, 205, 200, 100, '정치 주체', '시민 · 정당 · 언론', { alpha: b1 })
+      const ar1 = k(4.4, 5)
+      arr(a, 236, 255, 294, 255, { color: c.soc, width: 4, p: ar1, head: 13 })
+      a.text('투입', 265, 222, { size: 24, weight: 900, align: 'center', color: c.soc, alpha: ar1 })
+      const b2 = k(5, 5.5)
+      card(a, 300, 205, 200, 100, '정책 결정', '국회 · 정부', { alpha: b2, stroke: c.soc })
+      const ar2 = k(5.8, 6.4)
+      arr(a, 506, 255, 564, 255, { color: c.soc, width: 4, p: ar2, head: 13 })
+      a.text('산출', 535, 222, { size: 24, weight: 900, align: 'center', color: c.soc, alpha: ar2 })
+      const b3 = k(6.4, 6.9)
+      card(a, 570, 205, 200, 100, '정책 · 법률', '사회에 시행', { alpha: b3 })
+      // 환류
+      const fb = k(8.2, 9.6)
+      // 오른쪽 상자 아래 → 왼쪽 → 위로, 전체 길이 70 + 540 + 68
+      const L1 = 70,
+        L2 = 540,
+        L3 = 68
+      const d = fb * (L1 + L2 + L3)
+      if (d > 0.5) {
+        a.line(670, 310, 670, 310 + Math.min(d, L1), { color: c.red, width: 4 })
+        if (d > L1) a.line(670, 380, 670 - Math.min(d - L1, L2), 380, { color: c.red, width: 4 })
+        if (d > L1 + L2) arr(a, 130, 380, 130, 380 - Math.min(d - L1 - L2, L3), { color: c.red, width: 4, head: 13, p: 1 })
+      }
+      a.text('환류: 반응 · 평가가 다시 요구로', 400, 425, { size: 24, weight: 900, align: 'center', color: c.red, alpha: k(9.4, 9.9) })
+    },
+  }
+
+  S['mso1-law'] = {
+    len: 12,
+    steps: [
+      [0, '법은 <b>공법 · 사법 · 사회법</b>으로 나눠요.'],
+      [4, '민사는 <b>원고 ↔ 피고</b>, 형사는 <b>검사 → 피고인</b>'],
+      [8, '<b>3심제</b>: 1심 → 항소 → 2심 → 상고 → 3심'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const r = k(0, 0.5)
+      chipC(a, 400, 45, '법', { size: 26, stroke: c.soc, alpha: r })
+      const br = [
+        [140, '공법', '헌법 · 형법 · 행정법', '국가 ↔ 개인'],
+        [400, '사법(私法)', '민법 · 상법', '개인 ↔ 개인'],
+        [660, '사회법', '노동법 · 사회 보장법', '약자 보호'],
+      ]
+      br.forEach(([x, n, ex, rel], i) => {
+        const al = k(0.6 + i * 0.6, 1.1 + i * 0.6)
+        a.line(400, 70, x, 103, { color: c.soc, width: 3, alpha: al })
+        chipC(a, x, 125, n, { size: 24, hi: c.soc, alpha: al })
+        a.text(rel, x, 170, { size: 22, weight: 900, align: 'center', color: c.soc, alpha: al })
+        a.text(ex, x, 203, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: al })
+      })
+      a.line(30, 228, 770, 228, { color: c.rule, width: 2, alpha: k(3.8, 4.1) })
+      // 민사
+      const m = k(4, 4.5)
+      a.text('민사 재판', 150, 258, { size: 24, weight: 900, align: 'center', color: c.soc, alpha: m })
+      chipC(a, 150, 310, '판사', { size: 22, alpha: m })
+      chipC(a, 75, 385, '원고', { size: 24, alpha: m })
+      chipC(a, 225, 385, '피고', { size: 24, alpha: m })
+      if (m > 0.01) both(a, 112, 385, 188, 385, { color: c.red, width: 3, alpha: m, head: 10 })
+      a.text('개인 사이 다툼', 150, 440, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: m })
+      // 형사
+      const h = k(5.2, 5.7)
+      a.text('형사 재판', 400, 258, { size: 24, weight: 900, align: 'center', color: c.soc, alpha: h })
+      chipC(a, 400, 310, '판사', { size: 22, alpha: h })
+      chipC(a, 330, 385, '검사', { size: 24, alpha: h })
+      chipC(a, 465, 385, '피고인', { size: 24, alpha: h })
+      arr(a, 370, 385, 412, 385, { color: c.red, width: 3, alpha: h, p: 1, head: 10 })
+      a.text('기소', 391, 352, { size: 22, weight: 900, align: 'center', color: c.red, alpha: h })
+      a.text('범죄와 형벌', 400, 440, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: h })
+      a.line(275, 245, 275, 465, { color: c.rule, width: 2, alpha: h })
+      a.line(525, 245, 525, 465, { color: c.rule, width: 2, alpha: k(8, 8.3) })
+      // 3심
+      const s = k(8.2, 8.7)
+      a.text('심급 제도', 655, 258, { size: 24, weight: 900, align: 'center', color: c.soc, alpha: s })
+      const st = [
+        [540, 400, '1심'],
+        [620, 350, '2심'],
+        [700, 300, '3심'],
+      ]
+      st.forEach(([x, y, n], i) => {
+        const al = k(8.4 + i * 0.6, 8.8 + i * 0.6)
+        a.box(x, y, 70, 455 - y, { fill: c.paper2, r: 6, alpha: al })
+        a.box(x, y, 70, 455 - y, { stroke: c.soc, width: 2, r: 6, alpha: al })
+        a.text(n, x + 35, y + 25, { size: 24, weight: 900, align: 'center', alpha: al })
+      })
+      const a1 = k(8.9, 9.3)
+      arr(a, 593, 393, 628, 343, { color: c.red, width: 3, alpha: a1, p: 1, head: 10 })
+      a.text('항소', 566, 368, { size: 22, weight: 900, align: 'center', color: c.red, alpha: a1 })
+      const a2 = k(9.5, 9.9)
+      arr(a, 673, 343, 708, 293, { color: c.red, width: 3, alpha: a2, p: 1, head: 10 })
+      a.text('상고', 646, 318, { size: 22, weight: 900, align: 'center', color: c.red, alpha: a2 })
+    },
+  }
+
+  S['mso1-rights'] = {
+    len: 12,
+    steps: [
+      [0, '기본권: 자유권 · 평등권 · 참정권 · 사회권 · 청구권'],
+      [3.5, '<b>노동 3권</b>: 단결권 · 단체 교섭권 · 단체 행동권'],
+      [7.5, '청소년 근로는 <b>1일 7시간 · 1주 35시간</b>까지예요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const r = ['자유권', '평등권', '참정권', '사회권', '청구권']
+      const xs = rowXs(a, r, 24, 20, 400, 16)
+      r.forEach((s, i) => chip(a, xs[i][0], 55, s, { size: 24, pad: 16, stroke: c.soc, alpha: k(0.3 + i * 0.4, 0.7 + i * 0.4) }))
+      const l3 = [
+        ['단결권', '노동조합 만들기'],
+        ['단체 교섭권', '사용자와 협상'],
+        ['단체 행동권', '파업 등 행동'],
+      ]
+      l3.forEach(([t1, t2], i) => {
+        const al = k(3.6 + i * 0.8, 4.1 + i * 0.8)
+        card(a, 40 + i * 260, 120, 200, 84, t1, t2, { alpha: al, stroke: c.soc, color: c.soc, size: 24 })
+        if (i < 2)
+          arr(a, 246 + i * 260, 162, 294 + i * 260, 162, { color: c.sub, width: 3, alpha: k(4.1 + i * 0.8, 4.4 + i * 0.8), p: 1, head: 11 })
+      })
+      // 1주 근로 시간 막대: 0~40시간 → x 80~720
+      const X = (h) => 80 + h * 16
+      const b = k(7.6, 8.1)
+      a.text('하루 6시간 × 6일 = 36시간', 80, 280, { size: 24, weight: 900, alpha: b })
+      a.line(X(0), 360, X(40), 360, { color: c.ink, width: 2, alpha: b })
+      for (let h = 0; h <= 40; h += 10) {
+        a.line(X(h), 354, X(h), 366, { color: c.ink, width: 2, alpha: b })
+        a.text(String(h), X(h), 445, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: b })
+      }
+      for (let d = 0; d < 6; d++) {
+        const p = k(8.1 + d * 0.25, 8.4 + d * 0.25)
+        const x0 = X(d * 6)
+        const x1 = X(d * 6 + 6 * p)
+        if (p > 0.01) a.box(x0 + 1, 372, x1 - x0 - 2, 44, { fill: c.green, r: 3, alpha: 0.6 })
+      }
+      const ov = k(9.8, 10.2)
+      a.box(X(35) + 1, 372, X(36) - X(35) - 2, 44, { fill: c.red, r: 2, alpha: ov })
+      a.line(X(35), 330, X(35), 430, { color: c.red, width: 3, dash: [7, 6], alpha: b })
+      a.text('1주 35시간', X(35), 312, { size: 22, weight: 900, align: 'center', color: c.red, alpha: b })
+      a.text('1시간 넘음', 668, 394, { size: 22, weight: 900, color: c.red, alpha: ov })
+      a.text('(시간)', X(40), 470, { size: 22, weight: 700, align: 'center', color: c.sub, alpha: b })
+    },
+  }
+
+  // ───── 중1 국어
+  S['km1-lexicon'] = {
+    len: 11,
+    steps: [
+      [0, '말이 온 곳에 따라 <b>고유어 · 한자어 · 외래어</b>로 나눠요.'],
+      [4, '고유어 하나에 뜻이 좁은 한자어 여럿이 대응해요.'],
+      [7.5, '쓰는 곳 · 집단에 따라 <b>방언</b>, 한때 널리 쓰는 <b>유행어</b>.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const bins = [
+        ['고유어', ['하늘', '마음'], '본디 우리말'],
+        ['한자어', ['공원', '독서'], '한자로 쓸 수 있음'],
+        ['외래어', ['컴퓨터', '피아노'], '외국에서 들어옴'],
+      ]
+      bins.forEach(([n, ws, note], i) => {
+        const x = 40 + i * 245
+        const al = k(0.2 + i * 1, 0.7 + i * 1)
+        a.box(x, 75, 230, 145, { fill: c.paper2, r: 12, alpha: al })
+        a.box(x, 75, 230, 145, { stroke: c.kor, width: 2, r: 12, alpha: al })
+        a.text(n, x + 115, 48, { size: 26, weight: 900, align: 'center', color: c.kor, alpha: al })
+        const xs = rowXs(a, ws, 24, 14, x + 115, 12)
+        ws.forEach((w, j) => chip(a, xs[j][0], 125, w, { size: 24, pad: 12, alpha: k(0.5 + i + j * 0.3, 0.9 + i + j * 0.3) }))
+        a.text(note, x + 115, 185, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: al })
+      })
+      // 보다 → 한자어
+      const t = k(4, 4.5)
+      chipC(a, 215, 275, '보다', { size: 26, hi: c.kor, alpha: t })
+      const kids = [
+        [90, '관람하다', '영화를'],
+        [215, '진찰하다', '환자를'],
+        [340, '열람하다', '자료를'],
+      ]
+      kids.forEach(([x, w, obj], i) => {
+        const al = k(4.6 + i * 0.4, 5 + i * 0.4)
+        a.line(215, 300, x, 365, { color: c.kor, width: 3, alpha: al })
+        chipC(a, x, 390, w, { size: 22, pad: 10, alpha: al })
+        a.text(obj, x, 440, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: al })
+      })
+      a.line(415, 250, 415, 465, { color: c.rule, width: 2, alpha: k(7.4, 7.7) })
+      const v = [
+        ['지역 방언', '혼저 옵서예(제주)'],
+        ['사회 방언', '은어 · 전문어'],
+        ['유행어', '한 시기에 널리 씀'],
+      ]
+      v.forEach(([n, ex], i) => {
+        const al = k(7.6 + i * 0.5, 8 + i * 0.5)
+        const y = 285 + i * 70
+        const w = chip(a, 435, y, n, { size: 22, pad: 10, hi: c.kor, alpha: al })
+        a.text(ex, 447 + w, y, { size: 22, weight: 800, alpha: al })
+      })
+    },
+  }
+
+  S['km1-poem'] = {
+    len: 11,
+    steps: [
+      [0, '시 속에서 말하는 이가 <b>화자</b>예요. 시인과 따로 봐요.'],
+      [3.5, '같은 시구 · 비슷한 짜임이 되풀이되면 <b>운율</b>이 생겨요.'],
+      [7.5, '소리는 <b>청각</b>, 모양 · 색은 <b>시각</b> 심상이에요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const al = k(0, 0.6)
+      a.box(40, 30, 370, 380, { fill: c.paper2, r: 12, alpha: al })
+      a.text('(예시)', 395, 55, { size: 22, weight: 700, align: 'right', color: c.sub, alpha: al })
+      const L = 64
+      const lines = [
+        [75, '비 오는 날'],
+        [113, '우산 위에 똑똑똑'],
+        [151, '빗방울이 노크하고'],
+        [210, '비 오는 날'],
+        [248, '웅덩이 위에 동글동글'],
+        [286, '물무늬가 피어나요'],
+        [345, '나는 가만히'],
+        [383, '우산 속에서 웃어요'],
+      ]
+      const o = { size: 24, weight: 800 }
+      // 형광펜: 되풀이
+      const rp = k(3.7, 4.5)
+      const wR = a.width('비 오는 날', o)
+      a.hl(L - 4, 75 - 17, wR + 8, 34, rp)
+      a.hl(L - 4, 210 - 17, wR + 8, 34, rp)
+      lines.forEach(([y, s]) => a.text(s, L, y, { ...o, alpha: al }))
+      // 밑줄: 심상
+      const x1 = L + a.width('우산 위에 ', o)
+      const w1 = a.width('똑똑똑', o)
+      const x2 = L + a.width('웅덩이 위에 ', o)
+      const w2 = a.width('동글동글', o)
+      const s1 = k(7.6, 8.1)
+      a.line(x1, 129, x1 + w1 * s1, 129, { color: c.kor, width: 4, alpha: s1 > 0.01 ? 1 : 0 })
+      const s2 = k(8.4, 8.9)
+      a.line(x2, 264, x2 + w2 * s2, 264, { color: c.green, width: 4, alpha: s2 > 0.01 ? 1 : 0 })
+      // 화자
+      const sp = k(0.8, 1.4)
+      a.box(L - 6, 345 - 19, a.width('나는', o) + 12, 38, { stroke: c.red, width: 3, r: 8, alpha: sp })
+      // 오른쪽 설명
+      a.text('화자: 우산 속의 ‘나’', 440, 345, { size: 24, weight: 900, color: c.red, alpha: k(1.2, 1.7) })
+      a.text('시인과 따로 봐요', 440, 383, { size: 22, weight: 800, color: c.sub, alpha: k(1.6, 2.1) })
+      a.text('‘비 오는 날’ 되풀이', 440, 75, { size: 24, weight: 900, color: c.amber, alpha: k(4, 4.5) })
+      a.text('→ 운율', 440, 113, { size: 24, weight: 900, color: c.amber, alpha: k(4.4, 4.9) })
+      a.text('‘○○ 위에 + 흉내 말’ 짜임도', 440, 160, { size: 22, weight: 800, color: c.sub, alpha: k(5.2, 5.7) })
+      a.text('두 번 되풀이', 440, 192, { size: 22, weight: 800, color: c.sub, alpha: k(5.2, 5.7) })
+      a.text('똑똑똑: 소리 → 청각', 440, 240, { size: 24, weight: 900, color: c.kor, alpha: s1 })
+      a.text('동글동글: 모양 → 시각', 440, 285, { size: 24, weight: 900, color: c.green, alpha: s2 })
+      segs(
+        a,
+        [
+          ['화자', c.red],
+          [' = 말하는 이 · ', null],
+          ['운율', c.amber],
+          [' = 되풀이 가락 · ', null],
+          ['심상', c.kor],
+          [' = 감각', null],
+        ],
+        400,
+        452,
+        { size: 24, alpha: k(9.3, 9.8) },
+      )
+    },
+  }
+
+  S['km1-story'] = {
+    len: 12,
+    steps: [
+      [0, '<b>발단 → 전개 → 위기 → 절정 → 결말</b>, 절정에서 갈등이 가장 높아요.'],
+      [4, '갈등: 마음속 <b>내적 갈등</b>, 바깥과 부딪치는 <b>외적 갈등</b>'],
+      [8, '서술자가 작품 <b>안</b>이면 1인칭, <b>밖</b>이면 작가 시점이에요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const pts = [
+        [80, 215, '발단'],
+        [230, 175, '전개'],
+        [380, 130, '위기'],
+        [530, 75, '절정'],
+        [690, 200, '결말'],
+      ]
+      const pp = k(0.2, 3)
+      a.poly(
+        pts.map((p) => [p[0], p[1]]),
+        { color: c.kor, width: 4, p: pp },
+      )
+      pts.forEach(([x, y, n], i) => {
+        const al = k(0.2 + i * 0.6, 0.6 + i * 0.6)
+        a.dot(x, y, { r: 8, color: i === 3 ? c.red : c.kor, alpha: al })
+        if (i === 4) a.text(n, x + 18, y, { size: 24, weight: 900, color: c.kor, alpha: al })
+        else a.text(n, x, y - 30, { size: 24, weight: 900, align: 'center', color: i === 3 ? c.red : c.kor, alpha: al })
+      })
+      a.text('갈등 최고', 565, 45, { size: 22, weight: 900, color: c.red, alpha: k(2.8, 3.2) })
+      a.line(30, 245, 770, 245, { color: c.rule, width: 2, alpha: k(3.8, 4.1) })
+      // 갈등
+      const i1 = k(4.2, 4.7)
+      card(a, 30, 265, 340, 76, '내적 갈등', '한 인물의 마음속', { alpha: i1, stroke: c.kor, color: c.kor })
+      const e1 = k(5, 5.5)
+      a.box(30, 355, 340, 110, { fill: c.paper2, r: 12, alpha: e1 })
+      a.box(30, 355, 340, 110, { stroke: c.amber, width: 2, r: 12, alpha: e1 })
+      a.text('외적 갈등', 200, 382, { size: 26, weight: 900, align: 'center', color: c.amber, alpha: e1 })
+      a.text('인물 ↔ 인물 · 사회', 200, 416, { size: 22, weight: 800, align: 'center', alpha: e1 })
+      a.text('인물 ↔ 자연 · 운명', 200, 446, { size: 22, weight: 800, align: 'center', alpha: e1 })
+      // 시점
+      const v = k(8.1, 8.6)
+      a.text('작품 안 ‘나’', 495, 270, { size: 22, weight: 900, align: 'center', color: c.kor, alpha: v })
+      a.text('작품 밖', 685, 270, { size: 22, weight: 900, align: 'center', color: c.kor, alpha: v })
+      const cells = [
+        [405, 290, '1인칭 주인공', '내 이야기', 8.4],
+        [405, 380, '1인칭 관찰자', '주인공을 지켜봄', 8.8],
+        [600, 290, '전지적 작가', '속마음까지', 9.2],
+        [600, 380, '작가 관찰자', '겉모습만', 9.6],
+      ]
+      cells.forEach(([x, y, t1, t2, tt]) => card(a, x, y, 180, 80, t1, t2, { alpha: k(tt, tt + 0.4), size: 22 }))
+    },
+  }
+
+  S['km1-essay'] = {
+    len: 10,
+    steps: [
+      [0, '수필은 글쓴이가 <b>실제로 겪은 일</b>을 바탕으로 써요.'],
+      [3.5, '<b>겪은 일 → 생각 · 느낌 → 깨달음</b>을 따라가면 주제가 보여요.'],
+      [7, '수필의 ‘나’ = <b>글쓴이</b>, 소설의 ‘나’ = 작가가 만든 인물'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      a.text('(예시)', 770, 32, { size: 22, weight: 700, align: 'right', color: c.sub, alpha: k(0, 0.5) })
+      const boxes = [
+        [30, '겪은 일', '할머니가 채소값을', '깎지 않으심', 0.3, c.kor],
+        [290, '생각 · 느낌', '왜 그러실까?', '새벽부터 길렀대', 3.6, c.amber],
+        [550, '깨달음 (주제)', '물건값 속에', '누군가의 시간', 4.8, c.green],
+      ]
+      boxes.forEach(([x, t1, l1, l2, tt, col], i) => {
+        const al = k(tt, tt + 0.5)
+        a.box(x, 55, 220, 150, { fill: c.paper2, r: 12, alpha: al })
+        a.box(x, 55, 220, 150, { stroke: col, width: 3, r: 12, alpha: al })
+        a.text(t1, x + 110, 88, { size: 26, weight: 900, align: 'center', color: col, alpha: al })
+        a.text(l1, x + 110, 135, { size: 22, weight: 800, align: 'center', alpha: al })
+        a.text(l2, x + 110, 170, { size: 22, weight: 800, align: 'center', alpha: al })
+        if (i > 0) arr(a, x - 36, 130, x - 6, 130, { color: c.sub, width: 3, alpha: al, p: 1, head: 11 })
+      })
+      a.line(30, 240, 770, 240, { color: c.rule, width: 2, alpha: k(6.8, 7.1) })
+      // 나 = 글쓴이
+      const e = k(7.1, 7.6)
+      a.text('수필', 210, 275, { size: 28, weight: 900, align: 'center', color: c.kor, alpha: e })
+      chipC(a, 120, 345, '‘나’', { size: 26, alpha: e })
+      a.text('=', 210, 345, { size: 34, weight: 900, align: 'center', color: c.green, alpha: e })
+      chipC(a, 295, 345, '글쓴이', { size: 26, hi: c.green, alpha: e })
+      a.text('실제로 겪은 일', 210, 420, { size: 24, weight: 800, align: 'center', color: c.sub, alpha: e })
+      const n = k(8, 8.5)
+      a.text('소설', 590, 275, { size: 28, weight: 900, align: 'center', color: c.kor, alpha: n })
+      chipC(a, 470, 345, '‘나’', { size: 26, alpha: n })
+      a.text('=', 535, 345, { size: 34, weight: 900, align: 'center', color: c.red, alpha: n })
+      chipC(a, 665, 345, '작가가 만든 인물', { size: 24, hi: c.red, alpha: n })
+      a.text('꾸며 낸 이야기', 590, 420, { size: 24, weight: 800, align: 'center', color: c.sub, alpha: n })
+    },
+  }
+
+  S['km1-read'] = {
+    len: 12,
+    steps: [
+      [0, '요약: 덜 중요한 것은 <b>삭제</b>, 여러 낱말은 <b>일반화</b>로 묶어요.'],
+      [4, '글의 짜임을 알면 중요한 내용이 보여요.'],
+      [8, '예측 → 확인 → 틀리면 <b>예측을 고쳐요</b>.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      // 일반화
+      const g = k(0.2, 0.7)
+      const xs = rowXs(a, ['사과', '배', '감'], 24, 10, 145, 12)
+      ;['사과', '배', '감'].forEach((s, i) => chip(a, xs[i][0], 65, s, { size: 24, pad: 12, alpha: g }))
+      const ga = k(0.9, 1.5)
+      arr(a, 250, 65, 300, 65, { color: c.kor, width: 4, p: ga, head: 12 })
+      chip(a, 308, 65, '과일', { size: 24, pad: 12, hi: c.kor, alpha: k(1.4, 1.9) })
+      a.text('일반화', 200, 120, { size: 24, weight: 900, align: 'center', color: c.kor, alpha: k(1.4, 1.9) })
+      // 삭제
+      const d = k(2, 2.5)
+      const ex = '예를 들어 사과는 빨갛고 …'
+      const ew = a.width(ex, { size: 22, weight: 700 })
+      a.text(ex, 440, 65, { size: 22, weight: 700, color: c.sub, alpha: d })
+      if (d > 0.5) a.strike(440, 65, ew, k(2.6, 3.2))
+      a.text('삭제', 440 + ew / 2, 120, { size: 24, weight: 900, align: 'center', color: c.red, alpha: k(2.8, 3.3) })
+      // 짜임
+      const st = [
+        ['시간의 흐름', '먼저', '그다음'],
+        ['비교 · 대조', '둘 다', '반면에'],
+        ['원인과 결과', '왜냐하면', '그래서'],
+        ['문제와 해결', '~하려면', '해결 방법'],
+        ['주장과 근거', '~해야 한다', '그 까닭은'],
+      ]
+      st.forEach(([n, w1, w2], i) => {
+        const x = 30 + i * 150
+        const al = k(4.1 + i * 0.5, 4.5 + i * 0.5)
+        a.box(x, 160, 140, 140, { fill: c.paper2, r: 12, alpha: al })
+        a.box(x, 160, 140, 140, { stroke: c.kor, width: 2, r: 12, alpha: al })
+        a.text(n, x + 70, 190, { size: 22, weight: 900, align: 'center', color: c.kor, alpha: al })
+        a.text(w1, x + 70, 238, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: al })
+        a.text(w2, x + 70, 272, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: al })
+      })
+      // 예측 고리
+      const lp = ['예측하기', '읽으며 확인', '틀리면 예측 고치기']
+      const px = rowXs(a, lp, 24, 60, 400, 14)
+      lp.forEach((s, i) => {
+        const al = k(8.1 + i * 0.6, 8.5 + i * 0.6)
+        chip(a, px[i][0], 370, s, { size: 24, hi: i === 2 ? c.red : null, alpha: al })
+        if (i > 0) arr(a, px[i - 1][0] + px[i - 1][1] + 8, 370, px[i][0] - 8, 370, { color: c.sub, width: 3, alpha: al, p: 1, head: 11 })
+      })
+      const back = k(10, 10.6)
+      if (back > 0.01) {
+        a.poly(
+          [
+            [mid(px[2]), 397],
+            [mid(px[2]), 440],
+            [mid(px[0]), 440],
+          ],
+          { color: c.red, width: 3, alpha: back },
+        )
+        arr(a, mid(px[0]), 440, mid(px[0]), 399, { color: c.red, width: 3, alpha: back, p: 1, head: 11 })
+        a.text('글을 예측에 맞추지 않아요', 400, 462, { size: 22, weight: 900, align: 'center', color: c.red, alpha: back })
+      }
+    },
+  }
+
+  S['km1-interview'] = {
+    len: 11,
+    steps: [
+      [0, '면담: <b>준비 → 면담 → 정리</b> 순서로 해요.'],
+      [3.5, '자기소개 · 목적을 밝히고, 녹음은 먼저 허락받아요.'],
+      [7.5, '목적에 맞고 예의 바른 질문을 해요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const st = [
+        ['준비', '목적 · 대상 · 질문'],
+        ['면담', '소개 · 허락 · 묻기'],
+        ['정리', '감사 · 보고서'],
+      ]
+      st.forEach(([t1, t2], i) => {
+        const x = 35 + i * 260
+        const al = k(0.2 + i * 0.8, 0.7 + i * 0.8)
+        card(a, x, 30, 210, 84, t1, t2, { alpha: al, stroke: c.kor, color: c.kor })
+        if (i > 0) arr(a, x - 44, 72, x - 6, 72, { color: c.sub, width: 3, alpha: al, p: 1, head: 11 })
+      })
+      // 묻는 사람 · 답하는 사람
+      const p = k(3.6, 4.1)
+      a.ring(110, 225, 42, { color: c.kor, width: 3, alpha: p })
+      a.text('학생', 110, 225, { size: 24, weight: 900, align: 'center', alpha: p })
+      a.text('묻는 사람', 110, 292, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: p })
+      a.ring(690, 225, 42, { color: c.kor, width: 3, alpha: p })
+      a.text('사서', 690, 225, { size: 24, weight: 900, align: 'center', alpha: p })
+      a.text('답하는 사람', 690, 292, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: p })
+      const q = k(4.3, 5)
+      a.text('“학교 신문 기사를 쓰려고 왔어요.', 400, 160, { size: 22, weight: 800, align: 'center', alpha: q })
+      a.text('녹음해도 될까요?”', 400, 190, { size: 22, weight: 900, align: 'center', color: c.kor, alpha: q })
+      arr(a, 160, 215, 640, 215, { color: c.kor, width: 3, p: q, head: 12 })
+      const ans = k(5.4, 6)
+      arr(a, 640, 245, 160, 245, { color: c.amber, width: 3, p: ans, head: 12 })
+      a.text('“네, 괜찮아요.”', 400, 275, { size: 22, weight: 800, align: 'center', color: c.amber, alpha: ans })
+      // 좋은 질문 · 고칠 질문
+      const g = k(7.6, 8.1)
+      a.poly(
+        [
+          [42, 362],
+          [52, 374],
+          [72, 348],
+        ],
+        { color: c.green, width: 5, alpha: g },
+      )
+      a.text('“학생들이 가장 많이 빌리는 책은 어떤 종류인가요?”', 90, 362, { size: 22, weight: 800, alpha: g })
+      const b = k(8.6, 9.1)
+      a.line(44, 420, 68, 444, { color: c.red, width: 5, alpha: b })
+      a.line(68, 420, 44, 444, { color: c.red, width: 5, alpha: b })
+      const bw = a.width('“선생님 월급은 얼마예요?”', { size: 22, weight: 800 })
+      a.text('“선생님 월급은 얼마예요?”', 90, 432, { size: 22, weight: 800, alpha: b })
+      a.text('→ 목적과 상관없고 무례해요', 104 + bw, 432, { size: 22, weight: 900, color: c.red, alpha: k(9.2, 9.7) })
     },
   }
 })()
