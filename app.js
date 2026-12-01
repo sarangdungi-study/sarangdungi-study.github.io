@@ -384,7 +384,7 @@
       grade: '고2·3',
       min: 30,
       desc: '자료 해석 · &lt;보기&gt; 고르기 고난도 과학 6 + 사회 6',
-      pool: (p) => (p.subject === 'sci' || p.subject === 'soc') && p.level >= 4 && isReal(p),
+      pool: (p) => (p.subject === 'sci' || p.subject === 'soc') && p.unit !== 'mid' && p.level >= 4 && isReal(p),
       plan: [
         ['sci', 2.5, 6],
         ['soc', 2.5, 6],
@@ -396,7 +396,7 @@
       grade: '고2·3',
       min: 40,
       desc: '2028 수능처럼 25문항 50점 40분. 1.5점 6 · 2점 13 · 2.5점 6',
-      pool: (p) => p.subject === 'sci' && isReal(p),
+      pool: (p) => p.subject === 'sci' && p.unit !== 'mid' && isReal(p),
       plan: [
         ['sci', 1.5, 6],
         ['sci', 2, 13],
@@ -409,7 +409,7 @@
       grade: '고2·3',
       min: 40,
       desc: '2028 수능처럼 25문항 50점 40분. 1.5점 6 · 2점 13 · 2.5점 6',
-      pool: (p) => p.subject === 'soc' && isReal(p),
+      pool: (p) => p.subject === 'soc' && p.unit !== 'mid' && isReal(p),
       plan: [
         ['soc', 1.5, 6],
         ['soc', 2, 13],
@@ -488,7 +488,7 @@
       grade: '고1',
       min: 25,
       desc: '과학 · 사회 섞어서 10문항',
-      pool: (p) => (p.subject === 'sci' || p.subject === 'soc') && isReal(p),
+      pool: (p) => (p.subject === 'sci' || p.subject === 'soc') && p.unit !== 'mid' && isReal(p),
       count: 10,
     },
     {
@@ -544,7 +544,8 @@
       count: 10,
     })),
   ]
-  const unitOk = (u) => (p) => (u === 'calc' ? p.unit.startsWith('calc1') : u === 'sci' || u === 'soc' ? p.subject === u : p.unit === u)
+  const unitOk = (u) => (p) =>
+    u === 'calc' ? p.unit.startsWith('calc1') : u === 'sci' || u === 'soc' ? p.subject === u && p.unit !== 'mid' : p.unit === u
   const shuffle = (a) => {
     const b = a.slice()
     for (let i = b.length - 1; i > 0; i--) {
