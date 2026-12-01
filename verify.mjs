@@ -10183,6 +10183,118 @@ const checks = {
       },
     }
   })(),
+  // sci1b (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // sci1b 배치 검산: 문제 조건을 직접 계산 (열평형은 온도를 훑어 찾기, 표는 규칙을 모든 열에서 확인)
+    const linear = (xs, ys) => {
+      const k = (ys[1] - ys[0]) / (xs[1] - xs[0])
+      for (let i = 0; i < xs.length; i++) if (Math.abs(ys[0] + k * (xs[i] - xs[0]) - ys[i]) > 1e-9) throw new Error('일차 아님')
+      return { k, at: (x) => ys[0] + k * (x - xs[0]) }
+    }
+    const pick = (list, ok) => {
+      const hits = list.map((x, i) => (ok(x) ? i + 1 : 0)).filter(Boolean)
+      if (hits.length !== 1) throw new Error('정답 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    return {
+      // s1h25 (고친 보기): ㄱ B가 0~1분, 1~2분에 오른 온도 비교 / ㄴ A 비열을 표에서 구해 물이 2배일 때 열평형 온도를 훑어 찾기 / ㄷ A 비열 < 물 비열
+      s1h25: () => {
+        const A = [100, 55, 37, 28, 28]
+        const B = [20, 25, 27, 28, 28]
+        const cA = (B[3] - B[0]) / (A[0] - A[3]) // 물 비열 1, 질량 같음
+        const g = B[1] - B[0] > B[2] - B[1]
+        let T = 0
+        let best = Infinity
+        for (let i = 20000; i <= 100000; i++) {
+          const t = i / 1000
+          const err = Math.abs(cA * (100 - t) - 2 * (t - 20))
+          if (err < best) [T, best] = [t, err]
+        }
+        const n = T > 28
+        const d = cA < 1
+        const truth = [g, n, d]
+        return pick([[1], [2], [1, 2], [1, 3], [2, 3]], (st) => [1, 2, 3].every((k) => st.includes(k) === truth[k - 1]))
+      },
+      // s1h37 (고친 보기): ㄱ 일정한 불꽃 → 흡수한 열은 시간에 비례 / ㄴ 1분당 온도 상승 비교 / ㄷ 0~2분은 0 ℃ 아래라 녹는 중이 아님
+      s1h37: () => {
+        const t = [0, 1, 2, 6, 10, 14, 18, 19, 20]
+        const T = [-20, -10, 0, 0, 0, 0, 0, 5, 10]
+        const g = (t[6] - t[2]) / (t[2] - t[0]) === 8 && T.slice(2, 7).every((x) => x === 0)
+        const n = (T[2] - T[0]) / (t[2] - t[0]) > (T[8] - T[6]) / (t[8] - t[6])
+        const d = !(T[0] < 0 && T[1] < 0)
+        const truth = [g, n, d]
+        return pick([[1], [2], [3], [1, 2], [2, 3]], (st) => [1, 2, 3].every((k) => st.includes(k) === truth[k - 1]))
+      },
+      // 90 ℃ 300 g + 15 ℃ 200 g, 잃은 열 = 얻은 열이 되는 온도를 0.001 ℃ 간격으로 찾기
+      s1h26: () => {
+        let best = 0
+        let bestErr = Infinity
+        for (let i = 15000; i <= 90000; i++) {
+          const t = i / 1000
+          const err = Math.abs(300 * (90 - t) - 200 * (t - 15))
+          if (err < bestErr) [best, bestErr] = [t, err]
+        }
+        if (bestErr > 1e-6) throw new Error('정확히 맞는 온도 없음')
+        return best
+      },
+      // 비열 = 열량 / (질량 × 온도 변화)
+      s1h27: () => 6 / (0.5 * (80 - 20)),
+      // 지구 무게 490 N → 질량, 달에서도 같은 질량
+      s1h41: () => {
+        const m = 490 / 9.8
+        const moonWeight = 490 / 6
+        return moonWeight / (9.8 / 6) // 달에서 무게 / 달의 1 kg당 무게 = 질량
+      },
+      // 달에서 용수철저울(무게)과 윗접시저울(질량 비교)
+      s1h42: () => {
+        const spring = 29.4 / 6
+        const balance = (3 * 9.8) / 6 / (9.8 / 6) // 물체 무게 = 분동 무게가 되는 분동 질량
+        const list = [
+          [29.4, 3],
+          [4.9, 0.5],
+          [4.9, 3],
+          [29.4, 0.5],
+          [176.4, 18],
+        ]
+        return pick(list, ([a, b]) => Math.abs(a - spring) < 1e-9 && Math.abs(b - balance) < 1e-9)
+      },
+      // 용수철 표에서 일차 관계 확인 후 길이 21.5 cm가 되는 무게
+      s1h43: () => {
+        const f = linear([0, 1, 2, 3], [8, 11, 14, 17])
+        return (21.5 - f.at(0)) / f.k
+      },
+      // 부력 = 공기 중 - 물속, B의 부력 ÷ A의 부력
+      s1h47: () => (4.0 - 2.8) / (4.0 - 3.4),
+      // 보일: 표의 모든 열에서 PV가 같은지 확인 후 1기압일 때 V
+      s1h52: () => {
+        const P = [2, 4, 5]
+        const V = [50, 25, 20]
+        const pv = P.map((p, i) => p * V[i])
+        if (pv.some((x) => x !== pv[0])) throw new Error('PV 다름')
+        return pv[0] / 1
+      },
+      // 풍선: 1기압 6 L → 0.4기압
+      s1h55: () => (1 * 6) / 0.4,
+      // 샤를: 표 일차 확인 후 999 mL가 되는 온도, 0 ℃ 부피 × (1 + t/273)와도 맞는지 확인
+      s1h57: () => {
+        const f = linear([0, 10, 20], [819, 849, 879])
+        const t = (999 - f.at(0)) / f.k
+        if (Math.abs(819 * (1 + t / 273) - 999) > 1e-9) throw new Error('샤를 법칙과 다름')
+        return t
+      },
+      // 보일 표 해석: 각 선택지 직접 판정
+      s1h59: () => {
+        const P = [1.0, 1.5, 3.0]
+        const V = [90, 60, 30]
+        const pvSame = P.every((p, i) => Math.abs(p * V[i] - P[0] * V[0]) < 1e-9)
+        const doubleThenDouble = V[2] / V[1] === 2
+        const v15is45 = V[1] === 45
+        return pick([pvSame, doubleThenDouble, v15is45, false, false], (x) => x)
+      },
+      // 일주 운동 1시간 15°
+      s1h65: () => 75 / 15,
+    }
+  })(),
 }
 
 let bad = 0
