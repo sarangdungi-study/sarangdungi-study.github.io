@@ -56,7 +56,7 @@ window.SUBJECTS = [
       { id: 'energy', name: '변화 · 에너지 전환' },
       { id: 'cell', name: '시스템 · 생명 시스템과 세포' },
       { id: 'earth', name: '시스템 · 지구 시스템' },
-      { id: 'mid', name: '중등 · 중1 과학' },
+      { id: 'mid', name: '중등 · 중학 과학' },
     ],
   },
   {
@@ -68,7 +68,7 @@ window.SUBJECTS = [
       { id: 'justice', name: '정의와 사회 불평등' },
       { id: 'culture', name: '문화와 다양성' },
       { id: 'env', name: '자연환경과 인간' },
-      { id: 'mid', name: '중등 · 중1 사회' },
+      { id: 'mid', name: '중등 · 중학 사회' },
     ],
   },
   {
