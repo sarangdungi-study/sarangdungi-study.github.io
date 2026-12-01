@@ -11666,6 +11666,241 @@ const checks = {
       },
     }
   })(),
+  // sci3 (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // 중3 과학 검산: 문제 조건을 코드로 직접 계산 (num은 값, 계산형 choice는 맞는 번호)
+    const ch = (id) => PROBLEMS.find((p) => p.id === id).choices
+    const r6 = (x) => Math.round(x * 1e6) / 1e6
+    const near = (a, b) => Math.abs(a - b) < 1e-9
+    // 〈보기〉 참거짓 배열 → 선택지 번호
+    const bogi = (id, tf) => {
+      const s = tf
+        .map((t, i) => (t ? 'ㄱㄴㄷ'[i] : null))
+        .filter(Boolean)
+        .join(', ')
+      const k = ch(id).indexOf(s)
+      if (k < 0) throw new Error(id + ' 선택지에 ' + s + ' 없음')
+      return k + 1
+    }
+    const SAT = { 0: 3.8, 10: 7.6, 15: 10.6, 20: 14.7, 25: 20.0, 30: 27.1 }
+    // 원자 수 세기: { 원소: 개수 }
+    const atoms = (list) => {
+      const o = {}
+      for (const [n, f] of list) for (const [el, c] of Object.entries(f)) o[el] = (o[el] || 0) + n * c
+      return o
+    }
+    const same = (a, b) => Object.keys({ ...a, ...b }).every((k) => (a[k] || 0) === (b[k] || 0))
+    // 유전: 생식세포 조합을 모두 만들어 세기
+    const cross = (g1, g2) => {
+      const r = []
+      for (const a of g1) for (const b of g2) r.push(a + b)
+      return r
+    }
+    return {
+      // CH4 + aO2 → CO2 + bH2O, a·b를 1~9에서 찾아 원자 수 맞추기
+      s3m3: () => {
+        for (let a = 1; a < 10; a++)
+          for (let b = 1; b < 10; b++) {
+            const L = atoms([
+                [1, { C: 1, H: 4 }],
+                [a, { O: 2 }],
+              ]),
+              R = atoms([
+                [1, { C: 1, O: 2 }],
+                [b, { H: 2, O: 1 }],
+              ])
+            if (same(L, R)) return a + b
+          }
+      },
+      // 구리 : 산소 = 4 : 1, 구리 12 g
+      s3m5: () => 12 + 12 / 4,
+      // 밀폐 150.0 g, 연 뒤 148.9 g → 빠져나간 기체 질량이 적힌 '150.0 g이고' 선택지
+      s3m7: () => {
+        const gas = r6(150.0 - 148.9).toFixed(1)
+        const k = ch('s3m7').findIndex((c) => c.includes('150.0 g이고') && c.includes(gas + ' g'))
+        return k + 1
+      },
+      // N2 + 3H2 → 2NH3, 질소 10 mL, 수소 24 mL를 0.01 mL씩 반응시켜 보기
+      s3m8: () => {
+        let n = 10,
+          h = 24,
+          nh3 = 0
+        while (n >= 0.01 - 1e-9 && h >= 0.03 - 1e-9) {
+          n -= 0.01
+          h -= 0.03
+          nh3 += 0.02
+        }
+        return r6(n + h + nh3)
+      },
+      // 표에서 Mg : O 비를 구해 확인한 뒤, Mg 3.0 g · O 1.6 g 중 모자란 쪽에 맞추기
+      s3m9: () => {
+        const mg = [0.3, 0.6, 0.9, 1.2],
+          mgo = [0.5, 1.0, 1.5, 2.0]
+        const k = (mgo[0] - mg[0]) / mg[0]
+        mg.forEach((m, i) => {
+          if (!near(m * (1 + k), mgo[i])) throw new Error('비 일정 아님')
+        })
+        const useMg = Math.min(3.0, 1.6 / k)
+        return r6(useMg * (1 + k))
+      },
+      // 표에서 구리 : 산소 비 확인 → ㄱ 4:1인가, ㄴ 10 g에 산소 2.0 g인가, ㄷ 산화 구리 15 g 속 구리 12 g인가
+      s3m10: () => {
+        const cu = [2, 4, 6, 8],
+          cuo = [2.5, 5, 7.5, 10]
+        const o = cuo.map((v, i) => v - cu[i])
+        const k = o[0] / cu[0]
+        cu.forEach((c, i) => {
+          if (!near(c * k, o[i])) throw new Error('비 일정 아님')
+        })
+        return bogi('s3m10', [near(cu[0] / o[0], 4), near(10 * k, 2.0), near(15 / (1 + k), 12)])
+      },
+      // 2H2 + O2 → 2H2O, 수소 40 · 산소 30
+      s3m11: () => {
+        const h = 40,
+          o = 30
+        const useO = Math.min(o, h / 2),
+          useH = useO * 2,
+          w = useO * 2
+        const after = h - useH + (o - useO) + w
+        return bogi('s3m11', [after === h + o, o - useO === 10, w === 40])
+      },
+      // 구리 8.0 → 9.2 g, 4 : 1로 결합, 남은 구리
+      s3m14: () => {
+        const o = 9.2 - 8.0
+        return r6(8.0 - o * 4)
+      },
+      // 반사 30, 대기 흡수 25, 지표 흡수 45 / ㄱ 반사율↑이면 평형 온도↑?(흡수 줄어 거짓), ㄴ 흡수 70, ㄷ 방출 70
+      s3m16: () => {
+        const refl = 30,
+          a = 25,
+          g = 45
+        const absorb = a + g,
+          emit = absorb
+        const absorbIfMoreRefl = 100 - (refl + 5)
+        return bogi('s3m16', [absorbIfMoreRefl > absorb, absorb === 70, emit === 70])
+      },
+      // 25 °C, 수증기 10.0 g → 상대 습도
+      s3m18: () => r6((10.0 / SAT[25]) * 100),
+      // 이슬점 15 °C → 실제 수증기량, 10 °C까지 냉각
+      s3m19: () => r6(SAT[15] - SAT[10]),
+      // 30 °C, 50 %, 공기 2 kg, 15 °C까지 냉각
+      s3m28: () => r6((SAT[30] * 0.5 - SAT[15]) * 2),
+      // 1.2 km를 2 m/s → 분, 1초씩 걸어 보기
+      s3m30: () => {
+        let d = 0,
+          t = 0
+        while (d < 1200) {
+          d += 2
+          t++
+        }
+        return t / 60
+      },
+      // 자유 낙하 3초 후 속력: 1초마다 9.8씩 더하기
+      s3m32: () => {
+        let v = 0
+        for (let t = 0; t < 3; t++) v += 9.8
+        return r6(v)
+      },
+      // 9 N × 4 m = ½ × 2 × v², v를 0.001씩 올리며 찾기
+      s3m33: () => {
+        const W = 9 * 4
+        for (let v = 0; v < 100; v = r6(v + 0.001)) if (near(0.5 * 2 * v * v, W)) return v
+      },
+      // 3초 자유 낙하 거리: 시간–속력 그래프 아래 넓이를 잘게 나눠 더하기
+      s3m34: () => {
+        const n = 300000,
+          dt = 3 / n
+        let s = 0
+        for (let i = 0; i < n; i++) s += 9.8 * (i + 0.5) * dt * dt
+        return r6(s)
+      },
+      // 50 N을 2 m
+      s3m37: () => 50 * 2,
+      // 미는 일 25 × 6 + 들고 걷는 일(힘 위쪽, 이동 수평 → 힘 방향 이동 0)
+      s3m38: () => {
+        const push = 25 * 6
+        const carryAlongForce = 0
+        return push + 30 * carryAlongForce
+      },
+      // ½ × 2 × 3²
+      s3m40: () => 0.5 * 2 * 3 ** 2,
+      // 9.8 × 2 × 10 = ½ × 2 × v²
+      s3m41: () => {
+        const E = 9.8 * 2 * 10
+        for (let v = 0; v < 100; v = r6(v + 0.001)) if (near(0.5 * 2 * v * v, E)) return v
+      },
+      // 1 kg, 최고점 5 m: ㄱ 위치 에너지 49 J, ㄴ 올라가며 운동→위치(참), ㄷ 2 m에서 운동 에너지 19.6 J?
+      s3m42: () => {
+        const E = 9.8 * 1 * 5
+        return bogi('s3m42', [near(E, 49), true, near(E - 9.8 * 1 * 2, 19.6)])
+      },
+      // 정육면체 1 cm, 2 cm의 표면적 ÷ 부피
+      s3m58: () => {
+        const sv = (a) => (6 * a * a) / (a * a * a)
+        return sv(1) / sv(2)
+      },
+      // 2n = 24: 생식세포 n + 수정란 2n + 2가 염색체 n
+      s3m63: () => {
+        const t = 24
+        const n = t / 2
+        return n + (n + n) + t / 2
+      },
+      // Rr × Rr, 800개 중 rr
+      s3m66: () => {
+        const k = cross(['R', 'r'], ['R', 'r'])
+        return (800 * k.filter((g) => g === 'rr').length) / k.length
+      },
+      // RrYy 자가 수분, 1600개 중 둥글고(R 하나 이상) 초록(yy)
+      s3m67: () => {
+        const gam = ['RY', 'Ry', 'rY', 'ry']
+        const z = cross(gam, gam).filter((g) => g.includes('R') && !g.includes('Y'))
+        return (1600 * z.length) / 16
+      },
+      // F1 RrYy: ㄱ 주름 노랑 1/16?, ㄴ 둥근 중 RR 1/3?, ㄷ rryy와 교배 1:1:1:1?
+      s3m68: () => {
+        const gam = ['RY', 'Ry', 'rY', 'ry']
+        const f2 = cross(gam, gam)
+        const wrinkledYellow = f2.filter((g) => !g.includes('R') && g.includes('Y')).length / f2.length
+        const round = f2.filter((g) => g.includes('R'))
+        const rrInRound = round.filter((g) => g.split('').filter((c) => c === 'R').length === 2).length / round.length
+        const tc = cross(gam, ['ry']).map((g) => (g.includes('R') ? 'R' : 'r') + (g.includes('Y') ? 'Y' : 'y'))
+        const cnt = {}
+        tc.forEach((x) => (cnt[x] = (cnt[x] || 0) + 1))
+        const even = Object.keys(cnt).length === 4 && Object.values(cnt).every((v) => v === 1)
+        return bogi('s3m68', [near(wrinkledYellow, 1 / 16), near(rrInRound, 1 / 3), even])
+      },
+      // A형 × B형에서 O형 아이 → 부모 유전자형 후보를 모두 시험해 O형이 나올 수 있는 것만 남기고 AB 확률
+      s3m69: () => {
+        const typ = (g) => (g.includes('A') && g.includes('B') ? 'AB' : g.includes('A') ? 'A' : g.includes('B') ? 'B' : 'O')
+        const fa = ['AA', 'AO'].filter((g) => typ(g) === 'A'),
+          mo = ['BB', 'BO']
+        for (const f of fa)
+          for (const m of mo) {
+            const kids = cross(f.split(''), m.split(''))
+            if (!kids.some((k) => typ(k) === 'O')) continue
+            return (100 * kids.filter((k) => typ(k) === 'AB').length) / kids.length
+          }
+      },
+      // 아버지 X'Y(색맹), 어머니 정상, 색맹 아들 → 어머니 후보 XX / XX' 중 맞는 것 찾기
+      s3m70: () => {
+        const dad = ["X'", 'Y']
+        const blind = (g) => (g.includes('Y') ? g.includes("X'") : g.split("X'").length - 1 === 2)
+        for (const mom of [
+          ['X', 'X'],
+          ['X', "X'"],
+        ]) {
+          const kids = []
+          for (const m of mom) for (const d of dad) kids.push({ g: m + d, son: d === 'Y', fromMom: m })
+          if (!kids.some((k) => k.son && blind(k.g))) continue
+          const momCarrier = mom.includes("X'")
+          const sonGeneFromDad = kids.filter((k) => k.son && blind(k.g)).some((k) => k.g.slice(k.fromMom.length).includes("X'"))
+          const daughters = kids.filter((k) => !k.son)
+          const pd = daughters.filter((k) => blind(k.g)).length / daughters.length
+          return bogi('s3m70', [momCarrier, sonGeneFromDad, near(pd, 0.5)])
+        }
+      },
+    }
+  })(),
 }
 
 let bad = 0
