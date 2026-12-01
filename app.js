@@ -594,6 +594,15 @@
     const t = Math.max(0, Math.round(ms / 1000))
     return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
   }
+  // 숫자 패드: 초등 소수 답(0.7, 6.23)과 큰 수(273000000)도 넣을 수 있게 소수점 키 · 10자리
+  const padHtml = () =>
+    `<div class="pad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '−', '0', '.', '⌫'].map((k) => `<button data-k="${k}"${k === '⌫' ? ' class="wide"' : ''}>${k}</button>`).join('')}</div>`
+  function padKey(v, k) {
+    if (k === '⌫') return v.slice(0, -1)
+    if (k === '−') return v.startsWith('-') ? v.slice(1) : '-' + v
+    if (k === '.') return v.includes('.') ? v : v.replace(/^(-?)$/, '$10') + '.'
+    return v.replace('-', '').length < 10 ? v + k : v
+  }
   const isRight = (p, a) => a !== undefined && a !== '' && a !== '-' && Number(a) === p.answer
 
   function exams() {
@@ -692,7 +701,7 @@
               p.type === 'choice'
                 ? `<div class="lab">고른 답</div><div class="display ${a ? '' : 'empty-v'}">${a ? '①②③④⑤'[a - 1] : '보기를 골라요'}</div>`
                 : `<div class="lab">내 답</div><div class="display ${a === '' ? 'empty-v' : ''}">${a === '' ? '숫자를 눌러요' : esc(a)}</div>
-                 <div class="pad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '−', '0', '⌫'].map((k) => `<button data-k="${k}">${k}</button>`).join('')}</div>`
+                 ${padHtml()}`
             }
             <div class="acts" style="margin-top:12px"><button class="btn ghost" id="prev" ${i === 0 ? 'disabled' : ''}>← 이전</button><button class="btn main" id="next">${i === N - 1 ? '다 풀었으면 내기' : '다음 →'}</button></div>
           </div>
@@ -710,10 +719,7 @@
           (b.onclick = () => {
             let v = String(cur.ans[p.id] ?? '')
             const k = b.dataset.k
-            if (k === '⌫') v = v.slice(0, -1)
-            else if (k === '−') v = v.startsWith('-') ? v.slice(1) : '-' + v
-            else if (v.replace('-', '').length < 6) v += k
-            set(v)
+            set(padKey(v, k))
           }),
       )
       $app.querySelectorAll('.omr button').forEach(
@@ -1874,7 +1880,7 @@
             p.type === 'choice'
               ? `<div class="lab">고른 답</div><div class="display ${st.pick ? '' : 'empty-v'}">${st.pick ? '①②③④⑤'[st.pick - 1] : '보기를 골라요'}</div>`
               : `<div class="lab">내 답</div><div class="display ${st.pick === '' ? 'empty-v' : ''}">${st.pick === '' ? '숫자를 눌러요' : esc(st.pick)}</div>
-               <div class="pad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '−', '0', '⌫'].map((k) => `<button data-k="${k}">${k}</button>`).join('')}</div>`
+               ${padHtml()}`
           }
           <div class="acts" style="${p.type === 'choice' ? 'margin-top:12px' : ''}">
             <button class="btn main" id="grade">채점하기</button>
@@ -1955,9 +1961,7 @@
     const press = (k) => {
       if (st.graded) return
       st.graded = null
-      if (k === '⌫') st.pick = st.pick.slice(0, -1)
-      else if (k === '−') st.pick = st.pick.startsWith('-') ? st.pick.slice(1) : '-' + st.pick
-      else if (st.pick.replace('-', '').length < 4) st.pick += k
+      st.pick = padKey(st.pick, k)
       again()
     }
     $app.querySelectorAll('.pad button').forEach((b) => (b.onclick = () => press(b.dataset.k)))
@@ -1967,6 +1971,7 @@
         if (/^\d$/.test(e.key)) press(e.key)
         else if (e.key === 'Backspace') press('⌫')
         else if (e.key === '-') press('−')
+        else if (e.key === '.') press('.')
         else if (e.key === 'Enter') document.getElementById('grade').click()
       }
       document.addEventListener('keydown', keyHandler)

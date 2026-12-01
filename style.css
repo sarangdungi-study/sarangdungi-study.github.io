@@ -929,6 +929,9 @@ select {
   font-size: 20px;
   font-weight: 800;
 }
+.pad .wide {
+  grid-column: 1 / -1;
+}
 .pad button:active {
   background: var(--marker-hl);
 }
