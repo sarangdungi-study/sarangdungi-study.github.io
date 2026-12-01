@@ -1482,8 +1482,15 @@
     made: ['새로 만든 순', (a, b) => (b.made || '').localeCompare(a.made || '')],
     recent: ['최근 푼 순', (a, b) => ((Store.stat(b.id).last || {}).ts || 0) - ((Store.stat(a.id).last || {}).ts || 0)],
   }
-  function subjSeg(key) {
-    return `<div class="seg" data-k="${key}">${[['all', '전체', ''], ...SUBJECTS.map((s) => [s.id, s.name, s.color])]
+  // 초·중 학년에서는 '통합과학·통합사회' 대신 '과학·사회'로, 그 학년에 문제가 없는 과목(중1 한국사 등)은 숨겨요
+  const MID_NAME = { sci: '과학', soc: '사회' }
+  function subjSeg(key, pool) {
+    const young = /^[초중]/.test(ui.grade)
+    const subs = SUBJECTS.filter((s) => !pool || ui[key] === s.id || pool.some((p) => p.subject === s.id))
+    return `<div class="seg" data-k="${key}">${[
+      ['all', '전체', ''],
+      ...subs.map((s) => [s.id, (young && MID_NAME[s.id]) || s.name, s.color]),
+    ]
       .map(
         ([v, n, c]) =>
           `<button data-v="${v}" class="${ui[key] === v ? 'on' : ''}" style="--c:${c}">${c ? '<span class="sw"></span>' : ''}${n}</button>`,
@@ -1557,7 +1564,10 @@
           .join('')}</select>
       </div>
       <div class="filters">${gradeSeg()}</div>
-      <div class="filters">${subjSeg('subj')}
+      <div class="filters">${subjSeg(
+        'subj',
+        PROBLEMS.filter((p) => inGrade(gradesOf(p))),
+      )}
         <div class="seg" data-k="kind">${[
           ['real', '실전'],
           ['easy', '기초'],
