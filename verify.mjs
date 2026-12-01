@@ -7664,6 +7664,651 @@ const checks = {
       },
     }
   })(),
+  // m2p (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // m2p 배치 검산: 문제 조건을 직접 확인 (브루트포스 · 대입 · 좌표로 그려 재기)
+    const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a))
+    const pick = (list, ok) => {
+      const hits = list.map((x, i) => (ok(x, i) ? i + 1 : 0)).filter(Boolean)
+      if (hits.length !== 1) throw new Error('정답 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    const only = (arr) => {
+      if (arr.length !== 1) throw new Error('답 ' + arr.length + '개: ' + arr.join(','))
+      return arr[0]
+    }
+    // 유한소수인가: 기약분수 분모에 2, 5 말고 없는지
+    const finiteDec = (n, d) => {
+      d /= gcd(n, d)
+      while (d % 2 === 0) d /= 2
+      while (d % 5 === 0) d /= 5
+      return d === 1
+    }
+    // 소수값에 가장 가까운 기약분수 (분모 1000 이하, 처음 맞는 것)
+    const toFrac = (x) => {
+      for (let b = 1; b <= 1000; b++) {
+        const a = Math.round(x * b)
+        if (Math.abs(a / b - x) < 1e-9) return [a, b]
+      }
+      throw new Error('분수 못 찾음')
+    }
+    // 순환소수 문자열 → 값: 앞부분 + 반복부분을 40자리까지 늘려서
+    const rep = (head, cyc) => Number(head + cyc.repeat(20))
+    // 기하
+    const P = (x, y) => ({ x, y })
+    const sub = (a, b) => P(a.x - b.x, a.y - b.y)
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+    const deg = (r) => (r * 180) / Math.PI
+    const rad = (d) => (d * Math.PI) / 180
+    const ang = (a, o, b) => {
+      const u = sub(a, o)
+      const v = sub(b, o)
+      return deg(Math.acos((u.x * v.x + u.y * v.y) / (Math.hypot(u.x, u.y) * Math.hypot(v.x, v.y))))
+    }
+    const area = (...pts) => {
+      let s = 0
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i]
+        const b = pts[(i + 1) % pts.length]
+        s += a.x * b.y - b.x * a.y
+      }
+      return Math.abs(s) / 2
+    }
+    const circum = (A, B, C) => {
+      const d = 2 * (A.x * (B.y - C.y) + B.x * (C.y - A.y) + C.x * (A.y - B.y))
+      const a2 = A.x ** 2 + A.y ** 2
+      const b2 = B.x ** 2 + B.y ** 2
+      const c2 = C.x ** 2 + C.y ** 2
+      return P((a2 * (B.y - C.y) + b2 * (C.y - A.y) + c2 * (A.y - B.y)) / d, (a2 * (C.x - B.x) + b2 * (A.x - C.x) + c2 * (B.x - A.x)) / d)
+    }
+    const incen = (A, B, C) => {
+      const a = dist(B, C)
+      const b = dist(C, A)
+      const c = dist(A, B)
+      const s = a + b + c
+      return P((a * A.x + b * B.x + c * C.x) / s, (a * A.y + b * B.y + c * C.y) / s)
+    }
+    const distLine = (p, a, b) => (2 * area(p, a, b)) / dist(a, b)
+    const near = (a, b) => Math.abs(a - b) < 1e-6
+    const r6 = (x) => Math.round(x * 1e6) / 1e6
+    // 세 각으로 삼각형 만들기: B(0,0), C(1,0)
+    const triByAngles = (Bd, Cd) => {
+      const tb = Math.tan(rad(Bd))
+      const tc = Math.tan(rad(180 - Cd))
+      const x = (tc * 1) / (tc - tb)
+      return { A: P(x, tb * x), B: P(0, 0), C: P(1, 0) }
+    }
+    // 이등변 AB = AC, 꼭지각 a°: A 위, BC 아래
+    const isoTri = (aDeg) => {
+      const h = 1 / Math.tan(rad(aDeg / 2))
+      return { A: P(0, h), B: P(-1, 0), C: P(1, 0) }
+    }
+    // 일차연립 a1x+b1y=c1, a2x+b2y=c2 (크래머)
+    const solve2 = (a1, b1, c1, a2, b2, c2) => {
+      const D = a1 * b2 - a2 * b1
+      if (Math.abs(D) < 1e-12) throw new Error('해가 하나가 아님')
+      return [(c1 * b2 - c2 * b1) / D, (a1 * c2 - a2 * c1) / D]
+    }
+    return {
+      // 유리수와 순환소수
+      m2p1: () =>
+        pick(
+          [
+            [9, 75],
+            [5, 12],
+            [7, 42],
+            [4, 45],
+            [11, 18],
+          ],
+          ([n, d]) => finiteDec(n, d),
+        ),
+      m2p2: () => {
+        for (let x = 10; x <= 99; x++) if (finiteDec(x, 140)) return x
+      },
+      m2p3: () => {
+        const [a, b] = toFrac(rep('1.2', '3'))
+        return a - b
+      },
+      m2p4: () => toFrac(rep('0.', '345'))[1],
+      m2p5: () => {
+        const x = rep('0.4', '18')
+        const ops = [
+          [10, 1],
+          [100, 1],
+          [1000, 10],
+          [1000, 100],
+          [100, 10],
+        ]
+        return pick(ops, ([p, q]) => {
+          const v = p * x - q * x
+          return Math.abs(v - Math.round(v)) < 1e-6
+        })
+      },
+      m2p6: () => {
+        const [n, d] = toFrac(rep('0.1', '3'))
+        for (let a = 1; a < 1000; a++) if ((n * a) % d === 0) return a
+      },
+      m2p7: () => {
+        const hits = []
+        for (let a = 1; a <= 40; a++) {
+          if (!finiteDec(a, 120)) continue
+          const g = gcd(a, 120)
+          if (a / g === 7) hits.push(a + 120 / g)
+        }
+        return only(hits)
+      },
+      m2p8: () => {
+        const wrong = toFrac(rep('1.', '6')) // 5/3
+        const hits = []
+        for (let n = 1; n <= 1000; n++) {
+          // n × wrong − n × 1.6 = 2 를 정수로: n(wrong0·5 − 8·wrong1) = 2·5·wrong1
+          if (n * (wrong[0] * 5 - 8 * wrong[1]) === 2 * 5 * wrong[1]) hits.push(n)
+        }
+        return only(hits)
+      },
+      // 식의 계산
+      m2p9: () => only([...Array(30).keys()].filter((x) => x > 0 && 2 ** x * 4 ** 3 === 2 ** 10)),
+      m2p10: () => only([...Array(30).keys()].filter((n) => n > 0 && 3 ** 5 + 3 ** 5 + 3 ** 5 === 3 ** n)),
+      m2p11: () => {
+        const f = (x, y) => (-2 * x ** 3 * y) ** 2 * 3 * x * y ** 2
+        const pts = [
+          [2, 3],
+          [3, 5],
+          [5, 2],
+        ]
+        const hits = []
+        for (let a = -100; a <= 100; a++)
+          for (let b = 1; b <= 15; b++)
+            for (let c = 1; c <= 15; c++) if (pts.every(([x, y]) => f(x, y) === a * x ** b * y ** c)) hits.push(a + b + c)
+        return only(hits)
+      },
+      m2p12: () => {
+        const f = (a, b) => ((12 * a ** 4 * b ** 3) / (-4 * a ** 2 * b)) * 2 * a * b
+        const pts = [
+          [2, 3],
+          [3, 2],
+          [5, 7],
+        ]
+        const hits = []
+        for (let k = -50; k <= 50; k++)
+          for (let m = 1; m <= 10; m++)
+            for (let n = 1; n <= 10; n++) if (pts.every(([a, b]) => near(f(a, b), k * a ** m * b ** n))) hits.push(k + m + n)
+        return only(hits)
+      },
+      m2p13: () => {
+        const f = (x, y) => 3 * (2 * x - y) - 2 * (x - 4 * y)
+        const a = f(1, 0)
+        const b = f(0, 1)
+        if (f(3, 7) !== 3 * a + 7 * b) throw new Error('일차식 아님')
+        return a * b
+      },
+      m2p14: () => {
+        const f = (x, y) => 3 * (x + 2 * y) - 2 * (2 * x - y)
+        const a = f(1, 0)
+        const b = f(0, 1)
+        if (f(4, -3) !== 4 * a - 3 * b) throw new Error('일차식 아님')
+        return a - b
+      },
+      m2p15: () => (2n ** 9n * 5n ** 12n).toString().length,
+      m2p16: () => {
+        // 높이 = 부피 ÷ (3a × 2b), 여러 점에서 k a^m b^n 과 맞는 것
+        const h = (a, b) => (18 * a ** 2 * b ** 3) / (3 * a * 2 * b)
+        const pts = [
+          [2, 3],
+          [3, 5],
+          [7, 2],
+        ]
+        const hits = []
+        for (let k = 1; k <= 50; k++)
+          for (let m = 0; m <= 6; m++)
+            for (let n = 0; n <= 6; n++) if (pts.every(([a, b]) => near(h(a, b), k * a ** m * b ** n))) hits.push(k + m + n)
+        return only(hits)
+      },
+      m2p17: () => {
+        // 다항식을 [x계수, y계수]로: X − (−3x+2y) = 5x − y
+        const X = [5 + -3, -1 + 2]
+        const right = [X[0] + -3, X[1] + 2]
+        return right[0] + right[1]
+      },
+      // 일차부등식
+      m2p18: () => {
+        const stmts = [
+          (a, b) => a + 3 < b + 3,
+          (a, b) => -2 * a < -2 * b,
+          (a, b) => a - 5 < b - 5,
+          (a, b) => a / 4 < b / 4,
+          (a, b) => 1 - a > 1 - b,
+        ]
+        const pairs = []
+        for (let a = -5; a <= 5; a += 0.5) for (let b = a + 0.5; b <= 6; b += 0.5) pairs.push([a, b])
+        return pick(stmts, (f) => !pairs.every(([a, b]) => f(a, b)))
+      },
+      m2p19: () => {
+        for (let x = -100; x <= 100; x++) if (2 * (x - 3) <= 5 * x + 9) return x
+      },
+      m2p20: () => {
+        let c = 0
+        // 0.3x − 1.2 > 0.5x − 2 를 10배 정수로
+        for (let x = 1; x <= 1000; x++) if (3 * x - 12 > 5 * x - 20) c++
+        return c
+      },
+      m2p21: () => {
+        const hits = []
+        for (let a10 = -200; a10 <= 200; a10++) {
+          const a = a10 / 10
+          if (a === 0) continue
+          let ok = true
+          for (let i = -2000; i <= 2000; i++) {
+            const x = i / 100
+            if (a * x - 2 > 4 !== x < -3) ok = false
+          }
+          if (ok) hits.push(a)
+        }
+        return only(hits)
+      },
+      m2p22: () => {
+        let best = -1
+        for (let x = 0; x <= 15; x++) if (1200 * x + 700 * (15 - x) <= 14000) best = x
+        return best
+      },
+      m2p23: () => {
+        // x = k/100 km, 시간(분) = 60x/2 + 60x/3 ≤ 300 → 정수로: 30k + 20k ≤ 30000
+        let best = -1
+        for (let k = 0; k <= 10000; k++) if (30 * k + 20 * k <= 30000) best = k
+        return best / 100
+      },
+      m2p24: () => {
+        for (let x = 800; x <= 100000; x++) if (x * 80 >= 800 * 110) return x // 0.8x ≥ 1.1 × 800 을 100배
+      },
+      // 연립방정식
+      m2p25: () => {
+        const [x, y] = solve2(2, 3, 13, 2, 5, 15) // 0.2x+0.3y=1.3, x/5+y/2=3/2 를 10배
+        if (!near(0.2 * x + 0.3 * y, 1.3) || !near(x / 5 + y / 2, 1.5)) throw new Error('원래 식 불일치')
+        return r6(x - y)
+      },
+      m2p26: () => {
+        const [a, b] = solve2(2, 6, 1, 4, 3, 1) // 하루 일의 양
+        if (!(a > 0 && b > 0)) throw new Error('음수')
+        return r6(1 / b)
+      },
+      // 일차함수
+      m2p27: () => {
+        const f = (x) => -3 * x + 6
+        const xs = []
+        for (let x = -100; x <= 100; x += 0.25) xs.push(x)
+        const truth = [f(1) - f(0) === -3, f(0) === 6, f(2) === 0, xs.every((x) => f(x + 0.25) < f(x)), xs.some((x) => x < 0 && f(x) < 0)]
+        return pick(truth, (t) => !t)
+      },
+      m2p28: () => {
+        const A = P(1 - 3, 1) // y=x+3 과 y=1
+        const B = P(4, 4 + 3) // y=x+3 과 x=4
+        const C = P(4, 1)
+        return r6(area(A, B, C))
+      },
+      // 삼각형의 성질
+      m2p29: () => {
+        // 이등변 꼭지각 a를 0.5°씩 바꿔 ∠C 외각이 112°인 것
+        const hits = []
+        for (let a2 = 1; a2 < 360; a2++) {
+          const { A, B, C } = isoTri(a2 / 2)
+          const ext = 180 - ang(A, C, B)
+          if (Math.abs(ext - 112) < 1e-6) hits.push(r6(ang(B, A, C)))
+        }
+        return only(hits)
+      },
+      m2p30: () => {
+        // 직각 A, BC = 16 이 되는 여러 직각삼각형에서 AO 재기
+        const res = new Set()
+        for (const t of [20, 35, 50]) {
+          const B = P(16 * Math.cos(rad(t)), 0)
+          const C = P(0, 16 * Math.sin(rad(t)))
+          const A = P(0, 0)
+          res.add(r6(dist(A, circum(A, B, C))))
+        }
+        return only([...res])
+      },
+      m2p31: () => {
+        // 외심 O(0,0), 반지름 1. ∠OAB=25 → 중심각 AOB=130, ∠OBC=30 → BOC=120
+        const on = (d) => P(Math.cos(rad(d)), Math.sin(rad(d)))
+        const A = on(0)
+        const B = on(130)
+        const C = on(250)
+        const O = P(0, 0)
+        if (!near(ang(O, A, B), 25) || !near(ang(O, B, C), 30)) throw new Error('조건 불일치')
+        // O가 내부인지
+        if (!near(area(A, B, C), area(O, A, B) + area(O, B, C) + area(O, C, A))) throw new Error('외심이 밖')
+        return r6(ang(O, C, A))
+      },
+      m2p32: () => {
+        const [a, b, c] = [13, 14, 15]
+        const s = (a + b + c) / 2
+        const S = Math.sqrt(s * (s - a) * (s - b) * (s - c))
+        if (!near(S, 84)) throw new Error('넓이 84 아님')
+        // 좌표로 그려 내심에서 변까지 거리
+        const B = P(0, 0)
+        const C = P(14, 0)
+        const x = (13 ** 2 - 15 ** 2 + 14 ** 2) / (2 * 14)
+        const A = P(x, Math.sqrt(13 ** 2 - x ** 2))
+        const I = incen(A, B, C)
+        return r6(distLine(I, B, C))
+      },
+      m2p33: () => {
+        const tris = [
+          [P(0, 0), P(10, 0), P(2, 3)], // 둔각, 부등변
+          [P(0, 0), P(6, 0), P(1, 4)], // 예각, 부등변
+          [P(0, 0), P(4, 0), P(0, 3)], // 직각 (A가 직각)
+        ]
+        const inside = (O, [A, B, C]) => near(area(A, B, C), area(O, A, B) + area(O, B, C) + area(O, C, A))
+        const truth = [
+          tris.every(([A, B, C]) => dist(circum(A, B, C), incen(A, B, C)) < 1e-6),
+          tris.every(([A, B, C]) => {
+            const O = circum(A, B, C)
+            return near(dist(O, A), dist(O, B)) && near(dist(O, B), dist(O, C))
+          }),
+          tris.every(([A, B, C]) => {
+            const O = circum(A, B, C)
+            return near(distLine(O, A, B), distLine(O, B, C)) && near(distLine(O, B, C), distLine(O, C, A))
+          }),
+          tris.every((t) => inside(circum(...t), t)),
+          (() => {
+            const [A, B, C] = tris[2]
+            return dist(circum(A, B, C), A) < 1e-6
+          })(),
+        ]
+        return pick(truth, (t) => t)
+      },
+      m2p34: () => {
+        const B = P(0, 0)
+        const A = P(0, 9)
+        const C = P(12, 0)
+        if (!near(dist(A, C), 15)) throw new Error('CA ≠ 15')
+        const I = incen(A, B, C)
+        return r6(distLine(I, A, B) ** 2) // 원 넓이 = π r², k = r²
+      },
+      m2p35: () => {
+        const res = new Set()
+        for (const [Bd, Cd] of [
+          [60, 70],
+          [70, 60],
+          [55, 75],
+        ]) {
+          const { A, B, C } = triByAngles(Bd, Cd)
+          if (!near(ang(B, A, C), 50)) throw new Error('∠A ≠ 50')
+          res.add(r6(ang(B, incen(A, B, C), C) - ang(B, circum(A, B, C), C)))
+        }
+        return only([...res])
+      },
+      m2p36: () => {
+        const { A, B, C } = isoTri(36)
+        const bc = dist(B, C)
+        // AC 위의 D(t) = A + t(C − A), BD = BC 인 t를 찾기 (D ≠ C)
+        let D = null
+        for (let i = 1; i < 200000; i++) {
+          const t = i / 200000
+          const Dt = P(A.x + t * (C.x - A.x), A.y + t * (C.y - A.y))
+          const t2 = (i + 1) / 200000
+          const D2 = P(A.x + t2 * (C.x - A.x), A.y + t2 * (C.y - A.y))
+          if ((dist(B, Dt) - bc) * (dist(B, D2) - bc) <= 0 && t2 < 0.999) {
+            // 이분법으로 다듬기
+            let lo = t
+            let hi = t2
+            for (let k = 0; k < 60; k++) {
+              const mid = (lo + hi) / 2
+              const Dm = P(A.x + mid * (C.x - A.x), A.y + mid * (C.y - A.y))
+              if ((dist(B, P(A.x + lo * (C.x - A.x), A.y + lo * (C.y - A.y))) - bc) * (dist(B, Dm) - bc) <= 0) hi = mid
+              else lo = mid
+            }
+            D = P(A.x + lo * (C.x - A.x), A.y + lo * (C.y - A.y))
+            break
+          }
+        }
+        return Math.round(ang(A, B, D) * 1e4) / 1e4
+      },
+      // 사각형의 성질
+      m2p37: () => {
+        const x = only([...Array(100).keys()].filter((x) => 2 * x + 1 === 3 * x - 4 && 2 * x + 1 > 0 && x + 4 > 0))
+        return 2 * (2 * x + 1 + (x + 4))
+      },
+      m2p38: () => {
+        // O(0,0), A = (9,0), C = (−9,0), B 는 OB = 12, AB = 10 인 점, D = −B
+        const A = P(9, 0)
+        const bx = (9 ** 2 + 12 ** 2 - 10 ** 2) / (2 * 9)
+        const B = P(bx, Math.sqrt(144 - bx * bx))
+        const C = P(-9, 0)
+        const D = P(-B.x, -B.y)
+        if (!near(dist(A, C), 18) || !near(dist(B, D), 24) || !near(dist(A, B), 10)) throw new Error('조건 불일치')
+        const O = P(0, 0)
+        return r6(dist(O, A) + dist(O, B) + dist(A, B))
+      },
+      m2p39: () => {
+        // 평행사변형 조건 표(교과서 정리) + ④는 등변사다리꼴 반례를 직접 확인
+        const isPara = (A, B, C, D) => near(A.x + C.x, B.x + D.x) && near(A.y + C.y, B.y + D.y)
+        const par = (p, q, r, s) => near((q.x - p.x) * (s.y - r.y) - (q.y - p.y) * (s.x - r.x), 0)
+        // 등변사다리꼴: AD ∥ BC, AB = DC
+        const A = P(1, 2)
+        const D = P(3, 2)
+        const B = P(0, 0)
+        const C = P(4, 0)
+        const counter4 = par(A, D, B, C) && near(dist(A, B), dist(D, C)) && !isPara(A, B, C, D)
+        const always = [true, true, true, !counter4, true]
+        return pick(always, (t) => !t)
+      },
+      m2p40: () => {
+        // 직사각형: 꼭짓점이 원 위, 대각선이 지름. ∠AOB = 110
+        const on = (d) => P(Math.cos(rad(d)), Math.sin(rad(d)))
+        const A = on(0)
+        const B = on(110)
+        const C = on(180)
+        const D = on(290)
+        if (!near(ang(A, B, C), 90) || !near(ang(B, C, D), 90)) throw new Error('직사각형 아님')
+        return r6(ang(P(0, 0), A, D))
+      },
+      m2p41: () => {
+        const B = P(0, 0)
+        const A = P(Math.cos(rad(140)), Math.sin(rad(140)))
+        const C = P(1, 0)
+        const D = P(A.x + 1, A.y)
+        if (!near(dist(A, D), 1) || !near(dist(C, D), 1)) throw new Error('마름모 아님')
+        return r6(ang(B, A, C))
+      },
+      m2p42: () => {
+        // 평행사변형 넓이 60, 여러 내부 점 P에서 △PAB = 18 이 되게 잡고 △PCD 재기
+        const A = P(0, 0)
+        const B = P(10, 0)
+        const D = P(3, 6)
+        const C = P(13, 6)
+        if (!near(area(A, B, C, D), 60)) throw new Error('넓이')
+        const res = new Set()
+        for (const x of [4, 6, 8]) {
+          const y = (2 * 18) / 10 // △PAB = 10 × y ÷ 2 = 18
+          const Pp = P(x + y / 2, y)
+          res.add(r6(area(Pp, C, D)))
+        }
+        return only([...res])
+      },
+      m2p43: () => {
+        const B = P(0, 0)
+        const A = P(Math.cos(rad(64)), Math.sin(rad(64)))
+        const D = P(A.x + 1, A.y)
+        const C = P(1 + 2 * Math.cos(rad(64)), 0)
+        if (!near(dist(D, C), 1) || !near(ang(A, B, C), 64)) throw new Error('조건 불일치')
+        return r6(ang(B, A, C))
+      },
+      m2p44: () => {
+        const A = P(0, 5)
+        const B = P(0, 0)
+        const C = P(12, 0)
+        const D = P(12, 5)
+        // ∠B 이등분선: B에서 (1,1) 방향, ∠C 이등분선: C에서 (−1,1) 방향, AD는 y = 5
+        const E = P(5, 5)
+        const F = P(12 - 5, 5)
+        if (!near(ang(A, B, E), 45) || !near(ang(D, C, F), 45)) throw new Error('이등분 아님')
+        return r6(dist(E, F))
+      },
+      // 도형의 닮음
+      m2p45: () => {
+        const A = P(1, 7)
+        const B = P(0, 0)
+        const C = P(6, 0)
+        const G = P((A.x + B.x + C.x) / 3, (A.y + B.y + C.y) / 3)
+        const Dm = P(3, 0)
+        return r6((dist(A, G) / dist(A, Dm)) * 18)
+      },
+      m2p46: () => {
+        const A = P(2, 7)
+        const B = P(0, 0)
+        const C = P(12, 0)
+        const G = P((A.x + B.x + C.x) / 3, (A.y + B.y + C.y) / 3)
+        return r6((area(G, B, C) / area(A, B, C)) * 42)
+      },
+      m2p47: () => {
+        // l: y=0, m: y=4, n: y=10 / p: x=0 (AB=4, BC=6) / q: (5,0)에서 기울어진 직선
+        const q = (y) => P(5 + 0.7 * y, y)
+        const Dq = q(0)
+        const Eq = q(4)
+        const Fq = q(10)
+        return r6((dist(Dq, Eq) / dist(Eq, Fq)) * 9)
+      },
+      m2p48: () => {
+        // AB = 6, AD = 4, ∠A = 70°일 때 ∠ABD = ∠ACB 가 되는 AC를 찾고 DC = AC − AD
+        const res = new Set()
+        for (const Ad of [50, 70, 100]) {
+          const A = P(0, 0)
+          const B = P(6 * Math.cos(rad(Ad)), 6 * Math.sin(rad(Ad)))
+          const D = P(4, 0)
+          const g = (L) => ang(A, B, D) - ang(A, P(L, 0), B)
+          let lo = 4.001
+          let hi = 100
+          if (g(lo) * g(hi) > 0) throw new Error('근 없음')
+          for (let k = 0; k < 100; k++) {
+            const mid = (lo + hi) / 2
+            if (g(lo) * g(mid) <= 0) hi = mid
+            else lo = mid
+          }
+          res.add(r6(lo - 4))
+        }
+        return only([...res])
+      },
+      m2p49: () => r6(800 * ((Math.PI * 4.5 ** 2) / (Math.PI * 3 ** 2))),
+      m2p50: () => {
+        const A = P(3, 9)
+        const B = P(0, 0)
+        const C = P(12, 0)
+        const k = 54 / area(A, B, C)
+        const G = P((A.x + B.x + C.x) / 3, (A.y + B.y + C.y) / 3)
+        // y = G.y 인 수평선과 AB, AC의 교점
+        const onLine = (U, V, y) => P(U.x + ((y - U.y) * (V.x - U.x)) / (V.y - U.y), y)
+        const D = onLine(A, B, G.y)
+        const E = onLine(A, C, G.y)
+        return r6(area(D, B, C, E) * k)
+      },
+      // 피타고라스
+      m2p51: () => r6(Math.hypot(8, 15)),
+      m2p52: () => {
+        const A = P(0, 3)
+        const C = P(4, 0)
+        // CD ⟂ AC, 길이 12
+        const u = sub(C, A)
+        const L = Math.hypot(u.x, u.y)
+        const D = P(C.x + (u.y / L) * 12, C.y - (u.x / L) * 12)
+        if (!near(ang(A, C, D), 90)) throw new Error('직각 아님')
+        return r6(dist(A, D))
+      },
+      m2p53: () =>
+        pick(
+          [
+            [4, 5, 6],
+            [5, 7, 9],
+            [6, 8, 11],
+            [8, 12, 15],
+            [9, 40, 41],
+          ],
+          ([a, b, c]) => a * a + b * b === c * c,
+        ),
+      m2p54: () => {
+        const B = P(0, 0)
+        const C = P(10, 0)
+        const A = P(5, Math.sqrt(13 ** 2 - 25))
+        if (!near(dist(A, B), 13)) throw new Error('AB')
+        return r6(area(A, B, C))
+      },
+      m2p55: () => {
+        const C = P(0, 0)
+        const B = P(6, 0)
+        const A = P(0, Math.sqrt(100 - 36))
+        if (!near(dist(A, B), 10)) throw new Error('AB')
+        return r6(area(A, B, C))
+      },
+      m2p56: () => {
+        // 대각선 교점 O, OA = a, OB = b, OC = c, OD = d (축 위). b를 여러 값으로 바꿔도 AD² 같은지
+        const res = new Set()
+        for (const b2 of [5, 12, 20, 30]) {
+          const a2 = 36 - b2
+          const c2 = 49 - b2
+          const d2 = 81 - c2
+          if (a2 <= 0 || c2 <= 0 || d2 <= 0) continue
+          const A = P(Math.sqrt(a2), 0)
+          const B = P(0, Math.sqrt(b2))
+          const C = P(-Math.sqrt(c2), 0)
+          const D = P(0, -Math.sqrt(d2))
+          if (!near(dist(A, B), 6) || !near(dist(B, C), 7) || !near(dist(C, D), 9)) throw new Error('조건')
+          res.add(r6(dist(A, D) ** 2))
+        }
+        return only([...res])
+      },
+      m2p57: () => {
+        const A = P(0, 8)
+        const D = P(10, 8)
+        // F: BC 위, AF = AD
+        const F = P(Math.sqrt(10 ** 2 - 8 ** 2), 0)
+        // E: CD 위 (10, e), ED = EF (접으면 겹침), AE가 DF의 수직이등분선인지도 확인
+        let E = null
+        for (let i = 0; i <= 800000; i++) {
+          const e = i / 100000
+          if (Math.abs(dist(P(10, e), D) - dist(P(10, e), F)) < 1e-4) {
+            E = P(10, e)
+            break
+          }
+        }
+        if (!near(dist(A, F), dist(A, D))) throw new Error('AF')
+        return Math.round(dist(D, E) * 1000) / 1000
+      },
+      // 경우의 수와 확률
+      m2p58: () => {
+        const people = ['M1', 'M2', 'M3', 'W1', 'W2']
+        let c = 0
+        const perm = (arr, cur) => {
+          if (!arr.length) {
+            const i = cur.indexOf('W1')
+            const j = cur.indexOf('W2')
+            if (Math.abs(i - j) === 1) c++
+            return
+          }
+          arr.forEach((x, k) =>
+            perm(
+              arr.filter((_, t) => t !== k),
+              [...cur, x],
+            ),
+          )
+        }
+        perm(people, [])
+        return c
+      },
+      m2p59: () => {
+        // A: 5칸 중 3칸 맞음, B: 3칸 중 2칸 맞음 → 15가지 같은 가능성
+        let good = 0
+        for (let a = 0; a < 5; a++) for (let b = 0; b < 3; b++) if (a < 3 || b < 2) good++
+        const choices = [
+          [13, 15],
+          [2, 5],
+          [2, 15],
+          [11, 15],
+          [14, 15],
+        ]
+        return pick(choices, ([n, d]) => n * 15 === good * d)
+      },
+    }
+  })(),
 }
 
 let bad = 0
