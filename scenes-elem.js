@@ -5680,3 +5680,1332 @@
     },
   }
 })()
+
+// ms1 중학 개념 장면 (중1 과학): 입자 · 화살표 · 피스톤 · 궤도로 눈에 보이게
+;(function () {
+  const S = (window.SCENES = window.SCENES || {})
+  const PI = Math.PI
+  const tw = (a, s, size = 24, weight = 800) => a.width(s, { size, weight })
+  // 상자 낱말: x 왼쪽, y 가운데, 너비 돌려줌
+  function chip(a, x, y, s, o = {}) {
+    const size = o.size || 24
+    const pad = o.pad ?? 12
+    const w = o.w || tw(a, s, size, o.weight || 800) + pad * 2
+    const h = o.h || size + 20
+    const al = o.alpha ?? 1
+    if (al <= 0.001) return w
+    a.box(x, y - h / 2, w, h, { fill: o.fill || a.c.paper2, r: 10, alpha: al })
+    if (o.hi) a.box(x, y - h / 2, w, h, { fill: o.hi, r: 10, alpha: 0.3 * al })
+    a.box(x, y - h / 2, w, h, { stroke: o.stroke || a.c.ink, width: o.bw || 2, r: 10, alpha: al })
+    a.text(s, x + w / 2, y, { size, weight: o.weight || 800, align: 'center', color: o.color || a.c.ink, alpha: al })
+    return w
+  }
+  // 가운데 기준 상자, [반너비, 반높이] 돌려줌
+  function chipC(a, cx, y, s, o = {}) {
+    const size = o.size || 24
+    const w = o.w || tw(a, s, size, o.weight || 800) + (o.pad ?? 12) * 2
+    chip(a, cx - w / 2, y, s, { ...o, w })
+    return [w / 2, (o.h || size + 20) / 2]
+  }
+  function rowXs(a, list, size, gap = 12, cx = 400, pad = 12) {
+    const ws = list.map((s) => tw(a, s, size) + pad * 2)
+    const total = ws.reduce((p, q) => p + q, 0) + gap * (list.length - 1)
+    let x = cx - total / 2
+    return ws.map((w) => {
+      const r = [x, w]
+      x += w + gap
+      return r
+    })
+  }
+  function segs(a, parts, x, y, o = {}) {
+    const size = o.size || 24
+    const weight = o.weight || 800
+    parts.forEach(([s, col]) => {
+      a.text(s, x, y, { size, weight, color: col || a.c.ink, alpha: o.alpha ?? 1 })
+      x += a.width(s, { size, weight })
+    })
+    return x
+  }
+  const rnd = (i, k = 0) => {
+    const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453
+    return v - Math.floor(v)
+  }
+  function ell(cx, cy, rx, ry, n = 48, a0 = 0, a1 = 2 * PI) {
+    const pts = []
+    for (let i = 0; i <= n; i++) {
+      const t = a0 + ((a1 - a0) * i) / n
+      pts.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)])
+    }
+    return pts
+  }
+  function bounce(p, L) {
+    const m = ((p % (2 * L)) + 2 * L) % (2 * L)
+    return m > L ? 2 * L - m : m
+  }
+  // 상자 안을 날아다니는 입자: d = 지금까지 간 거리
+  function flyPos(i, d, x, y, w, h, r) {
+    const W = w - 2 * r
+    const H = h - 2 * r
+    const ang = rnd(i, 3) * 2 * PI
+    return [x + r + bounce(rnd(i, 1) * W + Math.cos(ang) * d, W), y + r + bounce(rnd(i, 2) * H + Math.sin(ang) * d, H)]
+  }
+  // 날아다니는 입자 여러 개 + 짧은 꼬리
+  function gas(a, n, x, y, w, h, o = {}) {
+    const r = o.r || 9
+    const dist = o.dist || ((tt) => tt * (o.sp || 120))
+    const al = o.alpha ?? 1
+    if (al <= 0.001) return
+    const d = dist(a.t)
+    const d0 = dist(Math.max(0, a.t - 0.12))
+    for (let i = 0; i < n; i++) {
+      const p = flyPos(i, d, x, y, w, h, r)
+      const q = flyPos(i, d0, x, y, w, h, r)
+      if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 60)
+        a.line(q[0], q[1], p[0], p[1], { color: o.color || a.c.sci, width: 3, alpha: 0.35 * al })
+      a.dot(p[0], p[1], { r, color: o.color || a.c.sci, alpha: al })
+    }
+  }
+  // 제자리 떨림
+  const jig = (i, t, amp) => [amp * Math.sin(t * (9 + 3 * rnd(i, 4)) + i * 1.7), amp * Math.cos(t * (8 + 3 * rnd(i, 5)) + i * 2.3)]
+  function flame(a, x, y, s = 1, al = 1) {
+    if (al <= 0.001) return
+    a.fillPoly(
+      [
+        [x - 14 * s, y],
+        [x, y - 34 * s],
+        [x + 14 * s, y],
+      ],
+      a.c.red,
+      0.85 * al,
+    )
+    a.fillPoly(
+      [
+        [x - 7 * s, y],
+        [x, y - 18 * s],
+        [x + 7 * s, y],
+      ],
+      a.c.amber,
+      al,
+    )
+  }
+  function thermo(a, x, yTop, yBot, f, col, al = 1) {
+    if (al <= 0.001) return
+    a.box(x - 8, yTop, 16, yBot - yTop, { stroke: a.c.ink, width: 2, r: 8, alpha: al })
+    a.dot(x, yBot + 8, { r: 13, color: col, alpha: al })
+    const top = yBot - (yBot - yTop - 6) * Math.max(0, Math.min(1, f))
+    a.box(x - 4, top, 8, yBot - top + 4, { fill: col, r: 4, alpha: al })
+  }
+  // 상자 가장자리에서 시작하는 점 (p 상자에서 q 쪽으로)
+  function edgePt(p, q, hw, hh, m = 5) {
+    const dx = q[0] - p[0]
+    const dy = q[1] - p[1]
+    const s = Math.min(dx ? (hw + m) / Math.abs(dx) : 1e9, dy ? (hh + m) / Math.abs(dy) : 1e9)
+    return [p[0] + dx * s, p[1] + dy * s]
+  }
+  // 반쪽이 밝은 원 (side: 1 오른쪽 밝음, -1 왼쪽, 0 전체, null 어두움)
+  function moon(a, x, y, r, side, al = 1) {
+    if (al <= 0.001) return
+    const c = a.c
+    a.fillPoly(ell(x, y, r, r, 36), c.sub, 0.35 * al)
+    if (side === 0) a.fillPoly(ell(x, y, r, r, 36), c.sci, al)
+    else if (side === 1) a.fillPoly(ell(x, y, r, r, 24, -PI / 2, PI / 2), c.sci, al)
+    else if (side === -1) a.fillPoly(ell(x, y, r, r, 24, PI / 2, (3 * PI) / 2), c.sci, al)
+    a.poly(ell(x, y, r, r, 36), { color: c.ink, width: 2, alpha: al })
+  }
+  function spring(a, x, y0, y1, o = {}) {
+    const n = Math.max(4, Math.min(10, Math.round((y1 - y0) / 8)))
+    const pts = [
+      [x, y0],
+      [x, y0 + 8],
+    ]
+    const L = y1 - y0 - 16
+    for (let i = 0; i < n; i++) pts.push([x + (i % 2 ? -12 : 12), y0 + 8 + (L * (i + 0.5)) / n])
+    pts.push([x, y1 - 8], [x, y1])
+    a.poly(pts, { color: o.color || a.c.ink, width: 3, alpha: o.alpha ?? 1 })
+  }
+
+  // ───── 과학과 인류의 지속가능한 삶
+  S['ms1-inquiry'] = {
+    len: 11,
+    steps: [
+      [0, '문제 인식 → 가설 → 설계 · 수행 → 자료 해석 → 결론'],
+      [3.5, '<b>조작 변인</b>(물의 양) 하나만 바꾸고, 나머지는 같게(<b>통제 변인</b>)'],
+      [7, '그래서 달라져 재는 값, 끓기까지 걸린 시간이 <b>종속 변인</b>'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      const chain = ['문제 인식', '가설 설정', '설계 · 수행', '자료 해석', '결론 도출']
+      const xs = rowXs(a, chain, 22, 32, 400, 10)
+      chain.forEach((s, i) => {
+        const al = k(0.3 + i * 0.5, 0.7 + i * 0.5)
+        chip(a, xs[i][0], 52, s, { size: 22, pad: 10, alpha: al, hi: c.sci })
+        if (i > 0) a.arrow(xs[i - 1][0] + xs[i - 1][1] + 5, 52, xs[i][0] - 5, 52, { color: c.sub, width: 2, head: 9, alpha: al })
+      })
+      const cx = [170, 400, 630]
+      const lv = [0.3, 0.55, 0.8]
+      const ml = ['물 100 mL', '물 200 mL', '물 300 mL']
+      const bw = [40, 75, 110]
+      const base = k(3.5, 4.1)
+      const top = 120
+      const bot = 240
+      cx.forEach((x, i) => {
+        const w = 140
+        const wh = (bot - top - 6) * lv[i]
+        a.fillPoly(
+          [
+            [x - w / 2 + 3, bot - wh],
+            [x + w / 2 - 3, bot - wh],
+            [x + w / 2 - 3, bot - 3],
+            [x - w / 2 + 3, bot - 3],
+          ],
+          c.math,
+          0.3 * base,
+        )
+        a.poly(
+          [
+            [x - w / 2, top],
+            [x - w / 2, bot],
+            [x + w / 2, bot],
+            [x + w / 2, top],
+          ],
+          { color: c.ink, width: 3, alpha: base },
+        )
+        flame(a, x - 26, 282, 0.9, base)
+        flame(a, x + 26, 282, 0.9, base)
+        a.text(ml[i], x, 312, { size: 24, weight: 900, align: 'center', color: c.math, alpha: base })
+        // 끓기 시작하면 기포
+        const bt = 7.3 + i * 0.9
+        if (t > bt) {
+          for (let j = 0; j < 5; j++) {
+            const ph = ((t - bt) * 1.1 + j / 5) % 1
+            a.ring(x - 44 + j * 22, bot - 8 - ph * (wh - 16), 5, { color: c.math, width: 2, alpha: 0.9 })
+          }
+        }
+        const g = k(bt, bt + 0.6)
+        if (g > 0.001) a.box(x - bw[i] / 2, 352, bw[i] * g, 22, { fill: c.sci, r: 5 })
+      })
+      a.text('걸린 시간', 30, 363, { size: 22, weight: 900, color: c.sci, alpha: k(7.3, 7.8) })
+      const l1 = k(4.2, 4.8)
+      if (l1 > 0.001)
+        segs(
+          a,
+          [
+            ['조작 변인: ', c.math],
+            ['물의 양', null],
+            ['    통제 변인: ', c.green],
+            ['불 세기 · 처음 온도 · 냄비', null],
+          ],
+          40,
+          418,
+          { size: 22, alpha: l1 },
+        )
+      const l2 = k(7.6, 8.2)
+      if (l2 > 0.001)
+        segs(
+          a,
+          [
+            ['종속 변인: ', c.sci],
+            ['물이 끓기 시작할 때까지 걸린 시간', null],
+          ],
+          40,
+          458,
+          { size: 22, alpha: l2 },
+        )
+    },
+  }
+
+  S['ms1-sustain'] = {
+    len: 11,
+    steps: [
+      [0, '백신 · 비료 · 인쇄술 · 증기 기관으로 삶이 나아졌어요'],
+      [3.5, '화석 연료로 <b>이산화 탄소</b>가 늘고, 플라스틱 쓰레기가 쌓여요'],
+      [7, '<b>지속가능한 발전</b>: 미래 세대 몫을 남기며 지금 필요 채우기'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      a.text('좋아진 점', 40, 44, { size: 26, weight: 900, color: c.green, alpha: k(0, 0.5) })
+      const good = ['백신 → 건강', '비료 → 식량', '인쇄술 → 지식', '증기 기관 → 생산']
+      good.forEach((s, i) => {
+        const x = 40 + (i % 2) * 180
+        const y = 96 + Math.floor(i / 2) * 58
+        chip(a, x, y, s, { size: 22, pad: 10, hi: c.green, alpha: k(0.4 + i * 0.5, 0.9 + i * 0.5) })
+      })
+      a.text('생긴 문제', 440, 44, { size: 26, weight: 900, color: c.red, alpha: k(3.5, 4) })
+      chip(a, 440, 96, '화석 연료 → 이산화 탄소 증가', { size: 22, pad: 10, hi: c.red, alpha: k(3.8, 4.3) })
+      chip(a, 440, 154, '잘 썩지 않는 플라스틱 쓰레기', { size: 22, pad: 10, hi: c.red, alpha: k(4.4, 4.9) })
+      // 저울: 지금 세대 ↔ 미래 세대
+      const th = 0.17 * (k(4.4, 5.4) - k(7.2, 8.2))
+      const P = [400, 300]
+      const L = [P[0] - 200 * Math.cos(th), P[1] + 200 * Math.sin(th)]
+      const R = [P[0] + 200 * Math.cos(th), P[1] - 200 * Math.sin(th)]
+      const bl = k(0, 0.6)
+      a.fillPoly(
+        [
+          [400, 300],
+          [374, 352],
+          [426, 352],
+        ],
+        c.sub,
+        0.8 * bl,
+      )
+      a.line(L[0], L[1], R[0], R[1], { color: c.ink, width: 5, alpha: bl })
+      ;[
+        [L, '지금 세대'],
+        [R, '미래 세대'],
+      ].forEach(([p, s]) => {
+        a.line(p[0] - 60, p[1] + 32, p[0], p[1], { color: c.sub, width: 2, alpha: bl })
+        a.line(p[0] + 60, p[1] + 32, p[0], p[1], { color: c.sub, width: 2, alpha: bl })
+        chip(a, p[0] - 75, p[1] + 52, s, { size: 22, w: 150, h: 40, alpha: bl })
+      })
+      a.text('지속가능한 발전', 400, 244, { size: 26, weight: 900, align: 'center', color: c.green, alpha: k(7.4, 8) })
+      const fix = ['신재생 에너지', '재활용', '생분해성 소재', '에너지 아끼기']
+      const fx = rowXs(a, fix, 22, 14, 400, 10)
+      fix.forEach((s, i) => chip(a, fx[i][0], 446, s, { size: 22, pad: 10, hi: c.green, alpha: k(7.8 + i * 0.3, 8.2 + i * 0.3) }))
+    },
+  }
+
+  // ───── 생물의 구성과 다양성
+  S['ms1-cell'] = {
+    len: 11,
+    steps: [
+      [0, '동물 세포: <b>핵 · 세포막 · 미토콘드리아</b>'],
+      [3.5, '식물 세포에는 <b>세포벽 · 엽록체</b>가 더 있어요'],
+      [7, '동물은 <b>기관계</b>, 식물은 <b>조직계</b> 단계가 있어요'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const ka = k(0, 0.6)
+      const kp = k(3.5, 4.1)
+      const km = k(4.3, 4.9)
+      a.text('동물 세포', 200, 40, { size: 26, weight: 900, align: 'center', alpha: ka })
+      a.fillPoly(ell(200, 172, 140, 98), c.paper2, ka)
+      a.poly(ell(200, 172, 140, 98), { color: c.ink, width: 3, alpha: ka })
+      a.dot(185, 168, { r: 30, color: c.math, alpha: 0.85 * k(0.5, 1) })
+      ;[
+        [105, 130],
+        [275, 125],
+        [285, 215],
+        [115, 215],
+      ].forEach(([x, y]) => a.fillPoly(ell(x, y, 20, 9), c.red, 0.85 * k(1.2, 1.8)))
+      a.text('식물 세포', 600, 40, { size: 26, weight: 900, align: 'center', alpha: kp })
+      a.box(440, 72, 320, 200, { stroke: c.amber, width: 12, r: 6, alpha: Math.max(kp, 0) })
+      a.box(453, 85, 294, 174, { fill: c.paper2, r: 4, alpha: kp })
+      a.box(453, 85, 294, 174, { stroke: c.ink, width: 2, r: 4, alpha: kp })
+      a.dot(600, 172, { r: 28, color: c.math, alpha: 0.85 * kp })
+      ;[
+        [530, 172],
+        [670, 172],
+      ].forEach(([x, y]) => a.fillPoly(ell(x, y, 18, 8), c.red, 0.85 * kp))
+      ;[
+        [500, 115],
+        [700, 115],
+        [500, 230],
+        [700, 230],
+        [600, 112],
+        [600, 236],
+      ].forEach(([x, y]) => a.fillPoly(ell(x, y, 20, 10), c.green, 0.9 * km))
+      // 범례
+      const leg = (x, y, items, al) => {
+        items.forEach(([s, col]) => {
+          a.dot(x + 9, y, { r: 9, color: col, alpha: al })
+          a.text(s, x + 24, y, { size: 22, weight: 800, alpha: al })
+          x += 24 + tw(a, s, 22) + 18
+        })
+      }
+      a.text('모두:', 40, 312, { size: 22, weight: 900, color: c.sub, alpha: ka })
+      leg(
+        100,
+        312,
+        [
+          ['핵', c.math],
+          ['세포막', c.ink],
+          ['미토콘드리아', c.red],
+        ],
+        k(0.5, 1.5),
+      )
+      a.text('식물만:', 450, 312, { size: 22, weight: 900, color: c.sub, alpha: kp })
+      leg(
+        530,
+        312,
+        [
+          ['세포벽', c.amber],
+          ['엽록체', c.green],
+        ],
+        km,
+      )
+      // 구성 단계
+      const rows = [
+        ['동물', ['세포', '조직', '기관', '기관계', '개체'], 3, 380],
+        ['식물', ['세포', '조직', '조직계', '기관', '개체'], 2, 442],
+      ]
+      rows.forEach(([who, list, hiI, y], ri) => {
+        const al = k(7 + ri * 0.8, 7.6 + ri * 0.8)
+        if (al <= 0.001) return
+        a.text(who, 40, y, { size: 24, weight: 900, alpha: al })
+        let x = 110
+        list.forEach((s, i) => {
+          const w = chip(a, x, y, s, {
+            size: 22,
+            pad: 10,
+            h: 42,
+            alpha: al,
+            hi: i === hiI ? c.amber : null,
+            stroke: i === hiI ? c.amber : c.ink,
+            bw: i === hiI ? 3 : 2,
+          })
+          if (i < list.length - 1) a.arrow(x + w + 6, y, x + w + 30, y, { color: c.sub, width: 2, head: 8, alpha: al })
+          x += w + 36
+        })
+      })
+    },
+  }
+
+  S['ms1-classify'] = {
+    len: 12,
+    steps: [
+      [0, '같은 종: 짝짓기로 <b>생식 능력 있는 자손</b>을 낳아요'],
+      [3.5, '기준을 하나씩 물어 무리를 나눠요'],
+      [8.5, '종 → 속 → 과 → 목 → 강 → 문 → 계, 갈수록 <b>범위가 넓어요</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const toks = ['진돗개', '×', '푸들', '→', '강아지', '→', '새끼를 낳아요', '→', '같은 종']
+      const xs = rowXs(a, toks, 22, 8, 400, 10)
+      toks.forEach((s, i) => {
+        const al = k(0.2 + i * 0.25, 0.6 + i * 0.25)
+        if (s === '×' || s === '→')
+          a.text(s, xs[i][0] + xs[i][1] / 2, 48, { size: 24, weight: 900, align: 'center', color: c.sub, alpha: al })
+        else chip(a, xs[i][0], 48, s, { size: 22, pad: 10, h: 40, alpha: al, hi: i === 8 ? c.sci : null })
+      })
+      // 분류 열쇠
+      const Q = [
+        ['핵막이 있나요?', '아니요', '젖산균', '예'],
+        ['몸이 균사로 되어 있나요?', '예', '표고버섯', '아니요'],
+        ['광합성을 하나요?', '아니요', '고양이', '예'],
+        ['뿌리 · 줄기 · 잎이 구별되나요?', '아니요', '미역', '예'],
+      ]
+      const y0 = 122
+      const dy = 65
+      Q.forEach(([q, side, res, down], i) => {
+        const y = y0 + i * dy
+        const al = k(3.6 + i * 1, 4.1 + i * 1)
+        if (al <= 0.001) return
+        chip(a, 40, y, q, { size: 22, w: 310, h: 38, alpha: al })
+        a.arrow(356, y, 462, y, { color: c.sub, width: 2, head: 9, alpha: al })
+        a.text(side, 409, y - 18, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: al })
+        chip(a, 470, y, res, { size: 22, pad: 12, h: 38, hi: c.green, alpha: al })
+        a.arrow(195, y + 21, 195, y + dy - 21, { color: c.sub, width: 2, head: 8, alpha: al })
+        a.text(down, 207, y + dy / 2, { size: 22, weight: 800, color: c.sub, alpha: al })
+      })
+      const sw = tw(a, '소나무', 22) + 24
+      chip(a, 195 - sw / 2, y0 + 4 * dy, '소나무', { size: 22, w: sw, h: 38, hi: c.green, alpha: k(7.6, 8.1) })
+      // 분류 단계
+      const lv = ['종', '속', '과', '목', '강', '문', '계']
+      let x = 40
+      lv.forEach((s, i) => {
+        const w = 42 + i * 8
+        chip(a, x, 452, s, { size: 22, w, h: 40, hi: c.sci, alpha: k(8.6 + i * 0.25, 9 + i * 0.25) })
+        x += w + 10
+      })
+      a.text('범위가 넓어져요 →', x + 6, 452, { size: 22, weight: 900, color: c.sci, alpha: k(10.4, 10.9) })
+    },
+  }
+
+  S['ms1-biodiv'] = {
+    len: 12,
+    steps: [
+      [0, '먹이 관계가 한 줄인 곳과 그물처럼 얽힌 곳'],
+      [4, '개구리가 사라지면? 한 줄이면 뱀이 먹이를 잃어요'],
+      [8, '얽혀 있으면 다른 먹이로 버텨요 → 종이 <b>다양</b>할수록 안정'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const b = k(0, 0.6)
+      const gone = k(4.3, 4.9)
+      a.text('한 줄 먹이 사슬', 190, 40, { size: 26, weight: 900, align: 'center', alpha: b })
+      a.text('얽힌 먹이 그물', 590, 40, { size: 26, weight: 900, align: 'center', alpha: b })
+      const N = {
+        l뱀: [190, 110, '뱀'],
+        l개구리: [190, 190, '개구리'],
+        l메뚜기: [190, 270, '메뚜기'],
+        l풀: [190, 350, '풀'],
+        r뱀: [590, 110, '뱀'],
+        r개구리: [480, 190, '개구리'],
+        r참새: [700, 190, '참새'],
+        r메뚜기: [480, 270, '메뚜기'],
+        r쥐: [700, 270, '쥐'],
+        r풀: [590, 350, '풀'],
+      }
+      const half = {}
+      Object.keys(N).forEach((key) => (half[key] = [(tw(a, N[key][2], 24) + 24) / 2, 22]))
+      const E = [
+        ['l풀', 'l메뚜기'],
+        ['l메뚜기', 'l개구리'],
+        ['l개구리', 'l뱀'],
+        ['r풀', 'r메뚜기'],
+        ['r풀', 'r쥐'],
+        ['r메뚜기', 'r개구리'],
+        ['r메뚜기', 'r참새'],
+        ['r개구리', 'r뱀'],
+        ['r참새', 'r뱀'],
+        ['r쥐', 'r뱀'],
+      ]
+      const kr = k(0.8, 1.6)
+      E.forEach(([p, q]) => {
+        const P = N[p]
+        const Qn = N[q]
+        const s = edgePt(P, Qn, ...half[p])
+        const e = edgePt(Qn, P, ...half[q])
+        const frog = p.includes('개구리') || q.includes('개구리')
+        a.arrow(s[0], s[1], e[0], e[1], { color: c.green, width: 3, head: 10, alpha: kr * (frog ? 1 - 0.75 * gone : 1) })
+      })
+      Object.keys(N).forEach((key) => {
+        const [x, y, s] = N[key]
+        const frog = key.includes('개구리')
+        const sl = key === 'l뱀' ? k(5.2, 5.8) : key === 'r뱀' ? k(8.2, 8.8) : 0
+        const st = sl > 0.5 ? (key === 'l뱀' ? c.red : c.green) : c.ink
+        chipC(a, x, y, s, { size: 24, h: 44, stroke: st, bw: sl > 0.5 ? 4 : 2, alpha: b * (frog ? 1 - 0.6 * gone : 1) })
+        if (frog && gone > 0.001) {
+          const [hw, hh] = half[key]
+          a.line(x - hw, y - hh, x + hw, y + hh, { color: c.red, width: 4, alpha: gone })
+          a.line(x - hw, y + hh, x + hw, y - hh, { color: c.red, width: 4, alpha: gone })
+        }
+      })
+      const sl = k(5.2, 5.8)
+      if (sl > 0.001) {
+        a.text('먹이가 없어요', 190, 72, { size: 22, weight: 900, align: 'center', color: c.red, alpha: sl })
+      }
+      const sr = k(8.2, 8.8)
+      if (sr > 0.001) {
+        a.text('쥐 · 참새를 먹어요', 590, 72, { size: 22, weight: 900, align: 'center', color: c.green, alpha: sr })
+      }
+      a.text('종이 다양하고 먹이 관계가 복잡할수록 생태계가 안정해요', 400, 440, {
+        size: 24,
+        weight: 900,
+        align: 'center',
+        color: c.green,
+        alpha: k(9.2, 9.8),
+      })
+    },
+  }
+
+  // ───── 열
+  S['ms1-heat'] = {
+    len: 11,
+    steps: [
+      [0, '가열하면 입자 운동이 <b>활발</b>해지고 온도가 올라가요'],
+      [4, '열은 <b>높은 온도 → 낮은 온도</b>로: 고체는 <b>전도</b>'],
+      [7, '액체 · 기체는 <b>대류</b>, 물질 없이 오는 것은 <b>복사</b>'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      const b = k(0, 0.5)
+      const heat = k(0.5, 3.5)
+      a.box(60, 50, 300, 160, { fill: c.paper2, r: 8, alpha: b })
+      a.box(60, 50, 300, 160, { stroke: c.ink, width: 3, r: 8, alpha: b })
+      const amp = 1.5 + 6.5 * heat
+      for (let i = 0; i < 18; i++) {
+        const gx = 95 + (i % 6) * 46
+        const gy = 85 + Math.floor(i / 6) * 45
+        const p = jig(i, t, amp)
+        const q = jig(i, t - 0.06, amp)
+        a.line(gx + q[0], gy + q[1], gx + p[0], gy + p[1], { color: c.red, width: 3, alpha: 0.4 * b * heat })
+        a.dot(gx + p[0], gy + p[1], { r: 12, color: heat > 0.5 ? c.red : c.math, alpha: b })
+      }
+      flame(a, 170, 250, 1, k(0.4, 0.8))
+      flame(a, 250, 250, 1, k(0.4, 0.8))
+      thermo(a, 410, 60, 190, 0.25 + 0.6 * heat, c.red, b)
+      a.text(Math.round(20 + 60 * heat) + ' °C', 432, 202, { size: 24, weight: 900, color: c.red, alpha: b })
+      a.text('가열할수록', 520, 80, { size: 26, weight: 800, alpha: k(1, 1.5) })
+      a.text('입자 운동이 활발', 520, 122, { size: 26, weight: 900, color: c.red, alpha: k(1.8, 2.3) })
+      a.text('→ 온도가 올라가요', 520, 164, { size: 26, weight: 800, alpha: k(2.6, 3.1) })
+      // 아래: 전도 · 대류 · 복사
+      const k1 = k(4, 4.5)
+      const k2 = k(7, 7.5)
+      const k3 = k(7.8, 8.3)
+      a.text('전도 (고체)', 160, 290, { size: 24, weight: 900, align: 'center', alpha: k1 })
+      a.text('이웃 입자로 차례로', 160, 320, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: k1 })
+      a.box(55, 388, 210, 24, { fill: c.paper2, r: 6, alpha: k1 })
+      a.box(55, 388, 210, 24, { stroke: c.ink, width: 2, r: 6, alpha: k1 })
+      const front = 8 * a.lin(4.3, 8)
+      for (let i = 0; i < 8; i++) {
+        const f = Math.max(0, Math.min(1, front - i))
+        const p = jig(i + 30, t, 1 + 5 * f)
+        a.dot(72 + i * 25 + p[0], 400 + p[1], { r: 8, color: f > 0.5 ? c.red : c.math, alpha: k1 })
+      }
+      flame(a, 75, 452, 0.9, k1)
+      a.arrow(110, 364, 250, 364, { color: c.red, width: 3, head: 10, alpha: k(5, 5.5) })
+      a.text('대류 (액체 · 기체)', 410, 290, { size: 24, weight: 900, align: 'center', alpha: k2 })
+      a.text('입자가 직접 돌며', 410, 320, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: k2 })
+      a.poly(
+        [
+          [340, 345],
+          [340, 440],
+          [480, 440],
+          [480, 345],
+        ],
+        { color: c.ink, width: 3, alpha: k2 },
+      )
+      a.fillPoly(
+        [
+          [343, 352],
+          [477, 352],
+          [477, 437],
+          [343, 437],
+        ],
+        c.math,
+        0.15 * k2,
+      )
+      const loop = [
+        [375, 425],
+        [375, 368],
+        [445, 368],
+        [445, 425],
+      ]
+      if (k2 > 0.001) {
+        a.arrow(375, 425, 375, 372, { color: c.red, width: 3, head: 10, alpha: k2 })
+        a.arrow(379, 368, 441, 368, { color: c.red, width: 3, head: 10, alpha: k2 })
+        a.arrow(445, 368, 445, 421, { color: c.math, width: 3, head: 10, alpha: k2 })
+        a.arrow(441, 425, 379, 425, { color: c.math, width: 3, head: 10, alpha: k2 })
+        const per = [57, 70, 57, 70]
+        const tot = per.reduce((p, q) => p + q, 0)
+        for (let j = 0; j < 6; j++) {
+          let d = (t * 60 + (j * tot) / 6) % tot
+          let s = 0
+          while (d > per[s]) {
+            d -= per[s]
+            s++
+          }
+          const A = loop[s]
+          const B = loop[(s + 1) % 4]
+          const u = d / per[s]
+          a.dot(A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, { r: 6, color: s < 2 ? c.red : c.math, alpha: k2 })
+        }
+      }
+      flame(a, 375, 474, 0.9, k2)
+      a.text('복사', 660, 290, { size: 24, weight: 900, align: 'center', alpha: k3 })
+      a.text('물질 없이 바로', 660, 320, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: k3 })
+      a.dot(585, 400, { r: 28, color: c.sci, alpha: k3 })
+      a.box(715, 365, 45, 70, { fill: c.paper2, r: 6, alpha: k3 })
+      a.box(715, 365, 45, 70, { stroke: c.ink, width: 2, r: 6, alpha: k3 })
+      ;[375, 400, 425].forEach((y, j) =>
+        a.arrow(622, 400 + (y - 400) * 0.5, 706, y, {
+          color: c.red,
+          width: 3,
+          head: 10,
+          dash: [8, 6],
+          alpha: k(8 + j * 0.2, 8.4 + j * 0.2),
+        }),
+      )
+    },
+  }
+
+  S['ms1-heateq'] = {
+    len: 11,
+    steps: [
+      [0, '뜨거운 A(70 °C)와 차가운 B(10 °C)를 맞대요'],
+      [2.5, '열이 A → B로: A는 내려가고 B는 올라가요'],
+      [7, '같은 온도가 되면 더 변하지 않아요 → <b>열평형</b>'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      const tau = Math.max(0, t - 2.5)
+      const d = 30 * Math.exp(-0.6 * tau)
+      const TA = 40 + d
+      const TB = 40 - d
+      const b = k(0, 0.5)
+      ;[
+        [140, TA, c.red, 'A'],
+        [410, TB, c.math, 'B'],
+      ].forEach(([x, T, col, nm], bi) => {
+        a.box(x, 62, 250, 120, { fill: c.paper2, r: 6, alpha: b })
+        a.box(x, 62, 250, 120, { stroke: col, width: 3, r: 6, alpha: b })
+        const amp = 1 + T / 9
+        for (let i = 0; i < 12; i++) {
+          const gx = x + 40 + (i % 4) * 57
+          const gy = 92 + Math.floor(i / 4) * 30
+          const p = jig(i + bi * 20, t, amp)
+          a.dot(gx + p[0], gy + p[1], { r: 10, color: col, alpha: b })
+        }
+        a.text(nm + '  ' + Math.round(T) + ' °C', x + 125, 204, { size: 26, weight: 900, align: 'center', color: col, alpha: b })
+      })
+      const fl = k(2.5, 3) * Math.max(0.12, d / 30)
+      a.arrow(350, 40, 440, 40, { color: c.red, width: 5, head: 14, alpha: fl })
+      a.text('열', 456, 40, { size: 24, weight: 900, color: c.red, alpha: fl })
+      // 그래프
+      const gx0 = 120
+      const gx1 = 680
+      const gy0 = 240
+      const gy1 = 420
+      const sy = (T) => gy1 - ((T - 0) / 80) * (gy1 - gy0)
+      const sx = (u) => gx0 + (u / 8.5) * (gx1 - gx0)
+      const kg = k(0.3, 0.8)
+      a.line(gx0, gy1, gx1 + 10, gy1, { color: c.sub, width: 2, alpha: kg })
+      a.line(gx0, gy1, gx0, gy0 - 10, { color: c.sub, width: 2, alpha: kg })
+      ;[70, 40, 10].forEach((T) => {
+        a.text(T + ' °C', gx0 - 10, sy(T), { size: 22, weight: 800, align: 'right', color: c.sub, alpha: kg })
+        a.line(gx0, sy(T), gx1, sy(T), { color: c.rule, width: 1, alpha: 0.6 * kg, dash: [4, 6] })
+      })
+      a.text('시간', 760, gy1, { size: 22, weight: 800, align: 'right', color: c.sub, alpha: kg })
+      const end = Math.min(tau, 8.5)
+      const ptsA = []
+      const ptsB = []
+      for (let i = 0; i <= 60; i++) {
+        const u = (end * i) / 60
+        const dd = 30 * Math.exp(-0.6 * u)
+        ptsA.push([sx(u), sy(40 + dd)])
+        ptsB.push([sx(u), sy(40 - dd)])
+      }
+      if (kg > 0.001) {
+        a.poly(ptsA, { color: c.red, width: 4, alpha: kg })
+        a.poly(ptsB, { color: c.math, width: 4, alpha: kg })
+      }
+      a.text('열평형', gx1 + 12, sy(40), { size: 22, weight: 900, color: c.green, alpha: k(7.3, 7.9) })
+      a.text('질량이 같은 같은 물질, 잃은 열량 = 얻은 열량', 400, 460, {
+        size: 22,
+        weight: 800,
+        align: 'center',
+        color: c.sub,
+        alpha: k(8, 8.6),
+      })
+    },
+  }
+
+  S['ms1-spheat'] = {
+    len: 11,
+    steps: [
+      [0, '같은 질량의 A, B에 <b>같은 열량</b>을 줘요'],
+      [3, '비열이 작은 B가 온도가 더 많이 올라요'],
+      [6.5, '가열하면 늘어나요. 바이메탈은 <b>덜 늘어나는 쪽</b>으로 휘어요'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const b = k(0, 0.5)
+      const h = k(0.8, 5.5)
+      const TA = 20 + 15 * h
+      const TB = 20 + 30 * h
+      ;[
+        [70, TA, c.math, 'A: 비열 큼', 225],
+        [260, TB, c.red, 'B: 비열 작음', 415],
+      ].forEach(([x, T, col, lab, thx]) => {
+        a.fillPoly(
+          [
+            [x + 3, 120],
+            [x + 137, 120],
+            [x + 137, 197],
+            [x + 3, 197],
+          ],
+          col,
+          0.25 * b,
+        )
+        a.poly(
+          [
+            [x, 80],
+            [x, 200],
+            [x + 140, 200],
+            [x + 140, 80],
+          ],
+          { color: c.ink, width: 3, alpha: b },
+        )
+        flame(a, x + 45, 240, 0.9, b)
+        flame(a, x + 95, 240, 0.9, b)
+        a.text(lab, x + 70, 266, { size: 22, weight: 900, align: 'center', color: col, alpha: b })
+        thermo(a, thx, 80, 190, T / 60, col, b)
+        a.text(Math.round(T) + ' °C', thx, 56, { size: 24, weight: 900, align: 'center', color: col, alpha: b })
+      })
+      const kf = k(3.2, 3.8)
+      a.box(460, 60, 315, 150, { fill: c.paper2, r: 10, alpha: kf })
+      a.box(460, 60, 315, 150, { stroke: c.sci, width: 2, r: 10, alpha: kf })
+      a.text('열량 = 비열 × 질량 × 온도 변화', 617, 92, { size: 22, weight: 900, align: 'center', alpha: kf })
+      a.text('같은 열량이면', 617, 140, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: kf })
+      a.text('비열이 클수록 덜 변해요', 617, 178, { size: 22, weight: 900, align: 'center', color: c.sci, alpha: kf })
+      // 바이메탈
+      const kb = k(6.5, 7)
+      const kap = (1 / 350) * k(7.2, 9.5)
+      const L = 300
+      const x0 = 80
+      const y0 = 340
+      const up = []
+      const dn = []
+      for (let i = 0; i <= 40; i++) {
+        const s = (L * i) / 40
+        const th = kap * s
+        const px = kap > 1e-6 ? x0 + Math.sin(th) / kap : x0 + s
+        const py = kap > 1e-6 ? y0 + (1 - Math.cos(th)) / kap : y0
+        const nx = -Math.sin(th)
+        const ny = Math.cos(th)
+        up.push([px - 7 * nx, py - 7 * ny])
+        dn.push([px + 7 * nx, py + 7 * ny])
+      }
+      a.box(58, 300, 22, 110, { fill: c.sub, r: 3, alpha: kb })
+      a.poly(up, { color: c.red, width: 13, alpha: kb })
+      a.poly(dn, { color: c.math, width: 13, alpha: kb })
+      flame(a, 180, 440, 1, k(7, 7.4))
+      a.text('구리: 많이 늘어나요', 470, 330, { size: 24, weight: 900, color: c.red, alpha: kb })
+      a.text('철: 덜 늘어나요', 470, 372, { size: 24, weight: 900, color: c.math, alpha: kb })
+      a.text('→ 철 쪽으로 휘어요', 470, 420, { size: 24, weight: 900, alpha: k(9, 9.5) })
+      a.text('입자 크기는 그대로예요', 470, 460, { size: 22, weight: 800, color: c.sub, alpha: k(9.5, 10) })
+    },
+  }
+
+  // ───── 물질의 상태 변화
+  S['ms1-state'] = {
+    len: 12,
+    steps: [
+      [0, '고체: 입자가 <b>규칙적</b>으로 빽빽, 제자리에서 떨려요'],
+      [3, '액체: 배열이 불규칙, 자리를 바꾸며 움직여요'],
+      [6, '기체: 입자 사이가 매우 멀고, 자유롭게 날아다녀요'],
+      [9, '입자의 수 · 크기 · 질량은 그대로, <b>거리</b>만 달라요'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      const X = [40, 290, 540]
+      const al = [k(0, 0.6), k(3, 3.6), k(6, 6.6)]
+      const names = [
+        ['고체', '모양 일정', '부피 일정'],
+        ['액체', '모양 변함', '부피 일정'],
+        ['기체', '모양 변함', '부피 변함'],
+      ]
+      X.forEach((x, s) => {
+        if (al[s] <= 0.001) return
+        if (s === 1)
+          a.fillPoly(
+            [
+              [x + 3, 214],
+              [x + 217, 214],
+              [x + 217, 297],
+              [x + 3, 297],
+            ],
+            c.math,
+            0.12 * al[s],
+          )
+        a.box(x, 60, 220, 240, { stroke: c.ink, width: 3, r: 8, alpha: al[s] })
+        a.text(names[s][0], x + 110, 334, { size: 28, weight: 900, align: 'center', alpha: al[s] })
+        a.text(names[s][1], x + 110, 374, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: al[s] })
+        a.text(names[s][2], x + 110, 406, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: al[s] })
+      })
+      const r = 12
+      // 고체 4 × 4
+      for (let i = 0; i < 16; i++) {
+        const p = jig(i, t, 2)
+        a.dot(X[0] + 68 + (i % 4) * 28 + p[0], 282 - Math.floor(i / 4) * 28 + p[1], { r, color: c.math, alpha: al[0] })
+      }
+      // 액체: 아래쪽에 불규칙하게, 천천히 자리를 옮김
+      const rowsL = [6, 5, 5]
+      let n = 0
+      rowsL.forEach((cnt, ri) => {
+        for (let j = 0; j < cnt; j++) {
+          const bx = X[1] + 28 + j * 33 + (ri % 2) * 16 + (rnd(n, 7) - 0.5) * 8
+          const by = 282 - ri * 26 + (rnd(n, 8) - 0.5) * 6
+          const dx = 6 * Math.sin(t * 1.1 + n * 1.3)
+          const dy = 3 * Math.cos(t * 1.4 + n * 0.7)
+          a.dot(bx + dx, by + dy, { r, color: c.math, alpha: al[1] })
+          n++
+        }
+      })
+      gas(a, 16, X[2] + 4, 64, 212, 232, { r, sp: 170, color: c.math, alpha: al[2] })
+      a.text('입자의 수 · 크기 · 질량은 그대로, 입자 사이 거리만 달라요', 400, 456, {
+        size: 24,
+        weight: 900,
+        align: 'center',
+        color: c.sci,
+        alpha: k(9.2, 9.8),
+      })
+    },
+  }
+
+  S['ms1-statechange'] = {
+    len: 11,
+    steps: [
+      [0, '고체 · 액체 · 기체 사이의 상태 변화는 6가지'],
+      [3.5, '열을 <b>흡수</b>하면 입자 운동이 활발, <b>방출</b>하면 둔해져요'],
+      [7.5, '상태가 변하는 동안은 온도가 <b>일정</b>해요'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const V = { 고체: [80, 400], 액체: [380, 400], 기체: [230, 120] }
+      const cen = [230, 307]
+      const b = k(0, 0.6)
+      const kc = k(3.5, 4.2)
+      const HW = [44, 26]
+      // [from, to, 이름, 흡수?]
+      const edges = [
+        ['고체', '액체', '융해', '응고'],
+        ['액체', '기체', '기화', '액화'],
+        ['고체', '기체', '승화', '승화(증착)'],
+      ]
+      edges.forEach(([f, to, absN, relN], ei) => {
+        const P = V[f]
+        const Q = V[to]
+        const dx = Q[0] - P[0]
+        const dy = Q[1] - P[1]
+        const L = Math.hypot(dx, dy)
+        let nx = -dy / L
+        let ny = dx / L
+        const mx = (P[0] + Q[0]) / 2
+        const my = (P[1] + Q[1]) / 2
+        if (nx * (mx - cen[0]) + ny * (my - cen[1]) < 0) {
+          nx = -nx
+          ny = -ny
+        }
+        const al = b * k(0.4 + ei * 0.5, 0.9 + ei * 0.5)
+        // 안쪽: 흡수(f → to), 바깥쪽: 방출(to → f)
+        const s1 = edgePt(P, Q, ...HW, 6)
+        const e1 = edgePt(Q, P, ...HW, 6)
+        const off = 11
+        const inn = [-nx * off, -ny * off]
+        const out = [nx * off, ny * off]
+        const colA = kc > 0.5 ? c.red : c.sub
+        const colR = kc > 0.5 ? c.math : c.sub
+        a.arrow(s1[0] + inn[0], s1[1] + inn[1], e1[0] + inn[0], e1[1] + inn[1], { color: colA, width: 4, head: 12, alpha: al })
+        a.arrow(e1[0] + out[0], e1[1] + out[1], s1[0] + out[0], s1[1] + out[1], { color: colR, width: 4, head: 12, alpha: al })
+        const din = ei === 0 ? 32 : 40
+        const dout = ei === 2 ? 72 : ei === 0 ? 34 : 46
+        a.text(absN, mx - nx * din, my - ny * din, { size: 22, weight: 900, align: 'center', color: colA, alpha: al })
+        a.text(relN, mx + nx * dout, my + ny * dout, { size: 22, weight: 900, align: 'center', color: colR, alpha: al })
+      })
+      Object.keys(V).forEach((nm) => chipC(a, V[nm][0], V[nm][1], nm, { size: 26, w: 88, h: 52, alpha: b }))
+      a.text('→ 흡수: 주변이 시원해져요', 40, 40, { size: 22, weight: 900, color: c.red, alpha: kc })
+      a.text('→ 방출: 주변이 따뜻해져요', 40, 72, { size: 22, weight: 900, color: c.math, alpha: kc })
+      // 가열 곡선
+      const kg = k(7.5, 8)
+      const gx = 490
+      a.text('계속 가열할 때 온도', 490, 96, { size: 22, weight: 900, alpha: kg })
+      a.line(gx, 400, 770, 400, { color: c.sub, width: 2, alpha: kg })
+      a.line(gx, 400, gx, 125, { color: c.sub, width: 2, alpha: kg })
+      a.text('시간', 770, 422, { size: 22, weight: 800, align: 'right', color: c.sub, alpha: kg })
+      const pts = [
+        [gx, 375],
+        [gx + 40, 320],
+        [gx + 110, 320],
+        [gx + 150, 220],
+        [gx + 240, 220],
+        [gx + 275, 160],
+      ]
+      if (kg > 0.001) {
+        const p = a.lin(8, 10.2)
+        const seg = []
+        for (let i = 0; i < pts.length - 1; i++)
+          for (let j = 0; j < 10; j++)
+            seg.push([pts[i][0] + ((pts[i + 1][0] - pts[i][0]) * j) / 10, pts[i][1] + ((pts[i + 1][1] - pts[i][1]) * j) / 10])
+        seg.push(pts[pts.length - 1])
+        a.poly(seg, { color: c.ink, width: 4, p: Math.max(0.02, p) })
+        const k1 = k(8.7, 9.1)
+        const k2 = k(9.6, 10)
+        a.line(gx + 40, 320, gx + 110, 320, { color: c.red, width: 7, alpha: k1 })
+        a.line(gx + 150, 220, gx + 240, 220, { color: c.red, width: 7, alpha: k2 })
+        a.text('녹는 동안', gx + 78, 346, { size: 22, weight: 900, align: 'center', color: c.red, alpha: k1 })
+        a.text('끓는 동안', gx + 198, 246, { size: 22, weight: 900, align: 'center', color: c.red, alpha: k2 })
+      }
+      a.text('이 동안 온도가 일정해요', 630, 460, { size: 22, weight: 900, align: 'center', color: c.red, alpha: k(10, 10.5) })
+    },
+  }
+
+  // ───── 힘의 작용
+  S['ms1-force'] = {
+    len: 11,
+    steps: [
+      [0, '힘의 화살표: 시작점 = <b>작용점</b>, 방향, 길이 = <b>크기</b>'],
+      [3.5, '용수철이 <b>늘어난 길이</b>는 매단 무게에 비례해요'],
+      [7, '질량 3 kg은 어디서나 같고, 무게는 달에서 <b>1/6</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const b = k(0, 0.5)
+      a.line(50, 210, 390, 210, { color: c.sub, width: 3, alpha: b })
+      a.box(90, 140, 110, 70, { fill: c.paper2, r: 6, alpha: b })
+      a.box(90, 140, 110, 70, { stroke: c.ink, width: 2, r: 6, alpha: b })
+      a.text('상자', 145, 175, { size: 22, weight: 800, align: 'center', alpha: b })
+      const pa = k(0.5, 1.5)
+      if (pa > 0.001) a.arrow(200, 175, 350, 175, { color: c.red, width: 5, head: 14, p: pa })
+      a.dot(200, 175, { r: 7, color: c.sci, alpha: k(0.5, 0.9) })
+      a.text('10 N', 275, 150, { size: 24, weight: 900, align: 'center', color: c.red, alpha: k(1.5, 2) })
+      a.text('방향', 350, 146, { size: 22, weight: 900, align: 'center', color: c.red, alpha: k(1.8, 2.2) })
+      a.line(200, 194, 350, 194, { color: c.sub, width: 2, dash: [5, 5], alpha: k(2.2, 2.6) })
+      a.text('작용점', 200, 236, { size: 22, weight: 900, align: 'center', color: c.sci, alpha: k(1, 1.4) })
+      a.text('길이 = 크기', 305, 236, { size: 22, weight: 900, align: 'center', color: c.red, alpha: k(2.2, 2.6) })
+      // 용수철
+      const ks = k(3.5, 4)
+      a.line(460, 45, 770, 45, { color: c.ink, width: 4, alpha: ks })
+      const sx = [510, 615, 720]
+      const wN = [0, 2, 4]
+      a.line(470, 115, 760, 115, { color: c.sub, width: 2, dash: [5, 5], alpha: ks })
+      sx.forEach((x, i) => {
+        const al = k(3.8 + i * 0.6, 4.3 + i * 0.6)
+        const e = 18 * wN[i] * al
+        const yEnd = 115 + e
+        spring(a, x, 45, yEnd, { alpha: ks })
+        if (wN[i]) {
+          chip(a, x - 30, yEnd + 18, wN[i] + ' N', { size: 22, w: 60, h: 36, hi: c.sci, alpha: al })
+          a.line(x + 40, 115, x + 40, yEnd, { color: c.red, width: 4, alpha: al })
+        } else a.text('0 N', x, 140, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: ks })
+      })
+      a.text('무게 2배 → 늘어난 길이 2배', 615, 246, { size: 22, weight: 900, align: 'center', color: c.red, alpha: k(5.6, 6.1) })
+      // 지구와 달
+      const km = k(7, 7.5)
+      ;[
+        [100, '지구에서', 29.4, 1],
+        [450, '달에서', 4.9, 2],
+      ].forEach(([x, nm, wv, j]) => {
+        const al = k(7 + (j - 1) * 0.8, 7.5 + (j - 1) * 0.8)
+        if (al <= 0.001) return
+        a.text(nm, x, 296, { size: 26, weight: 900, alpha: al })
+        a.box(x, 318, 56, 92, { stroke: c.ink, width: 2, r: 8, alpha: al })
+        const yEnd = 346 + (wv === 29.4 ? 54 : 9)
+        spring(a, x + 28, 322, yEnd, { alpha: al })
+        a.line(x + 28, yEnd, x + 28, 420, { color: c.ink, width: 2, alpha: al })
+        chip(a, x - 6, 440, '3 kg', { size: 22, w: 68, h: 36, hi: c.math, alpha: al })
+        a.text('무게 ' + wv + ' N', x + 90, 350, { size: 24, weight: 900, color: c.red, alpha: al })
+        a.text('질량 3 kg', x + 90, 400, { size: 24, weight: 900, color: c.math, alpha: al })
+      })
+      a.text('3 × 9.8 = 29.4', 250, 452, { size: 22, weight: 800, color: c.sub, alpha: km })
+      a.text('29.4 ÷ 6 = 4.9', 600, 452, { size: 22, weight: 800, color: c.sub, alpha: k(8.2, 8.7) })
+    },
+  }
+
+  S['ms1-friction'] = {
+    len: 11,
+    steps: [
+      [0, '마찰력은 움직이는 방향과 <b>반대</b>로, 접촉면에서'],
+      [3.5, '접촉면이 <b>거칠수록</b> 마찰력이 커요'],
+      [7, '물속에서 가벼워진 만큼이 <b>부력</b>, 위쪽으로 작용'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const panels = [
+        [40, '매끄러운 면', 40, 40, k(0, 0.5)],
+        [420, '거친 면', 90, 15, k(3.5, 4)],
+      ]
+      panels.forEach(([px, nm, fr, mv, al]) => {
+        if (al <= 0.001) return
+        a.text(nm, px + 170, 50, { size: 26, weight: 900, align: 'center', alpha: al })
+        if (fr > 50) {
+          const pts = []
+          for (let x = px + 10, i = 0; x <= px + 340; x += 10, i++) pts.push([x, 180 + (i % 2 ? 6 : 0)])
+          a.poly(pts, { color: c.ink, width: 3, alpha: al })
+        } else a.line(px + 10, 180, px + 340, 180, { color: c.ink, width: 3, alpha: al })
+        const bx = px + 30 + mv * a.lin(1, 10)
+        a.box(bx, 120, 110, 58, { fill: c.paper2, r: 6, alpha: al })
+        a.box(bx, 120, 110, 58, { stroke: c.ink, width: 2, r: 6, alpha: al })
+        a.arrow(bx + 110, 149, bx + 210, 149, { color: c.math, width: 4, head: 12, alpha: al })
+        a.text('당기는 힘', bx + 160, 100, { size: 22, weight: 800, align: 'center', color: c.math, alpha: al })
+        a.arrow(bx + 55, 200, bx + 55 - fr, 200, { color: c.red, width: 5, head: 13, alpha: al })
+        a.text('마찰력', bx + 55 - fr / 2, 228, { size: 22, weight: 900, align: 'center', color: c.red, alpha: al })
+      })
+      // 부력
+      const kb = k(7, 7.5)
+      if (kb <= 0.001) return
+      a.line(80, 268, 720, 268, { color: c.ink, width: 4, alpha: kb })
+      ;[
+        [200, '10 N', '공기 중', false],
+        [520, '7 N', '물속', true],
+      ].forEach(([x, rd, nm, inW], j) => {
+        const al = k(7 + j * 0.6, 7.5 + j * 0.6)
+        a.line(x, 268, x, 284, { color: c.ink, width: 2, alpha: al })
+        a.box(x - 20, 284, 40, 62, { stroke: c.ink, width: 2, r: 6, alpha: al })
+        spring(a, x, 288, inW ? 324 : 336, { alpha: al })
+        a.line(x, inW ? 324 : 336, x, 380, { color: c.ink, width: 2, alpha: al })
+        a.text(rd, x + 34, 315, { size: 24, weight: 900, color: c.red, alpha: al })
+        if (inW) {
+          a.fillPoly(
+            [
+              [443, 372],
+              [597, 372],
+              [597, 461],
+              [443, 461],
+            ],
+            c.math,
+            0.2 * al,
+          )
+          a.poly(
+            [
+              [440, 350],
+              [440, 464],
+              [600, 464],
+              [600, 350],
+            ],
+            { color: c.ink, width: 3, alpha: al },
+          )
+        }
+        a.fillPoly(ell(x, 404, 30, 24), c.sub, 0.85 * al)
+        if (!inW) a.text(nm, x - 40, 404, { size: 22, weight: 800, align: 'right', color: c.sub, alpha: al })
+      })
+      const kf = k(8.6, 9.1)
+      a.arrow(640, 455, 640, 380, { color: c.green, width: 5, head: 13, alpha: kf })
+      a.text('부력', 656, 410, { size: 24, weight: 900, color: c.green, alpha: kf })
+      a.text('물속', 656, 446, { size: 22, weight: 800, color: c.sub, alpha: kf })
+      a.text('부력 = 10 − 7 = 3 N', 60, 462, { size: 24, weight: 900, color: c.green, alpha: k(9.3, 9.8) })
+    },
+  }
+
+  // ───── 기체의 성질
+  S['ms1-gas'] = {
+    len: 11,
+    steps: [
+      [0, '압력 = 누르는 힘 ÷ 힘을 받는 넓이'],
+      [3.5, '같은 무게라도 넓이가 좁으면 더 깊이 눌려요'],
+      [7, '기체 입자가 벽에 <b>부딪혀</b> 모든 방향으로 압력이 생겨요'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      const b = k(0, 0.5)
+      a.text('압력 = 힘 ÷ 넓이', 210, 60, { size: 30, weight: 900, align: 'center', color: c.sci, alpha: b })
+      a.text('같은 벽돌, 놓는 면만 달라요', 210, 112, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: k(0.6, 1.1) })
+      const dp = k(3.6, 5)
+      const sp = [
+        [50, 190, 60, 180, 8, '넓은 면', '얕게'],
+        [230, 370, 280, 320, 26, '좁은 면', '깊게'],
+      ]
+      sp.forEach(([x0, x1, bx0, bx1, dmax, lab, dep], i) => {
+        const d = dmax * dp
+        a.fillPoly(
+          [
+            [x0, 300],
+            [bx0, 300],
+            [bx0, 300 + d],
+            [bx1, 300 + d],
+            [bx1, 300],
+            [x1, 300],
+            [x1, 370],
+            [x0, 370],
+          ],
+          c.amber,
+          0.3 * b,
+        )
+        a.poly(
+          [
+            [x0, 300],
+            [bx0, 300],
+            [bx0, 300 + d],
+            [bx1, 300 + d],
+            [bx1, 300],
+            [x1, 300],
+            [x1, 370],
+            [x0, 370],
+            [x0, 300],
+          ],
+          { color: c.amber, width: 2, alpha: b },
+        )
+        const bh = i === 0 ? 40 : 120
+        a.box(bx0, 300 + d - bh, bx1 - bx0, bh, { fill: c.red, r: 3, alpha: 0.75 * b })
+        a.text(lab, (x0 + x1) / 2, 400, { size: 22, weight: 800, align: 'center', alpha: b })
+        a.text(dep, (x0 + x1) / 2, 436, { size: 24, weight: 900, align: 'center', color: i ? c.red : c.math, alpha: dp })
+      })
+      // 기체 상자
+      const kg = k(6.6, 7.2)
+      const X = 440
+      const Y = 90
+      const W = 300
+      const H = 290
+      a.text('기체의 압력', X, 44, { size: 26, weight: 900, alpha: kg })
+      a.box(X, Y, W, H, { stroke: c.ink, width: 3, r: 6, alpha: kg })
+      if (kg > 0.001) {
+        const r = 9
+        for (let i = 0; i < 14; i++) {
+          const d = t * 220
+          const p = flyPos(i, d, X, Y, W, H, r)
+          const q = flyPos(i, Math.max(0, t - 0.1) * 220, X, Y, W, H, r)
+          if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 60) a.line(q[0], q[1], p[0], p[1], { color: c.math, width: 3, alpha: 0.35 * kg })
+          a.dot(p[0], p[1], { r, color: c.math, alpha: kg })
+          // 벽에 닿는 곳 표시
+          if (p[0] - X < r + 5) a.line(X, p[1] - 12, X, p[1] + 12, { color: c.red, width: 6, alpha: kg })
+          if (X + W - p[0] < r + 5) a.line(X + W, p[1] - 12, X + W, p[1] + 12, { color: c.red, width: 6, alpha: kg })
+          if (p[1] - Y < r + 5) a.line(p[0] - 12, Y, p[0] + 12, Y, { color: c.red, width: 6, alpha: kg })
+          if (Y + H - p[1] < r + 5) a.line(p[0] - 12, Y + H, p[0] + 12, Y + H, { color: c.red, width: 6, alpha: kg })
+        }
+      }
+      const ka = k(8, 8.6)
+      a.arrow(X + W / 2 + 60, Y - 4, X + W / 2 + 60, Y - 34, { color: c.red, width: 4, head: 11, alpha: ka })
+      a.arrow(X + W / 2, Y + H + 4, X + W / 2, Y + H + 34, { color: c.red, width: 4, head: 11, alpha: ka })
+      a.arrow(X - 4, Y + H / 2, X - 34, Y + H / 2, { color: c.red, width: 4, head: 11, alpha: ka })
+      a.arrow(X + W + 4, Y + H / 2, X + W + 34, Y + H / 2, { color: c.red, width: 4, head: 11, alpha: ka })
+      a.text('모든 방향으로', X + W / 2, 452, { size: 22, weight: 900, align: 'center', color: c.red, alpha: k(8.6, 9.1) })
+    },
+  }
+
+  S['ms1-gaslaw'] = {
+    len: 12,
+    steps: [
+      [0, '온도 일정, 눌러서 <b>압력 2배</b> → 부피 1/2 (보일 법칙)'],
+      [4, '압력 일정, <b>가열</b>하면 입자가 빨라져 부피가 늘어요 (샤를 법칙)'],
+      [8, '어느 쪽이든 입자의 수와 크기는 그대로예요'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      const n = 10
+      const r = 8
+      // 실린더 그리기: 안쪽 x0~x1, 바닥 yb, 피스톤 py
+      const cyl = (x0, x1, yb, py, al, nw) => {
+        a.poly(
+          [
+            [x0 - 4, 120],
+            [x0 - 4, yb + 4],
+            [x1 + 4, yb + 4],
+            [x1 + 4, 120],
+          ],
+          { color: c.ink, width: 4, alpha: al },
+        )
+        a.box(x0, py, x1 - x0, 14, { fill: c.sub, r: 3, alpha: al })
+        for (let i = 0; i < nw; i++) chip(a, (x0 + x1) / 2 - 36, py - 16 - i * 32, '추', { size: 22, w: 72, h: 30, alpha: al })
+      }
+      // 보일
+      const b = k(0, 0.5)
+      a.text('보일 법칙', 155, 40, { size: 28, weight: 900, align: 'center', alpha: b })
+      a.text('온도 일정', 155, 76, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: b })
+      const kp = k(1, 3)
+      const pyB = 190 + 113 * kp
+      const nw = k(0.6, 1) > 0.5 ? 2 : 1
+      cyl(80, 230, 430, pyB, b, nw)
+      gas(a, n, 80, pyB + 14, 150, 430 - pyB - 14, { r, sp: 130, color: c.math, alpha: b })
+      a.text('압력 ×2', 250, 270, { size: 24, weight: 900, color: c.red, alpha: k(2, 2.5) })
+      a.text('부피 ×1/2', 250, 312, { size: 24, weight: 900, color: c.math, alpha: k(3, 3.5) })
+      a.text('압력 × 부피 = 일정', 155, 462, { size: 22, weight: 900, align: 'center', color: c.sci, alpha: k(3.3, 3.8) })
+      // 샤를
+      const s = k(4, 4.5)
+      a.text('샤를 법칙', 550, 40, { size: 28, weight: 900, align: 'center', alpha: s })
+      a.text('압력 일정', 550, 76, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: s })
+      const kh = k(4.6, 7.6)
+      const pyC = 280 - 90 * kh
+      if (s > 0.001) {
+        cyl(475, 625, 400, pyC, s, 1)
+        const dist = (tt) => {
+          let d = 0
+          for (let u = 0; u < tt; u += 0.05) d += 0.05 * (80 + 200 * a.ease((u - 4.6) / 3))
+          return d
+        }
+        gas(a, n, 475, pyC + 14, 150, 400 - pyC - 14, { r, dist, color: kh > 0.5 ? c.red : c.math, alpha: s })
+        flame(a, 520, 444, 1, k(4.4, 4.8))
+        flame(a, 580, 444, 1, k(4.4, 4.8))
+      }
+      a.text('온도 ↑', 650, 230, { size: 24, weight: 900, color: c.red, alpha: k(5, 5.5) })
+      a.text('부피 ↑', 650, 272, { size: 24, weight: 900, color: c.math, alpha: k(6.5, 7) })
+      a.text('입자 수 · 크기는 그대로', 400, 466, { size: 22, weight: 900, align: 'center', color: c.sci, alpha: k(8.4, 9) })
+    },
+  }
+
+  // ───── 태양계
+  S['ms1-earthmoon'] = {
+    len: 12,
+    steps: [
+      [0, '달은 햇빛을 반사해요. 밝은 쪽은 언제나 <b>태양 쪽</b>'],
+      [3.5, '삭 → 상현달(<b>오른쪽</b> 반) → 보름달(망)'],
+      [7.5, '→ 하현달(<b>왼쪽</b> 반) → 다시 삭, 약 한 달'],
+      [10, '일식은 <b>삭</b>일 때, 월식은 <b>망</b>일 때 일어나요'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const E = [400, 260]
+      const R = 130
+      const b = k(0, 0.6)
+      ;[200, 260, 320].forEach((y) => a.arrow(775, y, 705, y, { color: c.sci, width: 4, head: 12, alpha: b }))
+      a.text('햇빛', 740, 160, { size: 24, weight: 900, align: 'center', color: c.sci, alpha: b })
+      a.poly(ell(E[0], E[1], R, R, 72), { color: c.sub, width: 2, dash: [6, 8], alpha: b })
+      // 공전 방향 표시
+      const ang = PI / 4
+      a.arrow(
+        E[0] + R * Math.cos(ang + 0.15),
+        E[1] - R * Math.sin(ang + 0.15),
+        E[0] + R * Math.cos(ang + 0.35),
+        E[1] - R * Math.sin(ang + 0.35),
+        { color: c.sub, width: 3, head: 12, alpha: b },
+      )
+      // 지구: 태양 쪽(오른쪽) 낮
+      a.dot(E[0], E[1], { r: 32, color: c.math, alpha: b })
+      a.fillPoly(ell(E[0], E[1], 32, 32, 24, PI / 2, (3 * PI) / 2), c.ink, 0.45 * b)
+      a.text('지구', E[0], E[1] + 54, { size: 22, weight: 900, align: 'center', alpha: b })
+      // 공전하는 달 (위에서 볼 때 시계 반대 방향)
+      const phi = 2 * PI * a.lin(1, 11)
+      const mx = E[0] + R * Math.cos(phi)
+      const my = E[1] - R * Math.sin(phi)
+      moon(a, mx, my, 16, 1, b)
+      // 지구에서 본 모양
+      const icons = [
+        [0, 640, 260, null, '삭', [640, 300]],
+        [PI / 2, 400, 58, 1, '상현달', [470, 58]],
+        [PI, 165, 260, 0, '보름달', [165, 300]],
+        [(3 * PI) / 2, 400, 455, -1, '하현달', [470, 455]],
+      ]
+      icons.forEach(([th, x, y, side, nm, lp], i) => {
+        const al = i === 0 ? b : phi >= th - 0.05 ? k(1 + (th / (2 * PI)) * 10, 1.4 + (th / (2 * PI)) * 10) : 0
+        moon(a, x, y, 20, side, al)
+        a.text(nm, lp[0], lp[1], { size: 22, weight: 900, align: 'center', alpha: al })
+      })
+      const ke = k(10, 10.6)
+      a.text('일식: 삭일 때', 640, 336, { size: 22, weight: 900, align: 'center', color: c.red, alpha: ke })
+      a.text('월식: 망일 때', 165, 336, { size: 22, weight: 900, align: 'center', color: c.red, alpha: ke })
+    },
+  }
+
+  S['ms1-solarsys'] = {
+    len: 10,
+    steps: [
+      [0, '태양에서 가까운 순서: 수 · 금 · 지 · 화 · 목 · 토 · 천 · 해'],
+      [3.5, '<b>지구형</b>: 작고 밀도 큼 / <b>목성형</b>: 크고 고리 · 위성 많음'],
+      [7, '흑점은 주변보다 <b>온도가 낮아</b> 어둡게 보여요'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const e = 5.5
+      const P = [
+        ['수성', 50, 0.38],
+        ['금성', 105, 0.95],
+        ['지구', 160, 1],
+        ['화성', 215, 0.53],
+        ['목성', 330, 11.2],
+        ['토성', 510, 9.45],
+        ['천왕성', 655, 4.0],
+        ['해왕성', 735, 3.88],
+      ]
+      P.forEach(([nm, x, ratio], i) => {
+        const al = k(0.3 + i * 0.3, 0.7 + i * 0.3)
+        const r = Math.max(3, e * ratio)
+        const col = i < 4 ? c.amber : c.math
+        a.dot(x, 200, { r, color: col, alpha: 0.85 * al })
+        if (nm === '토성') a.poly(ell(x, 200, r * 1.8, r * 0.32, 60), { color: c.ink, width: 3, alpha: al })
+        else if (i > 3) a.poly(ell(x, 200, r * 1.35, r * 0.2, 60), { color: c.ink, width: 1, alpha: 0.5 * al })
+        a.text(nm, x, 290, { size: 22, weight: 800, align: 'center', alpha: al })
+      })
+      const kg = k(3.5, 4.1)
+      a.poly(
+        [
+          [30, 312],
+          [30, 322],
+          [240, 322],
+          [240, 312],
+        ],
+        { color: c.amber, width: 3, alpha: kg },
+      )
+      a.poly(
+        [
+          [260, 312],
+          [260, 322],
+          [770, 322],
+          [770, 312],
+        ],
+        { color: c.math, width: 3, alpha: kg },
+      )
+      a.text('지구형 행성', 135, 350, { size: 24, weight: 900, align: 'center', color: c.amber, alpha: kg })
+      a.text('목성형 행성', 515, 350, { size: 24, weight: 900, align: 'center', color: c.math, alpha: kg })
+      const kt = k(4.4, 5)
+      ;['작고 밀도가 커요', '단단한 표면', '고리 없음'].forEach((s, i) =>
+        a.text(s, 135, 390 + i * 34, { size: 22, weight: 800, align: 'center', alpha: kt }),
+      )
+      ;['크고 밀도가 작아요', '주로 기체', '고리 · 위성 많음'].forEach((s, i) =>
+        a.text(s, 515, 390 + i * 34, { size: 22, weight: 800, align: 'center', alpha: kt }),
+      )
+      // 흑점
+      const ks = k(7, 7.6)
+      if (ks > 0.001) {
+        a.dot(715, 72, { r: 46, color: c.sci, alpha: ks })
+        ;[
+          [700, 60, 6],
+          [728, 82, 5],
+          [712, 92, 4],
+          [735, 55, 4],
+        ].forEach(([x, y, rr]) => a.dot(x, y, { r: rr, color: c.ink, alpha: 0.85 * ks }))
+        a.text('흑점: 주변보다 온도가 낮아', 650, 52, { size: 22, weight: 900, align: 'right', alpha: ks })
+        a.text('어둡게 보여요', 650, 90, { size: 22, weight: 900, align: 'right', color: c.red, alpha: ks })
+      }
+    },
+  }
+})()
