@@ -11901,6 +11901,168 @@ const checks = {
       },
     }
   })(),
+  // sci2 (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // 중2 과학 sci2 검산: 문제 조건을 코드로 직접 계산하고, choice는 선택지를 하나씩 판정해 번호를 돌려준다
+    const P = Object.fromEntries(PROBLEMS.map((p) => [p.id, p]))
+    const L = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ']
+    const near = (a, b) => Math.abs(a - b) < 1e-9
+    const r9 = (x) => Math.round(x * 1e9) / 1e9
+    // 〈보기〉 참거짓으로 맞는 선택지가 꼭 하나인지 확인하고 번호를 돌려줌
+    const bogi = (id, truth) => {
+      const want = L.filter((_, i) => truth[i]).join(', ')
+      const hits = P[id].choices.map((c, i) => (c === want ? i + 1 : 0)).filter(Boolean)
+      if (hits.length !== 1) throw new Error(id + ' 맞는 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    const choice = (id, ok) => {
+      const hits = P[id].choices.map((c, i) => (ok(c) ? i + 1 : 0)).filter(Boolean)
+      if (hits.length !== 1) throw new Error(id + ' 맞는 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    // 화학식의 원자 수 세기
+    const atoms = (f) => [...f.matchAll(/([A-Z][a-z]?)(\d*)/g)].reduce((s, m) => s + (m[2] ? +m[2] : 1), 0)
+    return {
+      // 늘어난 눈금 = 금속 부피, 밀도 = 질량 / 부피
+      s2m2: () => r9(54 / (50.0 - 30.0)),
+
+      // 용해도 표: 물의 양에 비례해 녹을 수 있는 양을 계산
+      s2m3: () => {
+        const S = { 20: 32, 40: 64, 60: 110 }
+        const g = 35 <= (S[40] * 50) / 100
+        const n = 20 < S[20]
+        const dd = near((66 * S[20]) / (100 + S[20]), 16)
+        return bogi('s2m3', [g, n, dd])
+      },
+
+      // 60 °C 포화 용액 105 g을 물/X로 나누고(0.001 g 단위로 훑기) 20 °C에서 녹을 수 있는 양을 뺌
+      s2m6: () => {
+        let w = -1
+        for (let i = 0; i <= 105000; i++) {
+          const water = i / 1000
+          if (near((105 - water) / water, 110 / 100)) {
+            w = water
+            break
+          }
+        }
+        if (w < 0) throw new Error('물 질량 못 찾음')
+        return r9(105 - w - (32 * w) / 100)
+      },
+
+      // 세 액체와 X의 밀도로 층 순서와 X 위치 판정
+      s2m9: () => {
+        const D = { A: 45 / 50, B: 60 / 50, C: 39.5 / 50 }
+        const X = 10 / 10
+        const order = Object.keys(D).sort((a, b) => D[b] - D[a]) // 아래 → 위
+        const g = order[0] === 'B'
+        // X는 자기보다 밀도가 큰 액체 중 가장 위층과, 작은 액체 중 가장 아래층 사이
+        const under = order.filter((k) => D[k] > X).pop()
+        const over = order.find((k) => D[k] < X)
+        const n = under === 'B' && over === 'A'
+        const dd = near((D.A - D.C) * 100, 11)
+        const r = order.indexOf('C') < order.indexOf('A')
+        return bogi('s2m9', [g, n, dd, r])
+      },
+
+      // 상은 거울 뒤 같은 거리
+      s2m20: () => {
+        const dist = 2 - 0.5
+        return r9(dist - -dist)
+      },
+
+      // 한 번 진동 0.25초 → 1초 동안 진동 횟수를 세기
+      s2m24: () => {
+        let n = 0
+        for (let t = 0.25; t <= 1 + 1e-9; t += 0.25) n++
+        return n
+      },
+
+      // 크기 = 진폭, 높이 = 진동수, 음색 = 파형
+      s2m25: () => {
+        const A = { amp: 2, f: 400, wave: 'w' },
+          B = { amp: 4, f: 400, wave: 'w' },
+          C = { amp: 2, f: 800, wave: 'w' }
+        return bogi('s2m25', [A.f === B.f && B.amp > A.amp, C.f > A.f, A.wave === B.wave && B.wave === C.wave, B.f > A.f])
+      },
+
+      // 빛의 합성: 켠 빛의 집합 → 색 이름, 물체는 비춘 빛과 반사하는 빛의 교집합으로 보임
+      s2m27: () => {
+        const name = (s) =>
+          ({ '': '검정', R: '빨강', G: '초록', B: '파랑', RG: '노랑', RB: '자홍', GB: '청록', RGB: '흰색' })[
+            ['R', 'G', 'B'].filter((c) => s.includes(c)).join('')
+          ]
+        const pt = { 가: ['R', 'G'], 나: ['R', 'B'], 다: ['R', 'G', 'B'], 라: ['G', 'B'] }
+        const seen = (light, reflect) => name(light.filter((c) => reflect.includes(c)))
+        const g = name(pt.가) === '노랑'
+        const n = seen(pt.라, ['R']) === '검정'
+        const dd = seen(pt.나, ['R', 'G', 'B']) === '청록'
+        const r = name(pt.다) === '흰색'
+        return bogi('s2m27', [g, n, dd, r])
+      },
+
+      // H2O2 원자 수
+      s2m29: () => atoms('H2O2'),
+
+      // 원자 번호 = 양성자 수 = 원자의 전자 수, 전자 2개 잃음
+      s2m31: () => 12 - 2,
+
+      // 양성자 수와 전자 수로 판정
+      s2m34: () => {
+        const t = { 가: [9, 10], 나: [3, 2], 다: [11, 11], 라: [8, 10] }
+        return bogi('s2m34', [t.가[1] - t.가[0] === 1, t.나[0] - t.나[1] === 1, t.다[0] === t.다[1], t.라[0] === t.가[0]])
+      },
+
+      // NH3 a개, H2O b개: N = a = 2, H = 3a + 2b = 12 를 모두 훑어 찾기
+      s2m35: () => {
+        const sol = []
+        for (let a = 0; a <= 20; a++) for (let b = 0; b <= 20; b++) if (a === 2 && 3 * a + 2 * b === 12) sol.push(b)
+        if (sol.length !== 1) throw new Error('해 ' + sol.length)
+        return sol[0]
+      },
+
+      // 광합성량 - 호흡량으로 바깥 기체 출입 판정
+      s2m42: () => {
+        const Ps = { 없음: 0, 약함: 2, 중간: 5, 강함: 8 }
+        const R = { 없음: 2, 약함: 2, 중간: 2, 강함: 2 }
+        return bogi('s2m42', [Ps.없음 - R.없음 < 0, Ps.약함 === R.약함, R.강함 === 0, Ps.중간 - R.중간 === 3])
+      },
+
+      // 옴의 법칙 I = V / R
+      s2m55: () => r9(3 / 15),
+      // 직렬: 같은 전류, 4 Ω 저항 전압
+      s2m58: () => r9(1.5 * 4),
+      // 병렬: 각 저항에 6 V, 전류를 더함
+      s2m60: () => r9(6 / 3 + 6 / 6),
+
+      // 같은 시간에 가장 많이 쓰는 기구 = 소비 전력 최대, 1초 에너지 비
+      s2m61: () => {
+        const W = { A: 1000, B: 50, C: 200 }
+        const most = Object.keys(W).sort((a, b) => W[b] - W[a])[0]
+        return bogi('s2m61', [true, most === 'C', true, W.C / W.B === 4])
+      },
+
+      // 연주 시차 = 6개월 시차 / 2, 거리 = 1 / 연주 시차
+      s2m65: () => r9(1 / (0.4 / 2)),
+
+      // 실제로 가장 밝은 별 = 절대 등급 최소, 10 pc보다 가까움 = 겉보기 − 절대 < 0
+      s2m67: () => {
+        const m = { A: 1, B: 3, C: 0 },
+          M = { A: 1, B: -2, C: 4 }
+        const bright = Object.keys(M).sort((a, b) => M[a] - M[b])[0]
+        const close = Object.keys(M).filter((k) => m[k] - M[k] < 0)
+        if (close.length !== 1) throw new Error('가까운 별 ' + close.length)
+        return choice('s2m67', (c) => c === `${bright}, ${close[0]}`)
+      },
+
+      // 밝기 ∝ 1/거리², 등급 차 = −2.5 log10(밝기 비)
+      s2m68: () => r9(2 - 2.5 * Math.log10((10 / 100) ** 2)),
+      // 거리 = 1/연주 시차, 10 pc로 옮겼을 때 밝기 비로 절대 등급
+      s2m69: () => {
+        const dist = 1 / 0.01
+        return r9(3 - 2.5 * Math.log10((dist / 10) ** 2))
+      },
+    }
+  })(),
 }
 
 let bad = 0
