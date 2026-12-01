@@ -9542,6 +9542,647 @@ const checks = {
       s1m68: () => Math.round(((385000 * 0.8) / 88) * 1e6) / 1e6,
     }
   })(),
+  // m1h (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // m1h 배치 검산: 풀이를 따라 하지 않고 문제 조건을 직접 확인 (브루트포스 · 대입 · 세기 · 좌표 · 수치 계산)
+    // 답이 하나뿐인지도 함께 확인한다.
+    const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a))
+    const lcm = (a, b) => (a / gcd(a, b)) * b
+    const one = (arr, what = '답') => {
+      const u = [...new Set(arr.map((v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : JSON.stringify(v))))]
+      if (u.length !== 1) throw new Error(what + ' 개수 ' + u.length + ' ' + u.slice(0, 5).join(','))
+      return typeof arr[0] === 'number' ? Math.round(arr[0] * 1e6) / 1e6 : arr[0]
+    }
+    const pick = (vals, target, eps = 1e-6) => {
+      const hits = vals.map((v, i) => (Math.abs(v - target) < eps ? i + 1 : 0)).filter(Boolean)
+      if (hits.length !== 1) throw new Error('정답 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    const near = (v, eps = 1e-6) => {
+      const r = Math.round(v)
+      if (Math.abs(v - r) > eps) throw new Error('정수 아님 ' + v)
+      return r
+    }
+    // 분수 [분자, 분모]
+    const F = (a, b = 1) => {
+      const g = gcd(a, b) * (b < 0 ? -1 : 1)
+      return [a / g, b / g]
+    }
+    const fmul = (x, y) => F(x[0] * y[0], x[1] * y[1])
+    const fdiv = (x, y) => F(x[0] * y[1], x[1] * y[0])
+    const fadd = (x, y) => F(x[0] * y[1] + y[0] * x[1], x[1] * y[1])
+    const fval = (x) => x[0] / x[1]
+    const ndiv = (k) => {
+      let c = 0
+      for (let d = 1; d <= k; d++) if (k % d === 0) c++
+      return c
+    }
+    const sub = (p, q) => [p[0] - q[0], p[1] - q[1]]
+    const angDeg = (u, v) =>
+      (Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v))))) * 180) / Math.PI
+    // 꺾은선으로 잰 호의 길이
+    const arcLen = (r, deg, n = 200000) => {
+      let L = 0
+      const t = (deg * Math.PI) / 180
+      for (let i = 0; i < n; i++) {
+        const a = (t * i) / n
+        const b = (t * (i + 1)) / n
+        L += Math.hypot(r * Math.cos(b) - r * Math.cos(a), r * Math.sin(b) - r * Math.sin(a))
+      }
+      return L
+    }
+    // 점 p와 선분 ab 사이의 거리
+    const segDist = (p, a, b) => {
+      const ab = sub(b, a)
+      const ap = sub(p, a)
+      let t = (ap[0] * ab[0] + ap[1] * ab[1]) / (ab[0] ** 2 + ab[1] ** 2)
+      t = Math.max(0, Math.min(1, t))
+      return Math.hypot(p[0] - a[0] - t * ab[0], p[1] - a[1] - t * ab[1])
+    }
+    const simpson = (f, a, b, n = 20000) => {
+      const h = (b - a) / n
+      let s = f(a) + f(b)
+      for (let i = 1; i < n; i++) s += f(a + i * h) * (i % 2 ? 4 : 2)
+      return (s * h) / 3
+    }
+    return {
+      // 1. 두 자리 수 중 약수 12개
+      m1h1: () => {
+        let c = 0
+        for (let k = 10; k <= 99; k++) if (ndiv(k) === 12) c++
+        return c
+      },
+      // 2. gcd(18,30,n)=6, lcm(18,30,n)=180 인 n의 합 (n을 넓게 찾기)
+      m1h2: () => {
+        let s = 0
+        for (let n = 1; n <= 5000; n++) if (gcd(gcd(18, 30), n) === 6 && lcm(lcm(18, 30), n) === 180) s += n
+        return s
+      },
+      // 3. 간격 d(1~20): 둘레 위 나무 위치를 직접 놓고 네 모퉁이 포함 여부 확인
+      m1h3: () => {
+        const W = 252
+        const H = 180
+        const per = 2 * (W + H)
+        const corners = [0, W, W + H, 2 * W + H]
+        const ok = []
+        for (let d = 1; d <= 20; d++) {
+          if (per % d) continue
+          const pos = new Set()
+          for (let x = 0; x < per; x += d) pos.add(x)
+          if (corners.every((c) => pos.has(c))) ok.push([d, pos.size])
+        }
+        ok.sort((a, b) => b[0] - a[0])
+        return ok[0][1]
+      },
+      // 4. a<b, gcd 12, lcm 180, a+b 최소
+      m1h4: () => {
+        let best = Infinity
+        for (let a = 1; a <= 500; a++)
+          for (let b = a + 1; b <= 500; b++) if (gcd(a, b) === 12 && lcm(a, b) === 180) best = Math.min(best, a + b)
+        return best
+      },
+      // 5. 세 수 곱 최대 − 최소
+      m1h5: () => {
+        const xs = [F(-3, 2), F(5, 4), F(-2), F(1, 3), F(-4, 5)]
+        const pr = []
+        for (let i = 0; i < 5; i++)
+          for (let j = i + 1; j < 5; j++) for (let k = j + 1; k < 5; k++) pr.push(fval(fmul(fmul(xs[i], xs[j]), xs[k])))
+        return Math.round((Math.max(...pr) - Math.min(...pr)) * 1e6) / 1e6
+      },
+      // 6. 합 그대로 더하기
+      m1h6: () => {
+        let s = 0
+        for (let k = 1; k <= 75; k++) s += (-1) ** k * k
+        return s
+      },
+      // 7. A가 이긴 횟수 0~10 모두 시뮬레이션
+      m1h7: () => {
+        const res = []
+        for (let w = 0; w <= 10; w++) {
+          let A = 0
+          let B = 0
+          for (let r = 0; r < 10; r++) {
+            if (r < w) {
+              A += 3
+              B -= 2
+            } else {
+              B += 3
+              A -= 2
+            }
+          }
+          if (A - B === 20) res.push(B)
+        }
+        return one(res)
+      },
+      // 8. x = k/100 스캔
+      m1h8: () => {
+        const res = []
+        for (let k = -5000; k <= 5000; k++) {
+          const x = k / 100
+          if (Math.abs(Math.abs(x + 2) - 4.5) < 1e-9 && Math.abs(Math.abs(x - 3) - 9.5) < 1e-9) res.push(x)
+        }
+        return one(res)
+      },
+      // 9. 분수로 대입
+      m1h9: () => {
+        const x = F(-1, 3)
+        const y = F(1, 2)
+        const t1 = fdiv(F(1), fmul(x, x))
+        const t2 = fdiv(F(4), y)
+        const t3 = fdiv(F(6), fmul(x, y))
+        return fval(fadd(fadd(t1, F(-t2[0], t2[1])), t3))
+      },
+      // 10. 색종이 구간을 실제로 놓고 합친 도형의 둘레
+      m1h10: () => {
+        const segs = []
+        for (let k = 0; k < 15; k++) segs.push([k * 9, k * 9 + 12])
+        // 이어져 있는지 확인 후 둘레
+        let end = segs[0][1]
+        for (const [a, b] of segs.slice(1)) {
+          if (a > end) throw new Error('끊김')
+          end = Math.max(end, b)
+        }
+        return 2 * (end - segs[0][0] + 12)
+      },
+      // 11. 여러 a에 대해 판 가격 비교
+      m1h11: () => {
+        const r = []
+        for (const a of [100, 2500, 7777, 13000]) {
+          const sale = a * 1.3 * 0.8
+          r.push(((sale - a) / a) * 100)
+        }
+        const pct = one(r, '이익률')
+        // 선택지 값: + 이익, − 손해
+        return pick([4, 10, -4, 6, 0], pct)
+      },
+      // 12. 약속대로 계산한 식을 x=0,1,2에 넣어 일차식 확인
+      m1h12: () => {
+        const di = (a, b) => 2 * a - b
+        const bl = (a, b) => a + 3 * b - 1
+        const f = (x) => bl(di(x, 3), di(2 * x, -1))
+        const q = f(0)
+        const p = f(1) - f(0)
+        if (f(2) !== 2 * p + q) throw new Error('일차식 아님')
+        return p - q
+      },
+      // 13. 거리 d(정수 m)와 남은 시간 T를 브루트포스
+      m1h13: () => {
+        const res = []
+        for (let d = 1; d <= 20000; d++) {
+          const T1 = d / 60 - 5
+          const T2 = d / 90 + 5
+          if (Math.abs(T1 - T2) < 1e-9 && T1 > 0) res.push(d / T1)
+        }
+        return one(res)
+      },
+      // 14. 정수 a 넓게: 일차방정식(계수 ≠ 0)이고 해가 자연수
+      m1h14: () => {
+        let s = 0
+        let c = 0
+        for (let a = -1000; a <= 1000; a++) {
+          if (a - 3 === 0) continue
+          const x = -12 / (a - 3)
+          if (Number.isInteger(x) && x >= 1 && a * x + 12 === 3 * x) {
+            s += a
+            c++
+          }
+        }
+        if (c !== 6) throw new Error('개수 ' + c)
+        return s
+      },
+      // 15. 쉰 날 k, 일의 양을 정수로(전체 24)
+      m1h15: () => {
+        const res = []
+        for (let k = 0; k <= 10; k++) if ((10 - k) * 2 + 10 * 1 === 24) res.push(k)
+        return one(res)
+      },
+      // 16. 기차 길이 L: 앞부분 위치로 시간 재기
+      m1h16: () => {
+        const res = []
+        for (let L = 1; L < 1600; L++) {
+          const v = (400 + L) / 30
+          // 터널 [0,1600], 앞부분 위치 f: 꼬리 = f − L. 완전히 안: f − L ≥ 0 그리고 f ≤ 1600
+          const hidden = (1600 - L) / v
+          if (Math.abs(hidden - 50) < 1e-9) res.push(L)
+        }
+        const L = one(res)
+        // 찾은 L로 0.001초씩 움직여 두 시간을 직접 잼
+        const v = (400 + L) / 30
+        let onBridge = 0
+        let hid = 0
+        for (let k = 0; k < 400000; k++) {
+          const f = (v * k) / 1000 - 0.0000001 // 앞부분 위치 (다리 · 터널 입구 = 0)
+          if (f > 0 && f - L < 400) onBridge++ // 기차 일부라도 다리 위
+          if (f - L >= 0 && f <= 1600) hid++ // 기차 전체가 터널 안
+        }
+        if (Math.abs(onBridge / 1000 - 30) > 0.01 || Math.abs(hid / 1000 - 50) > 0.01) throw new Error('시뮬 ' + onBridge + ' ' + hid)
+        return L
+      },
+      // 17. a = k/1000, 직사각형의 네 변과 만나는지 직접 확인
+      m1h17: () => {
+        const pts = [
+          [2, 1],
+          [5, 1],
+          [5, 4],
+          [2, 4],
+        ]
+        const ok = []
+        for (let k = 1; k <= 10000; k++) {
+          let hit = false
+          for (let i = 0; i < 4; i++) {
+            const p = pts[i]
+            const q = pts[(i + 1) % 4]
+            const s1 = 1000 * p[1] - k * p[0]
+            const s2 = 1000 * q[1] - k * q[0]
+            if (s1 * s2 <= 0) hit = true
+          }
+          if (hit) ok.push(k)
+        }
+        const M = Math.max(...ok) / 1000
+        const mm = Math.min(...ok) / 1000
+        return Math.round((M + mm) * 1e6) / 1e6
+      },
+      // 18. a, b를 0.5 단위로 넓게 찾기
+      m1h18: () => {
+        const res = []
+        for (let i = -200; i <= 200; i++) {
+          for (let j = -200; j <= 200; j++) {
+            const a = i / 2
+            const b = j / 2
+            if (a >= 0 || b === 0) continue
+            const x = -2
+            const y = b / x
+            if (Math.abs(a * x - y) > 1e-9) continue
+            if (Math.abs((Math.abs(x) * Math.abs(y)) / 2 - 5) > 1e-9) continue
+            res.push(a - b)
+          }
+        }
+        return one(res)
+      },
+      // 19. 늘린 사람 수 p를 브루트포스 (하루 일의 양 = 사람 수)
+      m1h19: () => {
+        const res = []
+        for (let p = 0; p <= 100; p++) {
+          let done = 0
+          for (let day = 1; day <= 12; day++) done += day <= 6 ? 12 : 12 + p
+          if (done === 12 * 15) res.push(p)
+        }
+        return one(res)
+      },
+      // 20. 조건 맞는 a, b를 많이 뽑아 새 점의 사분면이 늘 같은지
+      m1h20: () => {
+        const q = []
+        for (let i = -40; i <= 40; i++)
+          for (let j = -40; j <= 40; j++) {
+            const a = i / 4
+            const b = j / 4
+            if (!(a * b < 0 && a + b > 0 && Math.abs(a) < Math.abs(b))) continue
+            const X = a - b
+            const Y = b / a
+            q.push(X > 0 && Y > 0 ? 1 : X < 0 && Y > 0 ? 2 : X < 0 && Y < 0 ? 3 : X > 0 && Y < 0 ? 4 : 5)
+          }
+        return one(q, '사분면')
+      },
+      // 21. 좌표를 잡아 직선 · 반직선을 직접 세기
+      m1h21: () => {
+        const P = [
+          [0, 0],
+          [1, 0],
+          [3, 0],
+          [7, 0],
+          [2, 5],
+          [5, 9],
+          [-3, 4],
+        ]
+        const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+        let col = 0
+        for (let i = 0; i < 7; i++) for (let j = i + 1; j < 7; j++) for (let k = j + 1; k < 7; k++) if (cross(P[i], P[j], P[k]) === 0) col++
+        if (col !== 4) throw new Error('세 점 일직선 ' + col) // 4점 중 3점 고르기 = 4
+        const lines = new Set()
+        const rays = new Set()
+        for (let i = 0; i < 7; i++)
+          for (let j = 0; j < 7; j++) {
+            if (i === j) continue
+            let a = P[j][1] - P[i][1]
+            let b = P[i][0] - P[j][0]
+            let c = -(a * P[i][0] + b * P[i][1])
+            const g = gcd(gcd(a, b), c) || 1
+            a /= g
+            b /= g
+            c /= g
+            if (a < 0 || (a === 0 && b < 0)) {
+              a = -a
+              b = -b
+              c = -c
+            }
+            lines.add([a, b, c].join())
+            let dx = P[j][0] - P[i][0]
+            let dy = P[j][1] - P[i][1]
+            const h = gcd(dx, dy)
+            rays.add([i, dx / h, dy / h].join())
+          }
+        return lines.size + rays.size
+      },
+      // 22. 세 변 a ≤ b ≤ c 브루트포스
+      m1h22: () => {
+        let c = 0
+        for (let a = 1; a <= 15; a++) for (let b = a; b <= 15; b++) for (let d = b; d <= 15; d++) if (a + b + d === 15 && a + b > d) c++
+        return c
+      },
+      // 23. 3차원 좌표로 꼬인 위치 · 평행 판정
+      m1h23: () => {
+        const V = {}
+        const names = 'ABCDE'
+        const top = 'FGHIJ'
+        for (let i = 0; i < 5; i++) {
+          const t = (2 * Math.PI * i) / 5
+          V[names[i]] = [Math.cos(t), Math.sin(t), 0]
+          V[top[i]] = [Math.cos(t), Math.sin(t), 2]
+        }
+        const E = []
+        for (let i = 0; i < 5; i++) {
+          E.push(names[i] + names[(i + 1) % 5])
+          E.push(top[i] + top[(i + 1) % 5])
+          E.push(names[i] + top[i])
+        }
+        const s3 = (u, v) => [u[0] - v[0], u[1] - v[1], u[2] - v[2]]
+        const cr = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+        const dt = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2]
+        const nz = (u) => Math.hypot(...u) > 1e-9
+        const p0 = V.A
+        const d0 = s3(V.B, V.A)
+        let a = 0
+        for (const e of E) {
+          if (e === 'AB') continue
+          const p1 = V[e[0]]
+          const d1 = s3(V[e[1]], V[e[0]])
+          const par = !nz(cr(d0, d1))
+          const coplanar = Math.abs(dt(s3(p1, p0), cr(d0, d1))) < 1e-9
+          if (!par && !coplanar) a++
+        }
+        const nrm = [0, 0, 1]
+        let b = 0
+        for (const e of E) {
+          const d1 = s3(V[e[1]], V[e[0]])
+          const inPlane = Math.abs(V[e[0]][2]) < 1e-9 && Math.abs(V[e[1]][2]) < 1e-9
+          if (Math.abs(dt(d1, nrm)) < 1e-9 && !inPlane) b++
+        }
+        return a + b
+      },
+      // 24. 테이프를 좌표로 접어 겹친 삼각형의 각을 직접 잼
+      m1h24: () => {
+        const al = (52 * Math.PI) / 180
+        const Q = [0, 0]
+        const Pp = [Math.cos(al) / Math.sin(al), 1] // 폭 1, 위 변 y=1, 아래 변 y=0
+        // 오른쪽 부분을 접는 선에 대해 뒤집기: 아래 변의 오른쪽 반직선 방향 (1,0)을 반사
+        const u = [Math.cos(al), Math.sin(al)]
+        const refl = (v) => {
+          const k = 2 * (v[0] * u[0] + v[1] * u[1])
+          return [k * u[0] - v[0], k * u[1] - v[1]]
+        }
+        const dB = refl([1, 0]) // Q에서 나가는 접힌 아래 변
+        const dT = refl([1, 0]) // P에서 나가는 접힌 위 변 (같은 방향)
+        // 접힌 위 변은 P에서 위로 나가 테이프 밖이라 삼각형에 안 들어감을 확인
+        if (dT[1] <= 0) throw new Error('모양 다름')
+        // 접힌 아래 변이 위 변 y=1과 만나는 점 R
+        const t = 1 / dB[1]
+        const R = [Q[0] + t * dB[0], 1]
+        if (!(R[0] < Pp[0])) throw new Error('R 위치')
+        const angs = [angDeg(sub(Pp, Q), sub(R, Q)), angDeg(sub(Q, Pp), sub(R, Pp)), angDeg(sub(Q, R), sub(Pp, R))]
+        if (Math.abs(angs[0] + angs[1] + angs[2] - 180) > 1e-6) throw new Error('합')
+        return near(Math.max(...angs))
+      },
+      // 25. n을 넓게 찾고 대각선은 직접 세기
+      m1h25: () => {
+        const res = []
+        for (let n = 3; n <= 60; n++) {
+          const x = 180 * (n - 2) - 1000
+          if (x > 0 && x < 180) {
+            let dg = 0
+            for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (j - i !== 1 && !(i === 0 && j === n - 1)) dg++
+            res.push(x + dg)
+          }
+        }
+        return one(res)
+      },
+      // 26. m, 2m 브루트포스 (한 내각 = (k−2)180/k)
+      m1h26: () => {
+        const inn = (k) => ((k - 2) * 180) / k
+        const res = []
+        for (let mm = 3; mm <= 200; mm++) if (Math.abs(inn(2 * mm) - inn(mm) - 30) < 1e-9) res.push(mm)
+        return one(res)
+      },
+      // 27. ∠A를 0.5° 단위, ∠B 여러 값으로 좌표 삼각형을 만들어 ∠BIC를 직접 잼
+      m1h27: () => {
+        const res = []
+        for (let A2 = 2; A2 < 360; A2++) {
+          const A = A2 / 2
+          let allOk = true
+          for (const frac of [0.3, 0.5, 0.7]) {
+            const B = (180 - A) * frac
+            const C = 180 - A - B
+            const Bp = [0, 0]
+            const Cp = [10, 0]
+            const rb = (B * Math.PI) / 180
+            const rc = (C * Math.PI) / 180
+            // A 좌표: B에서 각 B, C에서 각 C로 올라간 두 직선의 교점
+            const tA = (10 * Math.sin(rc)) / Math.sin(rb + rc)
+            const Ap = [tA * Math.cos(rb), tA * Math.sin(rb)]
+            const nrm = (v) => [v[0] / Math.hypot(...v), v[1] / Math.hypot(...v)]
+            const ub = nrm([nrm(sub(Ap, Bp))[0] + nrm(sub(Cp, Bp))[0], nrm(sub(Ap, Bp))[1] + nrm(sub(Cp, Bp))[1]])
+            const uc = nrm([nrm(sub(Ap, Cp))[0] + nrm(sub(Bp, Cp))[0], nrm(sub(Ap, Cp))[1] + nrm(sub(Bp, Cp))[1]])
+            // Bp + s ub = Cp + t uc
+            const det = ub[0] * -uc[1] - ub[1] * -uc[0]
+            const s = ((Cp[0] - Bp[0]) * -uc[1] - (Cp[1] - Bp[1]) * -uc[0]) / det
+            const I = [Bp[0] + s * ub[0], Bp[1] + s * ub[1]]
+            const bic = angDeg(sub(Bp, I), sub(Cp, I))
+            if (Math.abs(bic - 3 * A) > 1e-6) allOk = false
+          }
+          if (allOk) res.push(A)
+        }
+        return one(res)
+      },
+      // 28. 정k각형 한 내각 = (k−2)180/k, n 브루트포스, 대각선 직접 세기
+      m1h28: () => {
+        const inn = (k) => ((k - 2) * 180) / k
+        const res = []
+        for (let n = 3; n <= 500; n++) {
+          if (Math.abs(inn(4) + inn(5) + inn(n) - 360) < 1e-9) {
+            let dg = 0
+            for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (j - i !== 1 && !(i === 0 && j === n - 1)) dg++
+            res.push(dg)
+          }
+        }
+        return one(res)
+      },
+      // 29. 격자로 넓이 재기: 창고 [0,8]×[0,6], 줄은 (0,0)에, 벽을 따라 꺾이는 최단 줄 길이 ≤ 10
+      m1h29: () => {
+        const h = 0.004
+        let cnt = 0
+        const inside = (x, y) => x > 0 && x < 8 && y > 0 && y < 6
+        for (let x = -10 + h / 2; x < 18; x += h) {
+          for (let y = -10 + h / 2; y < 16; y += h) {
+            if (inside(x, y)) continue
+            let d
+            if (x <= 0 || y <= 0) d = Math.hypot(x, y)
+            else {
+              d = Infinity
+              if (x >= 8) d = Math.min(d, 8 + Math.hypot(x - 8, y))
+              if (y >= 6) d = Math.min(d, 6 + Math.hypot(x, y - 6))
+              if (x >= 8 && y >= 6) d = Math.min(d, 14 + Math.hypot(x - 8, y - 6))
+            }
+            if (d <= 10) cnt++
+          }
+        }
+        const a = (cnt * h * h) / Math.PI
+        if (Math.abs(a - Math.round(a)) > 0.05) throw new Error('넓이 ' + a)
+        return Math.round(a)
+      },
+      // 30. 원의 중심이 지나는 자리: 삼각형 밖, 삼각형까지 거리 2인 곳. 원이 덮은 곳 = 그 자리에서 2 이내
+      //     → 삼각형 밖이면서 삼각형까지 거리가 4 이하인 점. 격자로 넓이 재서 선택지와 비교
+      m1h30: () => {
+        const T = [
+          [0, 0],
+          [10, 0],
+          [5, 5 * Math.sqrt(3)],
+        ]
+        const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+        const inT = (p) => cr(T[0], T[1], p) > 0 && cr(T[1], T[2], p) > 0 && cr(T[2], T[0], p) > 0
+        const h = 0.005
+        let cnt = 0
+        for (let x = -4.5; x < 14.5; x += h)
+          for (let y = -4.5; y < 13.5; y += h) {
+            const p = [x, y]
+            if (inT(p)) continue
+            const d = Math.min(segDist(p, T[0], T[1]), segDist(p, T[1], T[2]), segDist(p, T[2], T[0]))
+            if (d <= 4) cnt++
+          }
+        const area = cnt * h * h
+        const vals = [60 + 16 * Math.PI, 120 + 4 * Math.PI, 120 + 8 * Math.PI, 120 + 12 * Math.PI, 120 + 16 * Math.PI]
+        return pick(vals, area, 0.5)
+      },
+      // 31. 시계 바늘 각을 분 단위로 돌려 호 길이를 꺾은선으로 잼
+      m1h31: () => {
+        const minAng = (t) => 6 * t // 3시 기준 분침
+        const hrAng = (t) => 90 + 0.5 * t
+        const L = arcLen(12, minAng(20) - minAng(0)) + arcLen(9, hrAng(20) - hrAng(0))
+        return pick(
+          [8, 17 / 2, 26 / 3, 9, 10].map((k) => k * Math.PI),
+          L,
+          1e-4,
+        )
+      },
+      // 32. B의 중심각 y를 0.5° 단위로, 넓이 같음 확인 후 호 길이 꺾은선으로
+      m1h32: () => {
+        const res = []
+        for (let y2 = 1; y2 <= 620; y2++) {
+          const y = y2 / 2
+          const x = y + 50
+          if (x > 360) continue
+          if (Math.abs((Math.PI * 36 * x) / 360 - (Math.PI * 81 * y) / 360) < 1e-9) res.push((arcLen(6, x) + arcLen(9, y)) / Math.PI)
+        }
+        return Math.round(one(res) * 1e4) / 1e4
+      },
+      // 33. 1 cm 정육면체 72개를 하나씩 보고 칠해진 면 세기
+      m1h33: () => {
+        let c = 0
+        for (let x = 0; x < 6; x++)
+          for (let y = 0; y < 4; y++)
+            for (let z = 0; z < 3; z++) {
+              const f = (x === 0) + (x === 5) + (y === 0) + (y === 3) + (z === 0) + (z === 2)
+              if (f === 1) c++
+            }
+        return c
+      },
+      // 34. 좌표에 삼각형을 놓고 축에서 가장 먼 거리로 원판을 쌓아 부피 (심프슨)
+      m1h34: () => {
+        const cx = (36 - 64 + 100) / 20
+        const cy = Math.sqrt(36 - cx * cx)
+        if (Math.abs(Math.hypot(10 - cx, cy) - 8) > 1e-9) throw new Error('변')
+        if (Math.abs(cx * (cx - 10) + cy * cy) > 1e-9) throw new Error('직각 아님')
+        const r = (x) => (x <= cx ? (cy * x) / cx : (cy * (10 - x)) / (10 - cx))
+        const V = simpson((x) => r(x) ** 2, 0, cx, 2000) + simpson((x) => r(x) ** 2, cx, 10, 2000)
+        return Math.round(V * 1e6) / 1e6
+      },
+      // 35. n각기둥, m각뿔 브루트포스
+      m1h35: () => {
+        const res = []
+        for (let n = 3; n <= 100; n++)
+          for (let mm = 3; mm <= 100; mm++) if (n + 2 === mm + 1 && 3 * n + 2 * mm === 52) res.push(2 * n + mm + 1)
+        return one(res)
+      },
+      // 36. 밑면 반지름 r(0.01 단위): 굴러간 원 둘레 = 밑면 둘레 × 5. 옆넓이는 펼친 부채꼴 넓이(중심각으로)
+      m1h36: () => {
+        const res = []
+        for (let k = 1; k < 1500; k++) {
+          const r = k / 100
+          if (Math.abs(2 * Math.PI * 15 - 5 * 2 * Math.PI * r) < 1e-9) {
+            const theta = (360 * (2 * Math.PI * r)) / (2 * Math.PI * 15)
+            const side = (Math.PI * 15 * 15 * theta) / 360
+            res.push((Math.PI * r * r + side) / Math.PI)
+          }
+        }
+        return one(res)
+      },
+      // 37. 네 문장을 도수로 직접 판정
+      m1h37: () => {
+        const NA = 200
+        const NB = 150
+        const A = [0.1, 0.3, 0.35, 0.15, 0.1].map((r) => Math.round(r * NA))
+        const B = [0.12, 0.2, 0.4, 0.2, 0.08].map((r) => Math.round(r * NB))
+        if (A.reduce((s, v) => s + v) !== NA || B.reduce((s, v) => s + v) !== NB) throw new Error('합')
+        const g = (A[3] + A[4]) / NA < (B[3] + B[4]) / NB
+        const n = B[3] > A[3]
+        const d = A[2] > B[2]
+        // B를 긴 쪽부터 한 줄로 세워 50번째의 계급
+        const list = []
+        for (let i = 4; i >= 0; i--) for (let k = 0; k < B[i]; k++) list.push(i)
+        const r = list[49] === 2
+        const truth = { ㄱ: g, ㄴ: n, ㄷ: d, ㄹ: r }
+        const ch = [
+          ['ㄱ', 'ㄴ'],
+          ['ㄱ', 'ㄷ'],
+          ['ㄴ', 'ㄹ'],
+          ['ㄱ', 'ㄷ', 'ㄹ'],
+          ['ㄴ', 'ㄷ', 'ㄹ'],
+        ]
+        const want = Object.keys(truth)
+          .filter((k) => truth[k])
+          .join()
+        const hits = ch.map((c, i) => (c.join() === want ? i + 1 : 0)).filter(Boolean)
+        if (hits.length !== 1) throw new Error('선택지')
+        return hits[0]
+      },
+      // 38. x 브루트포스: 넓이 = 10 × 도수 합
+      m1h38: () => {
+        const res = []
+        for (let x = 0; x <= 400; x++) {
+          const f = [4, x, 12, 2 * x - 3, 6]
+          if (f.some((v) => v < 0)) continue
+          const tot = f.reduce((s, v) => s + v)
+          if (10 * tot === 400) res.push(((f[3] + f[4]) / tot) * 100)
+        }
+        return one(res)
+      },
+      // 39. 평균 72가 되는 20명 자료(86, 59 포함)를 실제로 만들어 고친 뒤 평균
+      m1h39: () => {
+        const rec = [86, 59]
+        const rest = 72 * 20 - 86 - 59
+        for (let i = 0; i < 17; i++) rec.push(70)
+        rec.push(rest - 70 * 17)
+        if (rec.reduce((s, v) => s + v) / 20 !== 72) throw new Error('평균')
+        const fixed = rec.slice()
+        fixed[0] = 68
+        fixed[1] = 95
+        return Math.round((fixed.reduce((s, v) => s + v) / 20) * 1e6) / 1e6
+      },
+      // 40. N을 1부터: 세 도수가 모두 자연수 (천분율 정수 계산)
+      m1h40: () => {
+        for (let N = 1; N <= 10000; N++) if ((N * 125) % 1000 === 0 && (N * 150) % 1000 === 0 && (N * 300) % 1000 === 0) return N
+        throw new Error('없음')
+      },
+    }
+  })(),
 }
 
 let bad = 0
