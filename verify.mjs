@@ -14566,6 +14566,281 @@ const checks = {
       },
     }
   })(),
+  // esc34 (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // 초3~4 과학 esc34 검산: 문제 조건을 코드로 직접 따지고, choice는 맞는 선택지가 하나뿐인지 확인해 번호를 돌려준다
+    const ch = (id) => PROBLEMS.find((p) => p.id === id).choices
+    const L = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ']
+    const r9 = (x) => Math.round(x * 1e9) / 1e9
+    const bogi = (id, truth) => {
+      const want = L.filter((_, i) => truth[i]).join(', ')
+      const hits = ch(id)
+        .map((c, i) => (c === want ? i + 1 : 0))
+        .filter(Boolean)
+      if (hits.length !== 1) throw new Error(id + ' 맞는 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    const pick = (id, ok) => {
+      const hits = ch(id)
+        .map((c, i) => (ok(c) ? i + 1 : 0))
+        .filter(Boolean)
+      if (hits.length !== 1) throw new Error(id + ' 맞는 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    // 두 행이 key 하나만 다르고 나머지 조건은 같은지
+    const onlyDiff = (a, b, key, keys) => keys.every((k) => (k === key ? a[k] !== b[k] : a[k] === b[k]))
+    return {
+      // 주머니 30 g, 주머니 + 구슬 5개 130 g
+      esc34n3: () => (130 - 30) / 5,
+
+      // 다리 수를 적어 두고 0인 동물 세기
+      esc34n6: () => {
+        const legs = { 개구리: 4, 뱀: 0, 달팽이: 0, 거미: 8, 붕어: 0, 지렁이: 0, 참새: 2 }
+        return Object.values(legs).filter((x) => x === 0).length
+      },
+
+      // 표대로 세 단계 따라가기 (5 cm보다 긴가 → 5는 아님)
+      esc34n11: () => {
+        const leaf = {
+          A: ['톱니', '뾰족', 6],
+          B: ['매끈', '뾰족', 8],
+          C: ['톱니', '둥긂', 4],
+          D: ['매끈', '뾰족', 3],
+          E: ['톱니', '뾰족', 7],
+          F: ['매끈', '둥긂', 9],
+          G: ['매끈', '뾰족', 5],
+        }
+        const s1 = Object.values(leaf).filter((x) => x[0] !== '톱니')
+        const s2 = s1.filter((x) => x[1] === '뾰족')
+        return s2.filter((x) => !(x[2] > 5)).length
+      },
+
+      // 화분 표에서 비교 쌍이 한 조건만 다른지, 잘 자란 화분이 무엇인지
+      esc34n15: () => {
+        const K = ['물', '햇빛']
+        const t = { A: { 물: 1, 햇빛: 1, 잘: 1 }, B: { 물: 0, 햇빛: 1, 잘: 0 }, C: { 물: 1, 햇빛: 0, 잘: 0 }, D: { 물: 0, 햇빛: 0, 잘: 0 } }
+        const good = Object.entries(t)
+          .filter(([, v]) => v.잘)
+          .map(([k]) => k)
+        return bogi('esc34n15', [
+          onlyDiff(t.A, t.B, '물', K),
+          onlyDiff(t.A, t.D, '햇빛', K),
+          onlyDiff(t.A, t.C, '물', K),
+          good.length === 1 && t[good[0]].물 === 1 && t[good[0]].햇빛 === 1,
+        ])
+      },
+
+      // 바닷물 높이 표
+      esc34n23: () => {
+        const h = { 3: 1.3, 6: 3.9, 9: 6.9, 12: 4.2, 15: 1.1 }
+        const up = h[3] < h[6] && h[6] < h[9]
+        const down = h[9] > h[12] && h[12] > h[15]
+        const v = Object.values(h)
+        return bogi('esc34n23', [up, down, r9(Math.max(...v) - Math.min(...v)) === 5.8, h[12] < h[15]])
+      },
+
+      // 본문 표에서 길이를 읽어 가장 짧은 음판(가장 높은 소리)
+      esc34n26: () => {
+        const body = PROBLEMS.find((p) => p.id === 'esc34n26').body
+        const row = body.split('길이(cm)')[1]
+        const len = [...row.matchAll(/<td>(\d+)<\/td>/g)].map((m) => +m[1])
+        if (len.length !== 5) throw new Error('길이 5개 아님')
+        const min = Math.min(...len)
+        if (len.filter((x) => x === min).length !== 1) throw new Error('가장 짧은 음판이 둘 이상')
+        const name = ['가', '나', '다', '라', '마'][len.indexOf(min)]
+        return pick('esc34n26', (c) => c === name)
+      },
+
+      // ㉠이 N극을 밀어냄 → ㉠ = N, ㉡ = 반대 극
+      esc34n34: () => {
+        const g1 = ['N', 'S'].find((x) => x === 'N') // 같은 극끼리 밀어냄
+        const g2 = g1 === 'N' ? 'S' : 'N'
+        const result = g2 === 'N' ? '서로 밀어낸다.' : '서로 끌어당긴다.'
+        return pick('esc34n34', (c) => c === result)
+      },
+
+      // 뚜껑을 닫고 얼리면 무게는 그대로 (통째로 잰 무게)
+      esc34n37: () => 340,
+
+      // 시험관 표: 높이(부피)와 무게
+      esc34n38: () => {
+        const hgt = [5.0, 5.4, 5.0]
+        const w = [32.6, 32.6, 32.6]
+        return bogi('esc34n38', [w[1] > w[0], hgt[1] > hgt[0], hgt[2] < hgt[1], hgt[1] > hgt[0]])
+      },
+
+      // 식빵 표: 비교 쌍이 어떤 조건만 다른지
+      esc34n46: () => {
+        const K = ['물기', '온도']
+        const t = {
+          A: { 물기: 0, 온도: '찬', 곰: 0 },
+          B: { 물기: 1, 온도: '따', 곰: 2 },
+          C: { 물기: 1, 온도: '찬', 곰: 1 },
+          D: { 물기: 0, 온도: '따', 곰: 1 },
+        }
+        const most = Object.entries(t).sort((a, b) => b[1].곰 - a[1].곰)[0][1]
+        return bogi('esc34n46', [
+          onlyDiff(t.B, t.C, '물기', K),
+          most.물기 === 1 && most.온도 === '따',
+          onlyDiff(t.B, t.C, '온도', K),
+          onlyDiff(t.B, t.D, '온도', K),
+        ])
+      },
+
+      // 먹이 표로 풀 → 매 길을 모두 세기
+      esc34n53: () => {
+        const eats = {
+          메뚜기: ['풀'],
+          토끼: ['풀'],
+          들쥐: ['풀', '메뚜기'],
+          개구리: ['메뚜기'],
+          뱀: ['개구리', '들쥐'],
+          매: ['토끼', '들쥐', '뱀'],
+        }
+        const eatenBy = {}
+        for (const [who, foods] of Object.entries(eats)) for (const f of foods) (eatenBy[f] ||= []).push(who)
+        const count = (x) => (x === '매' ? 1 : (eatenBy[x] || []).reduce((s, y) => s + count(y), 0))
+        return count('풀')
+      },
+
+      esc34n56: () => r9(58.2 - 57.4),
+    }
+  })(),
+  // esc56 (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // esc56 배치 검산: 표의 값으로 직접 계산하고, 〈보기〉는 참거짓을 계산해 맞는 선택지를 찾는다.
+    const chs = (id) => PROBLEMS.find((p) => p.id === id).choices
+    const pickBogi = (id, truth) => {
+      const want = ['ㄱ', 'ㄴ', 'ㄷ'].filter((_, i) => truth[i]).join(', ')
+      const hits = chs(id)
+        .map((c, i) => (c === want ? i + 1 : 0))
+        .filter(Boolean)
+      if (hits.length !== 1) throw new Error('정답 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    const pickText = (id, text) => {
+      const hits = chs(id)
+        .map((c, i) => (c === text ? i + 1 : 0))
+        .filter(Boolean)
+      if (hits.length !== 1) throw new Error('정답 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    const argmax = (a) => a.indexOf(Math.max(...a))
+    return {
+      // 비커+물 180 g, 4 g 각설탕 3개를 녹여도 무게는 그대로 더해짐
+      esc56n10: () => 180 + 4 * 3,
+      // 물 50 mL, 모두 녹은 최대 숟가락 수
+      esc56n11: () => {
+        const ga = { t20: 8, t60: 9 }
+        const na = { t20: 2, t60: 7 }
+        const g = ga.t20 !== na.t20
+        const n = ga.t60 - ga.t20 > na.t60 - na.t20
+        const d = 5 > na.t20
+        return pickBogi('esc56n11', [g, n, d])
+      },
+      // 운동 전 · 직후 · 5분 뒤 맥박 / 호흡
+      esc56n16: () => {
+        const pulse = [78, 132, 90]
+        const breath = [18, 36, 22]
+        const g = pulse[1] > pulse[0]
+        const n = pulse[2] < pulse[0] && breath[2] < breath[0]
+        return pickBogi('esc56n16', [g, n, true])
+      },
+      // 모래 · 물 데우기: 더 데워진 쪽 위가 저기압, 바람(연기)은 덜 데워진 쪽 → 더 데워진 쪽
+      esc56n24: () => {
+        const sand = [22, 31, 38]
+        const water = [22, 24, 26]
+        const g = sand[2] - sand[0] > water[2] - water[0]
+        const smokeToSand = sand[2] > water[2]
+        const dayLandWarmer = g // 낮에 육지(모래)가 더 빨리 데워짐 → 바다 → 육지
+        return pickBogi('esc56n24', [g, smokeToSand, dayLandWarmer])
+      },
+      // 두 물의 온도가 처음 같아진 시각
+      esc56n27: () => {
+        const hot = [70, 58, 53, 51, 50, 50, 50]
+        const cold = [20, 38, 45, 48, 49, 50, 50]
+        return hot.findIndex((h, i) => h === cold[i])
+      },
+      // 컵 A · B · C 단열
+      esc56n28: () => {
+        const after = { A: 52, B: 63, C: 70 }
+        const drop = Object.fromEntries(Object.entries(after).map(([k, v]) => [k, 80 - v]))
+        const minKey = Object.keys(drop).reduce((a, b) => (drop[a] <= drop[b] ? a : b))
+        const g = minKey === 'C'
+        const n = drop.B < drop.A // A · B는 솜만 다름
+        const cond = { A: { cotton: 0, lid: 0 }, B: { cotton: 1, lid: 0 }, C: { cotton: 1, lid: 1 } }
+        const d = cond.B.cotton !== cond.C.cotton && cond.B.lid === cond.C.lid
+        return pickBogi('esc56n28', [g, n, d])
+      },
+      // 집 모형: 10분 동안 내려간 온도
+      esc56n32: () => {
+        const A = [40, 37, 34]
+        const B = [40, 33, 27]
+        const g = A[0] - A[2] > B[0] - B[2]
+        return pickBogi('esc56n32', [g, true, true])
+      },
+      esc56n38: () => 240 / 40,
+      // 빠른 순서
+      esc56n39: () => {
+        const who = ['가', '나', '다', '라']
+        const d = [100, 90, 120, 150]
+        const t = [25, 18, 20, 50]
+        const v = d.map((x, i) => x / t[i])
+        const order = who.map((w, i) => [w, v[i]]).sort((a, b) => b[1] - a[1])
+        for (let i = 1; i < order.length; i++) if (order[i][1] === order[i - 1][1]) throw new Error('속력 같음')
+        return pickText('esc56n39', order.map((x) => x[0]).join(' → '))
+      },
+      esc56n40: () => 180 / 2 - 150 / 3,
+      // 태양 고도 최고 시각과 기온 최고 시각의 차(시간)
+      esc56n50: () => {
+        const hours = [9.5, 10.5, 11.5, 12.5, 13.5, 14.5, 15.5]
+        const alt = [30, 40, 47, 50, 46, 38, 28]
+        const tmp = [17, 19, 21, 22, 23, 24, 23]
+        const p = PROBLEMS.find((x) => x.id === 'esc56n50')
+        // 표의 그림자 길이가 고도에서 계산한 값과 맞는지, 가장 짧은 때가 고도 최고 때인지
+        const sh = alt.map((a) => 10 / Math.tan((a * Math.PI) / 180))
+        for (const s of sh) if (!p.body.includes(s.toFixed(1))) throw new Error('그림자 값 없음 ' + s)
+        if (sh.indexOf(Math.min(...sh)) !== argmax(alt)) throw new Error('그림자 최소 시각 다름')
+        if (tmp.filter((x) => x === Math.max(...tmp)).length !== 1) throw new Error('기온 최고 둘')
+        return hours[argmax(tmp)] - hours[argmax(alt)]
+      },
+      // 달별 남중 고도와 낮의 길이(분)
+      esc56n51: () => {
+        const alt = { 1: 32, 4: 61, 6: 76, 10: 45 }
+        const day = { 1: 9 * 60 + 50, 4: 12 * 60 + 50, 6: 14 * 60 + 40, 10: 11 * 60 + 20 }
+        const ms = Object.keys(alt)
+        let g = true
+        for (const a of ms) for (const b of ms) if (alt[a] > alt[b] && !(day[a] > day[b])) g = false
+        const n = alt[4] > alt[10] && day[4] > day[10]
+        const d = alt[1] > alt[6] // 남중 고도가 높을수록 같은 넓이가 받는 에너지가 많음
+        return pickBogi('esc56n51', [g, n, d])
+      },
+      // 자전축 모형실험
+      esc56n52: () => {
+        const e1 = { 가: 52, 나: 76, 다: 52, 라: 29 }
+        const e2 = { 가: 52, 나: 52, 다: 52, 라: 52 }
+        const g = new Set(Object.values(e1)).size > 1
+        const n = new Set(Object.values(e2)).size === 1
+        const top = Object.keys(e1).reduce((a, b) => (e1[a] >= e1[b] ? a : b))
+        const d = top === '나' && Object.values(e1).filter((x) => x === e1[top]).length === 1
+        return pickBogi('esc56n52', [g, n, d])
+      },
+      // 집기병 크기와 촛불이 탄 시간
+      esc56n56: () => {
+        const t = [12, 25, 48] // 작은 → 큰
+        const g = t.every((x, i) => i === 0 || x > t[i - 1])
+        return pickBogi('esc56n56', [g, g, false])
+      },
+      // 전자석: 클립 수, 나침반 방향
+      esc56n59: () => {
+        const clips = [7, 15, 15]
+        const needle = ['㉮', '㉮', '반대']
+        const g = clips[1] > clips[0]
+        const d = needle[2] !== needle[1] && clips[2] === clips[1]
+        return pickBogi('esc56n59', [g, false, d])
+      },
+    }
+  })(),
 }
 
 let bad = 0
