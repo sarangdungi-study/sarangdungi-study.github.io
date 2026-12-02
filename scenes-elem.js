@@ -1,4 +1,4 @@
-// 초등 · 중등 개념 장면 (초1~중3 수학 · 국어 · 영어)
+// 초등 · 중등 개념 장면 (초1~고1 수학 · 국어 · 영어)
 // m1 초등 개념 장면 (초1~초3 수학): 수 모형 · 시계 · 자 · 도형으로 눈에 보이게
 ;(function () {
   const S = (window.SCENES = window.SCENES || {})
@@ -13455,6 +13455,539 @@
           { size: 26, alpha: k(10.8, 11.3) },
         )
       }
+    },
+  }
+})()
+
+// h1a 고1(공통수학1) 개념 장면
+;(function () {
+  const S = (window.SCENES = window.SCENES || {})
+  const M = { italic: true, font: '"Cambria Math", "STIX Two Math", "Times New Roman", serif', weight: 400 }
+  const neg = (v) => (v < 0 ? '−' + -v : String(v))
+
+  S['b-poly'] = {
+    len: 10,
+    steps: [
+      [0, '(x + 2)(x² − 2x + 4): 칸마다 한 항씩 곱해요.'],
+      [3.5, '같은 차수끼리 모으면 −2x² + 2x² = 0, 4x − 4x = 0'],
+      [6.5, '남는 건 x³ + 8. 거꾸로 읽으면 <b>x³ + 8 = (x + 2)(x² − 2x + 4)</b> (인수분해)'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      a.text('(x + 2)(x² − 2x + 4)', 400, 55, { ...M, size: 36, align: 'center' })
+      const X0 = 220
+      const Y0 = 140
+      const CW = 150
+      const RH = 80
+      const top = ['x²', '−2x', '+4']
+      const left = ['x', '+2']
+      const cell = [
+        ['x³', '−2x²', '4x'],
+        ['2x²', '−4x', '8'],
+      ]
+      // 같은 차수 표시: 1 = x², 2 = x
+      const kind = [
+        [0, 1, 2],
+        [1, 2, 0],
+      ]
+      top.forEach((s, j) =>
+        a.text(s, X0 + CW * j + CW / 2, Y0 - 24, { ...M, size: 28, align: 'center', color: c.math, alpha: k(0.2, 0.6) }),
+      )
+      left.forEach((s, i) =>
+        a.text(s, X0 - 18, Y0 + RH * i + RH / 2, { ...M, size: 28, align: 'right', color: c.math, alpha: k(0.2, 0.6) }),
+      )
+      for (let i = 0; i < 2; i++)
+        for (let j = 0; j < 3; j++) {
+          const x = X0 + CW * j
+          const y = Y0 + RH * i
+          const at = 0.6 + (i * 3 + j) * 0.4
+          const kd = kind[i][j]
+          if (kd) a.box(x + 4, y + 4, CW - 8, RH - 8, { fill: kd === 1 ? c.amber : c.green, alpha: 0.25 * k(3.5, 4), r: 8 })
+          a.box(x, y, CW, RH, { stroke: c.rule, width: 2, r: 0, alpha: k(0.2, 0.6) })
+          // 서로 지워지는 칸은 글자를 흐리게
+          const fade = kd ? 1 - 0.6 * k(5.6, 6.2) : 1
+          a.text(cell[i][j], x + CW / 2, y + RH / 2, { ...M, size: 32, align: 'center', alpha: k(at, at + 0.4) * fade })
+        }
+      a.text('−2x² + 2x² = 0', 300, 335, { ...M, size: 30, align: 'center', color: c.amber, alpha: k(4, 4.5) })
+      a.text('4x − 4x = 0', 560, 335, { ...M, size: 30, align: 'center', color: c.green, alpha: k(4.6, 5.1) })
+      a.text('x³ + 0x² + 0x + 8 = x³ + 8', 400, 385, { ...M, size: 34, align: 'center', alpha: k(6.5, 7) })
+      const w = a.width('x³ + 8 = (x + 2)(x² − 2x + 4)', { ...M, size: 30 })
+      a.hl(400 - w / 2 - 4, 448, w + 8, 12, k(7.6, 8.2))
+      a.text('x³ + 8 = (x + 2)(x² − 2x + 4)', 400, 437, { ...M, size: 30, align: 'center', color: c.math, alpha: k(7.2, 7.7) })
+    },
+  }
+
+  S['b-quadrel'] = {
+    len: 10,
+    steps: [
+      [0, 'y = x²과 직선 y = 2x + n을 같다고 놓으면 x² − 2x − n = 0'],
+      [3, 'D/4 = 1 + n: n = 2면 두 점, n = −1이면 접함, n = −3이면 안 만남'],
+      [6.5, '교점의 x좌표가 곧 이 방정식의 실근이에요. 접점은 중근 <b>x = 1</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const ax = a.axes([30, 40, 400, 420], -2.5, 3.5, -4, 9)
+      ax.draw({ p: k(0, 0.5) })
+      ax.curve((x) => x * x, { color: c.math, width: 4, p: k(0.4, 1.6) })
+      const lines = [
+        [2, c.green, '두 점', 'D/4 = 3 > 0'],
+        [-1, c.amber, '접함', 'D/4 = 0'],
+        [-3, c.red, '안 만남', 'D/4 = −2 < 0'],
+      ]
+      a.text('x² = 2x + n', 460, 70, { ...M, size: 30, alpha: k(0.8, 1.3) })
+      a.text('x² − 2x − n = 0', 460, 118, { ...M, size: 30, alpha: k(1.4, 1.9) })
+      a.text('D/4 = 1 + n', 460, 166, { ...M, size: 30, color: c.math, alpha: k(2, 2.5) })
+      lines.forEach(([n, col, word, d], i) => {
+        const at = 3 + i * 0.8
+        ax.curve((x) => 2 * x + n, { color: col, width: 3, p: k(at, at + 0.6) })
+        const y = 240 + i * 82
+        a.text(`n = ${neg(n)} → ${word}`, 460, y, { size: 26, weight: 800, color: col, alpha: k(at, at + 0.4) })
+        a.text(d, 460, y + 34, { ...M, size: 27, color: c.sub, alpha: k(at + 0.2, at + 0.6) })
+      })
+      const r3 = Math.sqrt(3)
+      ;[
+        [1 - r3, 4 - 2 * r3, c.green],
+        [1 + r3, 4 + 2 * r3, c.green],
+        [1, 1, c.amber],
+      ].forEach(([x, y, col], i) => a.dot(ax.sx(x), ax.sy(y), { r: 8, color: col, alpha: k(6.5 + i * 0.3, 6.8 + i * 0.3) }))
+      a.text('접점 (1, 1)', 642, 322, { size: 24, weight: 800, color: c.amber, alpha: k(7.4, 7.8) })
+    },
+  }
+
+  S['b-higheq'] = {
+    len: 11,
+    steps: [
+      [0, 'x³ − 7x + 6: x = 1을 넣으면 1 − 7 + 6 = 0 → (x − 1)이 인수'],
+      [3, '조립제법: 계수 1, 0, −7, 6을 쓰고 내리고 · 곱하고 · 더해요. 빠진 x²항은 0'],
+      [7.4, '몫 x² + x − 6 = (x + 3)(x − 2) → <b>x = 1, 2, −3</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      a.text('x³ − 7x + 6 = 0', 60, 55, { ...M, size: 34 })
+      a.text('f(1) = 1 − 7 + 6 = 0', 60, 105, { ...M, size: 28, alpha: k(0.8, 1.3) })
+      a.text('(x − 1)이 인수', 400, 105, { size: 26, weight: 800, color: c.marker, alpha: k(1.6, 2.1) })
+      const X = [260, 380, 500, 620]
+      const R1 = 180
+      const R2 = 228
+      const R3 = 295
+      a.text('1', 160, R1, { ...M, size: 32, color: c.math, align: 'center', alpha: k(3, 3.4) })
+      a.line(200, 150, 200, 265, { color: c.ink, width: 2, alpha: k(3, 3.4) })
+      a.line(200, 262, 690, 262, { color: c.ink, width: 2, alpha: k(3, 3.4) })
+      ;[1, 0, -7, 6].forEach((v, j) =>
+        a.text(neg(v), X[j], R1, {
+          ...M,
+          size: 32,
+          align: 'center',
+          color: j === 1 ? c.marker : c.ink,
+          alpha: k(3.2 + j * 0.15, 3.6 + j * 0.15),
+        }),
+      )
+      const prod = [null, 1, 1, -6]
+      const res = [1, 1, -6, 0]
+      res.forEach((v, j) => {
+        const at = 3.8 + j * 0.9
+        if (j) {
+          a.arrow(X[j - 1] + 18, R3 - 20, X[j] - 22, R2 + 14, { color: c.sub, width: 2, head: 8, p: k(at - 0.5, at - 0.2) })
+          a.text(neg(prod[j]), X[j], R2, { ...M, size: 30, align: 'center', color: c.sub, alpha: k(at - 0.3, at) })
+        }
+        a.text(neg(v), X[j], R3, { ...M, size: 32, align: 'center', color: j === 3 ? c.red : c.math, alpha: k(at, at + 0.3) })
+      })
+      a.ring(X[3], R3, 26, { color: c.red, width: 3, p: k(6.9, 7.3) })
+      a.text('나머지', 660, R3, { size: 24, weight: 800, color: c.red, alpha: k(7, 7.3) })
+      a.text('(x − 1)(x² + x − 6) = 0', 60, 365, { ...M, size: 30, alpha: k(7.4, 7.9) })
+      const fin = '(x − 1)(x + 3)(x − 2) = 0  →  x = 1, 2, −3'
+      a.hl(56, 438, a.width(fin, { ...M, size: 30 }) + 8, 12, k(8.8, 9.4))
+      a.text(fin, 60, 425, { ...M, size: 30, color: c.math, alpha: k(8.2, 8.7) })
+    },
+  }
+
+  S['b-ineq'] = {
+    len: 11,
+    steps: [
+      [0, '|x − 3| &lt; 2 → −2 &lt; x − 3 &lt; 2 → <b>1 &lt; x &lt; 5</b> (빈 점: 끝 빼기)'],
+      [3.5, 'x² − 2x − 8 = (x + 2)(x − 4) ≤ 0 → <b>−2 ≤ x ≤ 4</b> (찬 점: 끝 넣기)'],
+      [7, '둘 다 맞는 곳 1 &lt; x ≤ 4가 해 → 정수는 <b>2, 3, 4</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const X = (v) => 60 + (v + 3) * 76
+      const LY = 330
+      a.text('|x − 3| < 2', 40, 60, { ...M, size: 30, color: c.math, alpha: k(0, 0.4) })
+      a.text('x² − 2x − 8 ≤ 0', 420, 60, { ...M, size: 30, color: c.amber, alpha: k(3.5, 3.9) })
+      a.box(X(1), 110, X(4) - X(1), 235, { fill: c.green, alpha: 0.18 * k(7, 7.5), r: 6 })
+      a.arrow(40, LY, 770, LY, { color: c.ink, width: 2, head: 9, p: k(0, 0.5) })
+      for (let v = -3; v <= 6; v++) {
+        a.line(X(v), LY - 8, X(v), LY + 8, { color: c.ink, width: 2, alpha: k(0.2, 0.6) })
+        a.text(neg(v), X(v), LY + 34, { size: 22, weight: 700, font: a.MONO, align: 'center', alpha: k(0.2, 0.6) })
+      }
+      // 1 < x < 5 : 빈 점
+      const pA = k(1, 2)
+      const yA = 170
+      a.text('1 < x < 5', (X(1) + X(5)) / 2, 135, { ...M, size: 28, color: c.math, align: 'center', alpha: k(1.6, 2) })
+      a.line(X(1) + 10, yA, X(1) + 10 + (X(5) - X(1) - 20) * pA, yA, { color: c.math, width: 6, alpha: pA > 0 ? 1 : 0 })
+      a.ring(X(1), yA, 10, { color: c.math, width: 3, alpha: k(0.8, 1) })
+      a.ring(X(5), yA, 10, { color: c.math, width: 3, alpha: k(1.9, 2.1) })
+      // −2 ≤ x ≤ 4 : 찬 점
+      const pB = k(4.4, 5.4)
+      const yB = 255
+      a.text('−2 ≤ x ≤ 4', (X(-2) + X(4)) / 2, 220, { ...M, size: 28, color: c.amber, align: 'center', alpha: k(5, 5.4) })
+      a.line(X(-2), yB, X(-2) + (X(4) - X(-2)) * pB, yB, { color: c.amber, width: 6, alpha: pB > 0 ? 1 : 0 })
+      a.dot(X(-2), yB, { r: 10, color: c.amber, alpha: k(4.2, 4.4) })
+      a.dot(X(4), yB, { r: 10, color: c.amber, alpha: k(5.3, 5.5) })
+      ;[2, 3, 4].forEach((v, i) => a.dot(X(v), LY, { r: 9, color: c.green, alpha: k(7.8 + i * 0.3, 8.1 + i * 0.3) }))
+      a.text('해: 1 < x ≤ 4  →  정수 2, 3, 4', 400, 430, { size: 28, weight: 800, align: 'center', color: c.green, alpha: k(8, 8.5) })
+    },
+  }
+})()
+
+// h1b 고1 개념 장면 (공통수학2)
+;(function () {
+  const S = (window.SCENES = window.SCENES || {})
+
+  // 화면 좌표의 원(호) 점들
+  const arcPts = (cx, cy, r, a0 = 0, a1 = Math.PI * 2, n = 72) => {
+    const pts = []
+    for (let i = 0; i <= n; i++) {
+      const t = a0 + ((a1 - a0) * i) / n
+      pts.push([cx + r * Math.cos(t), cy + r * Math.sin(t)])
+    }
+    return pts
+  }
+
+  S['b-line'] = {
+    len: 10,
+    steps: [
+      [0, '기울기가 3/4로 같고 y절편이 다른 두 직선은 <b>평행</b>'],
+      [3.5, '수선 PH의 기울기는 −4/3: 3/4 × (−4/3) = −1이라 <b>수직</b>'],
+      [7, '점 P(4, −1)과 직선 3x − 4y + 4 = 0 사이의 거리 = 20/5 = <b>4</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const ax = a.axes([40, 40, 400, 400], -3, 5, -3, 5)
+      ax.draw({ p: k(0, 0.5) })
+      ax.curve((x) => 0.75 * x + 1, { color: c.math, width: 4, p: k(0.4, 1.4) })
+      ax.curve((x) => 0.75 * x - 2, { color: c.green, width: 4, p: k(1, 2) })
+      const T = (s, y, o = {}) => a.text(s, 470, y, { size: 24, weight: 800, ...o })
+      T('3x − 4y + 4 = 0', 60, { color: c.math, alpha: k(0.6, 1.2) })
+      T('3x − 4y − 8 = 0', 100, { color: c.green, alpha: k(1.2, 1.8) })
+      T('기울기 3/4 같음 → 평행', 145, { alpha: k(2, 2.5) })
+      // 수선 PH
+      const P = [4, -1]
+      const H = [1.6, 2.2]
+      const px = ax.sx(P[0])
+      const py = ax.sy(P[1])
+      const hx = ax.sx(H[0])
+      const hy = ax.sy(H[1])
+      const kp = k(3.6, 4.6)
+      a.dot(px, py, { color: c.red, r: 7, alpha: k(3.5, 3.9) })
+      a.text('P(4, −1)', px - 12, py + 22, { size: 22, weight: 800, color: c.red, align: 'right', alpha: k(3.5, 3.9) })
+      a.line(px, py, px + (hx - px) * kp, py + (hy - py) * kp, { color: c.red, width: 3, alpha: k(3.6, 3.8) })
+      if (kp > 0.98) {
+        // 직각 표시: 직선 방향 (4, 3)/5, H→P 방향 (3, −4)/5
+        const s = 0.3
+        const u = [0.8 * s, 0.6 * s]
+        const v = [0.6 * s, -0.8 * s]
+        const q1 = [ax.sx(H[0] + u[0]), ax.sy(H[1] + u[1])]
+        const q2 = [ax.sx(H[0] + u[0] + v[0]), ax.sy(H[1] + u[1] + v[1])]
+        const q3 = [ax.sx(H[0] + v[0]), ax.sy(H[1] + v[1])]
+        a.poly([q1, q2, q3], { color: c.red, width: 2 })
+        a.dot(hx, hy, { color: c.red, r: 5 })
+        a.text('H', hx - 30, hy - 12, { size: 22, weight: 800, color: c.red })
+      }
+      T('PH 기울기 −4/3', 205, { color: c.red, alpha: k(4.4, 5) })
+      T('3/4 × (−4/3) = −1', 245, { alpha: k(5, 5.5) })
+      T('→ 수직', 285, { alpha: k(5, 5.5) })
+      T('거리 PH', 345, { alpha: k(7, 7.5) })
+      T('= |3·4 − 4·(−1) + 4| / 5', 385, { size: 23, alpha: k(7.4, 7.9) })
+      T('= 20/5 = 4', 425, { size: 26, weight: 900, color: c.red, alpha: k(8, 8.5) })
+    },
+  }
+
+  S['b-circle'] = {
+    len: 10,
+    steps: [
+      [0, '원 x² + y² = 25: 중심 O(0, 0), 반지름 5'],
+      [2.5, '중심과 직선 사이 거리 d &lt; 5면 두 점, d &gt; 5면 안 만나요.'],
+      [6.5, 'd = 5면 접해요. 점 (3, 4)에서의 접선은 <b>3x + 4y = 25</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const ax = a.axes([40, 40, 420, 420], -6, 8, -6, 8)
+      ax.draw({ p: k(0, 0.5) })
+      const ox = ax.sx(0)
+      const oy = ax.sy(0)
+      const R = ax.sx(5) - ox
+      a.poly(arcPts(ox, oy, R), { color: c.math, width: 4, p: k(0.4, 1.8) })
+      a.dot(ox, oy, { r: 5, alpha: k(0.4, 0.8) })
+      a.text('O', ox - 22, oy + 18, { size: 22, weight: 800, alpha: k(0.4, 0.8) })
+      const lines = [
+        [10, c.green, 2.6],
+        [25, c.amber, 3.4],
+        [35, c.red, 4.2],
+      ]
+      lines.forEach(([cc, col, at]) => {
+        ax.curve((x) => (cc - 3 * x) / 4, { color: col, width: 3, p: k(at, at + 0.8) })
+      })
+      // 중심에서 수선 (방향 (3, 4)/5)
+      const kd = k(5, 6)
+      a.line(ox, oy, ox + (ax.sx(4.2) - ox) * kd, oy + (ax.sy(5.6) - oy) * kd, { color: c.ink, width: 2, dash: [6, 6] })
+      lines.forEach(([cc, col]) => {
+        const d = cc / 5
+        a.dot(ax.sx(0.6 * d), ax.sy(0.8 * d), { color: col, r: 6, alpha: k(5.6, 6) })
+      })
+      const T = (s, y, o = {}) => a.text(s, 490, y, { size: 23, weight: 800, ...o })
+      T('x² + y² = 25, r = 5', 60, { color: c.math, alpha: k(0.6, 1.2) })
+      T('3x + 4y = 10', 115, { color: c.green, alpha: k(2.6, 3) })
+      T('d = 10/5 = 2 < 5: 두 점', 150, { alpha: k(5.6, 6) })
+      T('3x + 4y = 35', 205, { color: c.red, alpha: k(4.2, 4.6) })
+      T('d = 35/5 = 7 > 5: 없음', 240, { alpha: k(5.6, 6) })
+      T('3x + 4y = 25', 295, { color: c.amber, alpha: k(3.4, 3.8) })
+      T('d = 25/5 = 5: 접함', 330, { alpha: k(6.6, 7) })
+      T('(3, 4)에서의 접선', 395, { alpha: k(7.2, 7.7) })
+      T('3·x + 4·y = 5²', 435, { size: 26, weight: 900, color: c.amber, alpha: k(7.8, 8.3) })
+    },
+  }
+
+  S['b-move'] = {
+    len: 12,
+    steps: [
+      [0, '점 P(2, 1)을 x축 방향으로 −3, y축 방향으로 2만큼: <b>더해서</b> (−1, 3)'],
+      [3, 'x축 대칭은 y의 부호, y축 대칭은 x의 부호, 원점 대칭은 둘 다 바꿔요.'],
+      [6.5, '직선 y = x 대칭은 x와 y를 바꿔요: (2, 1) → (1, 2)'],
+      [9, '도형의 방정식은 반대로 x 대신 <b>x − m</b>, y 대신 <b>y − n</b>을 넣어요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const ax = a.axes([40, 40, 400, 400], -4, 4, -4, 4)
+      ax.draw({ p: k(0, 0.5) })
+      const X = ax.sx
+      const Y = ax.sy
+      const fade = 1 - 0.6 * k(3, 3.5)
+      // 평행이동
+      a.arrow(X(2), Y(1), X(-1), Y(1), { color: c.amber, width: 3, p: k(0.8, 1.6), alpha: fade })
+      a.arrow(X(-1), Y(1), X(-1), Y(3), { color: c.amber, width: 3, p: k(1.6, 2.2), alpha: fade })
+      a.dot(X(-1), Y(3), { color: c.amber, r: 7, alpha: k(2.1, 2.4) })
+      a.text('(−1, 3)', X(-1) - 12, Y(3) - 18, { size: 22, weight: 800, color: c.amber, align: 'right', alpha: k(2.1, 2.4) })
+      // 대칭이동
+      const sym = [
+        [2, -1, 'x축 (2, −1)', 3.2],
+        [-2, 1, 'y축 (−2, 1)', 4],
+        [-2, -1, '', 4.8],
+      ]
+      sym.forEach(([x, y, lab, at]) => {
+        a.line(X(2), Y(1), X(x), Y(y), { color: c.green, width: 2, dash: [5, 6], alpha: 0.6 * k(at, at + 0.4) })
+        a.dot(X(x), Y(y), { color: c.green, r: 7, alpha: k(at, at + 0.4) })
+        if (lab) a.text(lab, X(x), Y(y) + 26, { size: 22, weight: 800, color: c.green, align: 'center', alpha: k(at, at + 0.4) })
+      })
+      // 원점 대칭 이름은 점 왼쪽에 두 줄(왼쪽 여백 20 안, y = x 선과 안 겹치게)
+      const ko = k(4.8, 5.2)
+      a.text('원점', X(-2) - 11, Y(-1) - 12, { size: 22, weight: 800, color: c.green, align: 'right', alpha: ko })
+      a.text('(−2, −1)', X(-2) - 11, Y(-1) + 14, { size: 22, weight: 800, color: c.green, align: 'right', alpha: ko })
+      // y = x
+      a.line(X(-4), Y(-4), X(-4) + (X(4) - X(-4)) * k(6.6, 7.4), Y(-4) + (Y(4) - Y(-4)) * k(6.6, 7.4), {
+        color: c.red,
+        width: 2,
+        dash: [8, 6],
+      })
+      a.text('y = x', X(3.1), Y(3.6), { size: 22, weight: 800, color: c.red, align: 'right', alpha: k(7, 7.4) })
+      a.dot(X(1), Y(2), { color: c.red, r: 7, alpha: k(7.4, 7.8) })
+      a.text('(1, 2)', X(1), Y(2) - 26, { size: 22, weight: 800, color: c.red, align: 'center', alpha: k(7.4, 7.8) })
+      // P
+      a.dot(X(2), Y(1), { color: c.math, r: 8 })
+      a.text('P(2, 1)', X(2) + 12, Y(1) - 18, { size: 22, weight: 900, color: c.math })
+      const T = (s, y, o = {}) => a.text(s, 470, y, { size: 24, weight: 800, ...o })
+      T('평행이동 (x + m, y + n)', 60, { color: c.amber, alpha: k(0.4, 0.9) })
+      T('(2 − 3, 1 + 2) = (−1, 3)', 98, { size: 22, alpha: k(2.2, 2.7) })
+      T('x축 대칭 (x, −y)', 158, { color: c.green, alpha: k(3.2, 3.6) })
+      T('y축 대칭 (−x, y)', 196, { color: c.green, alpha: k(4, 4.4) })
+      T('원점 대칭 (−x, −y)', 234, { color: c.green, alpha: k(4.8, 5.2) })
+      T('y = x 대칭 (y, x)', 294, { color: c.red, alpha: k(7.4, 7.8) })
+      T('방정식은 빼서 넣기', 354, { alpha: k(9, 9.4) })
+      T('x → x − m', 394, { size: 26, font: a.MONO, alpha: k(9.4, 9.8) })
+      T('y → y − n', 434, { size: 26, font: a.MONO, alpha: k(9.6, 10) })
+    },
+  }
+
+  S['b-set'] = {
+    len: 10,
+    steps: [
+      [0, 'n(A) = 8, n(B) = 6. 그냥 더하면 겹친 3을 <b>두 번</b> 세요.'],
+      [3.5, 'n(A ∪ B) = n(A) + n(B) − n(A ∩ B) = 8 + 6 − 3 = 11'],
+      [6.5, 'n(U) = 15일 때 바깥은 (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ: 15 − 11 = 4'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      a.box(40, 50, 440, 380, { stroke: c.ink, width: 2, r: 6, alpha: k(0, 0.4) })
+      a.text('U', 60, 405, { size: 24, weight: 900, alpha: k(0, 0.4) })
+      const A = [200, 240]
+      const B = [320, 240]
+      const r = 120
+      a.fillPoly(arcPts(A[0], A[1], r), c.math, 0.18 * k(0.3, 0.8))
+      a.fillPoly(arcPts(B[0], B[1], r), c.amber, 0.25 * k(0.8, 1.3))
+      // 겹친 부분 (두 원의 교점 x = 260)
+      const th = Math.PI / 3
+      const lens = [...arcPts(A[0], A[1], r, -th, th, 30), ...arcPts(B[0], B[1], r, Math.PI - th, Math.PI + th, 30)]
+      a.fillPoly(lens, c.red, 0.3 * k(2, 2.5))
+      a.ring(A[0], A[1], r, { color: c.math, width: 3, p: k(0.3, 0.9) })
+      a.ring(B[0], B[1], r, { color: c.amber, width: 3, p: k(0.8, 1.4) })
+      a.text('A', 95, 95, { size: 28, weight: 900, color: c.math, alpha: k(0.3, 0.7) })
+      a.text('B', 410, 95, { size: 28, weight: 900, color: c.amber, alpha: k(0.8, 1.2) })
+      const N = (s, x, y, at, col) =>
+        a.text(s, x, y, { size: 34, weight: 900, align: 'center', font: a.MONO, color: col || c.ink, alpha: k(at, at + 0.4) })
+      N('5', 140, 240, 1)
+      N('3', 260, 240, 1.2, c.red)
+      N('3', 380, 240, 1.4)
+      N('4', 440, 395, 6.6)
+      const T = (s, y, o = {}) => a.text(s, 510, y, { size: 24, weight: 800, ...o })
+      T('n(A) = 5 + 3 = 8', 70, { color: c.math, alpha: k(1, 1.5) })
+      T('n(B) = 3 + 3 = 6', 110, { color: c.amber, alpha: k(1.4, 1.9) })
+      T('겹친 3을 두 번 셈', 160, { color: c.red, alpha: k(2.2, 2.7) })
+      T('n(A ∪ B)', 220, { alpha: k(3.6, 4) })
+      T('= 8 + 6 − 3 = 11', 260, { size: 26, weight: 900, font: a.MONO, alpha: k(4, 4.6) })
+      T('n(U) = 15', 320, { alpha: k(6.6, 7) })
+      T('(A ∪ B)ᶜ = Aᶜ ∩ Bᶜ', 360, { alpha: k(7, 7.5) })
+      T('= 15 − 11 = 4', 400, { size: 26, weight: 900, font: a.MONO, alpha: k(7.6, 8.1) })
+    },
+  }
+
+  S['b-prop'] = {
+    len: 10,
+    steps: [
+      [0, 'U = {1, 2, …, 12}에서 p: 4의 배수, q: 2의 배수 → 진리집합 P ⊂ Q'],
+      [3, 'P ⊂ Q이니까 p → q는 참. p는 <b>충분조건</b>, q는 <b>필요조건</b>'],
+      [6.5, 'Q 밖(홀수)은 모두 P 밖 → 대우 ~q → ~p도 참'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      a.box(40, 50, 440, 400, { stroke: c.ink, width: 2, r: 6, alpha: k(0, 0.4) })
+      a.text('U', 58, 76, { size: 24, weight: 900, alpha: k(0, 0.4) })
+      a.fillPoly(arcPts(260, 250, 150), c.amber, 0.2 * k(0.3, 0.8))
+      a.ring(260, 250, 150, { color: c.amber, width: 3, p: k(0.3, 1) })
+      a.fillPoly(arcPts(260, 300, 75), c.math, 0.25 * k(1, 1.5))
+      a.ring(260, 300, 75, { color: c.math, width: 3, p: k(1, 1.6) })
+      a.text('Q', 260, 125, { size: 26, weight: 900, align: 'center', color: c.amber, alpha: k(0.5, 0.9) })
+      a.text('P', 260, 250, { size: 26, weight: 900, align: 'center', color: c.math, alpha: k(1.2, 1.6) })
+      const N = (s, x, y, at) => a.text(s, x, y, { size: 26, weight: 800, align: 'center', font: a.MONO, alpha: k(at, at + 0.4) })
+      ;[
+        ['4', 222, 292],
+        ['8', 298, 292],
+        ['12', 260, 340],
+      ].forEach(([s, x, y]) => N(s, x, y, 1.4))
+      ;[
+        ['2', 195, 185],
+        ['6', 260, 185],
+        ['10', 325, 185],
+      ].forEach(([s, x, y]) => N(s, x, y, 0.8))
+      const odd = [
+        ['1', 75, 150],
+        ['3', 75, 260],
+        ['5', 75, 370],
+        ['7', 445, 150],
+        ['9', 445, 260],
+        ['11', 445, 370],
+      ]
+      odd.forEach(([s, x, y], i) => {
+        N(s, x, y, 2)
+        a.ring(x, y, 22, { color: c.green, width: 3, p: k(6.6 + i * 0.15, 7 + i * 0.15) })
+      })
+      const T = (s, y, o = {}) => a.text(s, 510, y, { size: 24, weight: 800, ...o })
+      T('p: 4의 배수', 75, { color: c.math, alpha: k(1, 1.4) })
+      T('q: 2의 배수', 115, { color: c.amber, alpha: k(0.5, 0.9) })
+      T('P ⊂ Q', 170, { size: 28, weight: 900, alpha: k(2, 2.5) })
+      T('p → q 참', 225, { alpha: k(3, 3.4) })
+      T('p는 충분조건', 275, { color: c.math, alpha: k(3.8, 4.2) })
+      T('q는 필요조건', 315, { color: c.amber, alpha: k(4.4, 4.8) })
+      T('대우 ~q → ~p', 380, { color: c.green, alpha: k(7.4, 7.8) })
+      T('도 참', 420, { color: c.green, alpha: k(7.8, 8.2) })
+    },
+  }
+
+  S['b-func'] = {
+    len: 10,
+    steps: [
+      [0, '(g ∘ f)(2): 안쪽 f를 먼저. f(2) = 3, 그다음 g(3) = 9'],
+      [3.5, '역함수는 거꾸로 가요: f(2) = 3이면 <b>f⁻¹(3) = 2</b>'],
+      [6.5, 'y = f(x)와 y = f⁻¹(x)의 그래프는 직선 y = x에 대하여 대칭'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      const node = (s, x, w, col, at) => {
+        a.box(x, 70, w, 60, { stroke: col, width: 3, r: 12, alpha: k(at, at + 0.4) })
+        a.text(s, x + w / 2, 101, { size: 24, weight: 900, align: 'center', color: col, alpha: k(at, at + 0.4) })
+      }
+      const arr = (x1, x2, at) => a.arrow(x1, 100, x2, 100, { color: c.ink, width: 3, p: k(at, at + 0.4) })
+      node('2', 30, 50, c.ink, 0.2)
+      arr(85, 125, 0.5)
+      node('f(x) = 2x − 1', 130, 190, c.math, 0.7)
+      arr(325, 365, 1.1)
+      node('3', 370, 50, c.ink, 1.4)
+      arr(425, 465, 1.7)
+      node('g(x) = x²', 470, 150, c.green, 1.9)
+      arr(625, 675, 2.3)
+      node('9', 680, 50, c.ink, 2.6)
+      // 거꾸로
+      const kb = k(3.6, 4.6)
+      a.arrow(395, 150, 395 + (55 - 395) * kb, 150, { color: c.amber, width: 3, p: 1, alpha: k(3.6, 3.7) })
+      a.text('f⁻¹', 225, 170, { size: 24, weight: 900, align: 'center', color: c.amber, alpha: k(4.4, 4.8) })
+      a.text('(g ∘ f)(2) = g(f(2)) = g(3) = 9', 40, 215, { size: 26, weight: 900, font: a.MONO, alpha: k(2.6, 3) })
+      const T = (s, y, o = {}) => a.text(s, 40, y, { size: 24, weight: 800, ...o })
+      T('f(2) = 3  ⇔  f⁻¹(3) = 2', 275, { color: c.amber, alpha: k(4.6, 5) })
+      T('y = f(x) 위의 점 (2, 3)', 335, { color: c.math, alpha: k(6.6, 7) })
+      T('y = f⁻¹(x) 위의 점 (3, 2)', 375, { color: c.amber, alpha: k(7, 7.4) })
+      T('직선 y = x에 대하여 대칭', 425, { color: c.red, alpha: k(7.6, 8) })
+      // 그래프
+      const ax = a.axes([500, 235, 240, 240], -1, 5, -1, 5)
+      if (t > 6.5) ax.draw({ p: k(6.5, 6.9) })
+      ax.curve((x) => x, { color: c.red, width: 2, dash: [8, 6], p: k(7.6, 8.2) })
+      ax.curve((x) => 2 * x - 1, { color: c.math, width: 3, p: k(6.7, 7.3) })
+      ax.curve((x) => (x + 1) / 2, { color: c.amber, width: 3, p: k(7.1, 7.7) })
+      a.dot(ax.sx(2), ax.sy(3), { color: c.math, r: 7, alpha: k(7, 7.3) })
+      a.dot(ax.sx(3), ax.sy(2), { color: c.amber, r: 7, alpha: k(7.4, 7.7) })
+    },
+  }
+
+  S['b-ratfunc'] = {
+    len: 10,
+    steps: [
+      [0, 'y = 2/(x − 1) + 1: 분모가 0이 되는 x = 1, 다가가는 값 y = 1이 점근선'],
+      [3.5, '그래프는 두 점근선이 만나는 점 (1, 1)에 대하여 대칭이에요.'],
+      [6.5, 'y = √(x + 2) − 1은 점 (−2, −1)에서 시작: 정의역 x ≥ −2, 치역 y ≥ −1'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      // 왼쪽: 유리함수
+      const L = a.axes([40, 60, 330, 330], -3, 5, -3, 5)
+      L.draw({ p: k(0, 0.5) })
+      a.text('y = 2/(x − 1) + 1', 205, 35, { size: 24, weight: 900, align: 'center', color: c.math, alpha: k(0, 0.5) })
+      const ka = k(1.2, 2)
+      a.line(L.sx(1), 60, L.sx(1), 60 + 330 * ka, { color: c.red, width: 2, dash: [8, 6] })
+      a.line(40, L.sy(1), 40 + 330 * ka, L.sy(1), { color: c.red, width: 2, dash: [8, 6] })
+      a.text('x = 1', L.sx(1) + 8, 375, { size: 22, weight: 800, color: c.red, alpha: k(1.8, 2.2) })
+      a.text('y = 1', 365, L.sy(1) + 17, { size: 22, weight: 800, color: c.red, align: 'right', alpha: k(1.8, 2.2) })
+      const f = (x) => 2 / (x - 1) + 1
+      L.curve(f, { from: -3, to: 0.95, color: c.math, width: 4, p: k(0.4, 1.4) })
+      L.curve(f, { from: 1.05, to: 5, color: c.math, width: 4, p: k(0.4, 1.4) })
+      // 대칭
+      const kc = k(3.6, 4.4)
+      a.line(L.sx(0), L.sy(-1), L.sx(0) + (L.sx(2) - L.sx(0)) * kc, L.sy(-1) + (L.sy(3) - L.sy(-1)) * kc, {
+        color: c.amber,
+        width: 2,
+        dash: [5, 5],
+      })
+      a.dot(L.sx(1), L.sy(1), { color: c.amber, r: 7, alpha: k(3.5, 3.9) })
+      a.dot(L.sx(2), L.sy(3), { color: c.math, r: 6, alpha: k(4.2, 4.5) })
+      a.dot(L.sx(0), L.sy(-1), { color: c.math, r: 6, alpha: k(4.2, 4.5) })
+      a.text('점근선 x = 1, y = 1', 40, 425, { size: 22, weight: 800, alpha: k(2.2, 2.7) })
+      a.text('대칭의 중심 (1, 1)', 40, 460, { size: 22, weight: 800, color: c.amber, alpha: k(4.4, 4.9) })
+      // 오른쪽: 무리함수
+      const R = a.axes([430, 60, 330, 330], -3, 5, -3, 5)
+      if (t > 6.5) R.draw({ p: k(6.5, 7) })
+      a.text('y = √(x + 2) − 1', 595, 35, { size: 24, weight: 900, align: 'center', color: c.green, alpha: k(6.5, 7) })
+      R.curve((x) => Math.sqrt(x + 2) - 1, { from: -2, to: 5, color: c.green, width: 4, p: k(7, 8) })
+      a.dot(R.sx(-2), R.sy(-1), { color: c.red, r: 7, alpha: k(7, 7.3) })
+      a.text('(−2, −1)', R.sx(-2), R.sy(-1) + 26, { size: 22, weight: 800, color: c.red, align: 'center', alpha: k(7, 7.3) })
+      a.text('정의역 x ≥ −2', 430, 425, { size: 22, weight: 800, alpha: k(8, 8.4) })
+      a.text('치역 y ≥ −1', 430, 460, { size: 22, weight: 800, alpha: k(8.3, 8.7) })
     },
   }
 })()
