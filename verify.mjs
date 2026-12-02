@@ -14009,6 +14009,291 @@ const checks = {
       },
     }
   })(),
+  // sci2b (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // 중2 과학 sci2b 검산: 문제 조건을 코드로 직접 계산하고, choice는 선택지를 하나씩 판정해 번호를 돌려준다
+    const ch = (id) => PROBLEMS.find((p) => p.id === id).choices
+    const L = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ']
+    const near = (a, b) => Math.abs(a - b) < 1e-9
+    const r9 = (x) => Math.round(x * 1e9) / 1e9
+    // 〈보기〉 참거짓으로 맞는 선택지가 꼭 하나인지 확인하고 번호를 돌려줌
+    const bogi = (id, truth) => {
+      const want = L.filter((_, i) => truth[i]).join(', ')
+      const hits = ch(id)
+        .map((c, i) => (c === want ? i + 1 : 0))
+        .filter(Boolean)
+      if (hits.length !== 1) throw new Error(id + ' 맞는 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    const choice = (id, ok) => {
+      const hits = ch(id)
+        .map((c, i) => (ok(c) ? i + 1 : 0))
+        .filter(Boolean)
+      if (hits.length !== 1) throw new Error(id + ' 맞는 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    // 화학식 → { 원소: 개수 }
+    const parse = (f) => {
+      const o = {}
+      for (const m of f.matchAll(/([A-Z][a-z]?)(\d*)/g)) o[m[1]] = (o[m[1]] || 0) + (m[2] ? +m[2] : 1)
+      return o
+    }
+    const nAtoms = (f) => Object.values(parse(f)).reduce((s, x) => s + x, 0)
+    const nKinds = (f) => Object.keys(parse(f)).length
+    // 빛의 합성: 닿는 빛 집합 → 보이는 색
+    const mix = (s) => {
+      const k = ['R', 'G', 'B'].filter((c) => s.has(c)).join('')
+      return { '': '검은색', R: '빨간색', G: '초록색', B: '파란색', RG: '노란색', RB: '자홍색', GB: '청록색', RGB: '흰색' }[k]
+    }
+    const seen = (light, refl) => mix(new Set([...light].filter((c) => refl.has(c))))
+    // 절대 등급 = 겉보기 등급 + 5 − 5 log(거리)
+    const absMag = (m, d) => r9(m + 5 - 5 * Math.log10(d))
+    return {
+      // 용해도 40: 물 50 g에 녹는 최대량
+      s2n2: () => (40 * 50) / 100,
+
+      // 각 선택지의 질량 · 부피를 읽어 밀도 < 1인 것이 하나뿐인지
+      s2n3: () =>
+        choice('s2n3', (c) => {
+          const [m, v] = c.match(/[\d.]+/g).map(Number)
+          return m / v < 1
+        }),
+
+      // 40 °C 물 200 g에 70 g이 다 녹는지 확인한 뒤 20 °C 최대량과 비교
+      s2n4: () => {
+        const S = { 20: 30, 40: 50 },
+          water = 200,
+          solute = 70
+        if (solute > (S[40] * water) / 100) throw new Error('s2n4 처음에 다 녹지 않음')
+        return solute - Math.min(solute, (S[20] * water) / 100)
+      },
+
+      // 밀도 표
+      s2n5: () => {
+        const m = { A: 27, B: 15.8, C: 8.1, D: 9, E: 23.7 },
+          v = { A: 10, B: 2, C: 3, D: 10, E: 3 }
+        const d = Object.fromEntries(Object.keys(m).map((k) => [k, m[k] / v[k]]))
+        return bogi('s2n5', [
+          near(d.A, d.C),
+          Object.values(d).filter((x) => x < 1).length === 2,
+          near(m.B / 2 / (v.B / 2), 3.95),
+          near(d.D * 20, 18),
+        ])
+      },
+
+      // 가열 곡선: 고체 · 액체가 함께 있는 4~8분의 온도가 녹는점 = 어는점
+      s2n6: () => {
+        const t = [0, 2, 4, 6, 8, 10],
+          T = [20, 38, 54, 54, 54, 70]
+        const plateau = T.filter((_, i) => t[i] >= 4 && t[i] <= 8)
+        const mp = plateau.every((x) => x === plateau[0]) ? plateau[0] : NaN
+        return bogi('s2n6', [mp === 54, false /* 녹는점은 양과 무관 */, mp === 54 /* 어는점 = 녹는점 */])
+      },
+
+      // 60 °C 포화 용액 180 g → 물 50 g 증발 → 20 °C, 석출 합계
+      s2n8: () => {
+        const S60 = 80,
+          S20 = 20,
+          sol = 180
+        const water = (sol * 100) / (100 + S60),
+          solute = sol - water
+        const left = water - 50
+        return r9(solute - (S20 * left) / 100)
+      },
+
+      // 녹는점 · 끓는점 표로 상태 판정
+      s2n9: () => {
+        const P = { A: [-95, 56], B: [-114, 78], C: [0, 100], D: [17, 118], E: [80, 218] }
+        const st = (k, t) => (t < P[k][0] ? 's' : t < P[k][1] ? 'l' : 'g')
+        const ks = Object.keys(P)
+        const first = P.A[1] < P.B[1] ? 'A' : 'B'
+        const gas70 = ks.filter((k) => st(k, 70) === 'g')
+        return bogi('s2n9', [
+          ks.filter((k) => st(k, 25) === 's').length === 1,
+          ks.filter((k) => st(k, 10) === 'l').length === 3,
+          first === 'B',
+          gas70.length === 1 && gas70[0] === 'A',
+        ])
+      },
+
+      // 굳기: A > B, C > A를 만족하는 순서를 모두 찾아 선택지와 대조
+      s2n11: () => {
+        const perms = [
+          ['A', 'B', 'C'],
+          ['A', 'C', 'B'],
+          ['B', 'A', 'C'],
+          ['B', 'C', 'A'],
+          ['C', 'A', 'B'],
+          ['C', 'B', 'A'],
+        ]
+        const ok = perms.filter((p) => p.indexOf('A') < p.indexOf('B') && p.indexOf('C') < p.indexOf('A'))
+        if (ok.length !== 1) throw new Error('s2n11 순서가 하나로 안 정해짐')
+        return choice('s2n11', (c) => c === ok[0].join(' > '))
+      },
+
+      // 지구 내부 층 두께
+      s2n16: () => {
+        const b = { A: [0, 35], B: [35, 2900], C: [2900, 5100], D: [5100, 6400] }
+        const th = Object.fromEntries(Object.entries(b).map(([k, [a, z]]) => [k, z - a]))
+        const max = Object.keys(th).reduce((x, y) => (th[x] >= th[y] ? x : y))
+        return bogi('s2n16', [max === 'B', th.C - th.D === 900, false /* 외핵은 액체 */, true /* 핵은 철 · 니켈 */])
+      },
+
+      // 4500 km ÷ 3 cm/년 → 억 년
+      s2n18: () => r9((4500 * 1000 * 100) / 3 / 1e8),
+
+      // 거울 면과 35° → 입사각 = 반사각
+      s2n19: () => 90 - 35,
+
+      // 첫 번째 ~ 네 번째 마루 = 파장 3개
+      s2n22: () => 90 / (4 - 1),
+
+      // 전신 거울: 반사점 높이 = (물체 높이 + 눈높이) / 2, 거울과의 거리 d는 약분됨
+      s2n25: () => {
+        const H = 164,
+          eye = 152
+        const hit = (y, d) => (y * d + eye * d) / (2 * d)
+        const len = (d) => hit(H, d) - hit(0, d)
+        return bogi('s2n25', [near(len(1), 82), near(hit(0, 1), 76), len(2) < len(1), H === 82 /* 상의 키 = 물체의 키 */])
+      },
+
+      // 빨강 · 초록 조명 그림자
+      s2n26: () =>
+        bogi('s2n26', [
+          mix(new Set(['R', 'G'])) === '노란색',
+          mix(new Set(['G'])) === '초록색',
+          mix(new Set()) === '검은색',
+          mix(new Set(['R', 'G', 'B'])) === '자홍색',
+        ]),
+
+      // 자홍색 빛 아래 물체의 색
+      s2n27: () => {
+        const R = { A: new Set(['R']), B: new Set(['R', 'G']), C: new Set(['R', 'G', 'B']), D: new Set(['B']) }
+        const mg = new Set(['R', 'B']),
+          cy = new Set(['G', 'B'])
+        return bogi('s2n27', [
+          seen(mg, R.A) === seen(mg, R.B),
+          seen(mg, R.C) === '자홍색',
+          seen(mg, R.D) === '검은색',
+          seen(cy, R.A) === '검은색',
+        ])
+      },
+
+      // CO2 3개 + CH4 2개의 원자 수
+      s2n31: () => 3 * nAtoms('CO2') + 2 * nAtoms('CH4'),
+
+      // O2 · O3 · H2O · H2O2 · CO
+      s2n33: () => {
+        const fs = ['O2', 'O3', 'H2O', 'H2O2', 'CO']
+        const sameEl = Object.keys(parse('O2')).join() === Object.keys(parse('O3')).join() && nAtoms('O2') !== nAtoms('O3')
+        return bogi('s2n33', [sameEl, false /* 원자 수가 다르면 다른 물질 */, fs.filter((f) => nKinds(f) >= 2).length === 3])
+      },
+
+      // 화학식 표
+      s2n35: () => {
+        const mol = ['NH3', 'CH4', 'O2', 'H2O']
+        const most = mol.reduce((a, b) => (nAtoms(a) >= nAtoms(b) ? a : b))
+        const all = [...mol, 'NaCl']
+        const na = parse('NaCl')
+        return bogi('s2n35', [
+          most === 'CH4' && mol.filter((f) => nAtoms(f) === nAtoms(most)).length === 1,
+          all.filter((f) => nKinds(f) === 2).length === 3,
+          na.Na === na.Cl,
+          3 * parse('NH3').H === 2 * parse('CH4').H,
+        ])
+      },
+
+      // O2 x개 + O3 y개: x + y = 10, 2x + 3y = 24
+      s2n36: () => {
+        const hit = []
+        for (let y = 0; y <= 10; y++) if (2 * (10 - y) + 3 * y === 24) hit.push(y)
+        if (hit.length !== 1) throw new Error('s2n36 해가 하나가 아님')
+        return hit[0]
+      },
+
+      // 밀폐 용기 이산화 탄소 변화
+      s2n42: () => {
+        const c0 = 100,
+          c3 = 70,
+          c6 = 82
+        const resp = (c6 - c3) / 3
+        const used = c0 - c3 + resp * 3
+        return bogi('s2n42', [c3 < c0, near(resp, 4), near(used, 30), true /* 빛이 없으면 호흡만 */])
+      },
+
+      // (겉보기 흡수 9 + 호흡 3) × 빛 10시간
+      s2n44: () => (9 + 3) * 10,
+
+      // 재흡수율
+      s2n49: () => r9(((180 - 1.8) / 180) * 100),
+
+      // 혈장 · 여과액 · 오줌 농도표
+      s2n51: () => {
+        const t = { 단백질: [8, 0, 0], 포도당: [0.1, 0.1, 0], 요소: [0.03, 0.03, 2] }
+        return bogi('s2n51', [
+          t.단백질[0] > 0 && t.단백질[1] === 0,
+          t.포도당[1] > 0 && t.포도당[2] === 0,
+          t.요소[2] / t.요소[1] > 60,
+          t.요소[2] === 0 /* 모두 재흡수라면 오줌에 요소가 없어야 함 */,
+        ])
+      },
+
+      // 16회 × 500 mL × (21 − 16) %
+      s2n53: () => r9((16 * 500 * (21 - 16)) / 100),
+
+      // 40 W × 5 h
+      s2n55: () => 40 * 5,
+
+      // 직렬: B 전압 = 9 − 0.5 × 3, B 저항 = B 전압 ÷ 0.5
+      s2n56: () => r9((9 - 0.5 * 3) / 0.5),
+
+      // 병렬 6 Ω · 12 Ω: B에 2 A가 흐르는 전압을 찾고, 같은 전압에서 두 전류를 더함
+      s2n59: () => {
+        let V = null
+        for (let v = 0; v <= 100; v += 0.5) if (near(v / 6, 2)) V = v
+        return r9(V / 6 + V / 12)
+      },
+
+      // 니크롬선: R = V/I, R ∝ 길이/단면적
+      s2n60: () => {
+        const w = { A: [50, 0.1, 1.2], B: [100, 0.1, 0.6], C: [100, 0.2, 1.2] }
+        const R = Object.fromEntries(Object.entries(w).map(([k, [, , i]]) => [k, 6 / i]))
+        const k = Object.entries(w).map(([n, [l, a]]) => (R[n] * a) / l)
+        if (!k.every((x) => near(x, k[0]))) throw new Error('s2n60 비례 안 맞음')
+        const R30 = (k[0] * 150) / 0.3
+        return bogi('s2n60', [near(R.B / R.A, 2), near(R.C, R.A), near(6 / R30, 0.4), near(6 / (R.A + R.B), 0.4)])
+      },
+
+      // 헤어드라이어 1200 W × 15분 + LED 10 W × 6시간, 30일, kWh
+      s2n61: () => r9(((1200 * (15 / 60) + 10 * 6) * 30) / 1000),
+
+      // 5등급 차 = 100배
+      s2n63: () => r9(100 ** ((7 - 2) / 5)),
+
+      // 1 ÷ 0.125 pc × 3.26
+      s2n66: () => r9((1 / 0.125) * 3.26),
+
+      // 겉보기 등급 · 거리 표
+      s2n68: () => {
+        const s = { A: [3, 10], B: [8, 100], C: [2, 1000], D: [-1, 10] }
+        const M = Object.fromEntries(Object.entries(s).map(([k, [m, d]]) => [k, absMag(m, d)]))
+        const ks = Object.keys(s)
+        const realMax = ks.reduce((a, b) => (M[a] <= M[b] ? a : b))
+        const seenMax = ks.reduce((a, b) => (s[a][0] <= s[b][0] ? a : b))
+        return bogi('s2n68', [M.A === M.B, realMax === 'D', seenMax === 'D', M.B === 3])
+      },
+
+      // 실제 밝기가 같고 100배 밝게 보임 → 거리 1/√100
+      s2n69: () => r9(50 / Math.sqrt(100)),
+
+      // 연주 시차 → 거리 → 절대 등급 → 밝기 비
+      s2n70: () => {
+        const MA = absMag(3, 1 / 0.1),
+          MB = absMag(3, 1 / 0.001)
+        return r9(100 ** ((MA - MB) / 5))
+      },
+    }
+  })(),
 }
 
 let bad = 0
