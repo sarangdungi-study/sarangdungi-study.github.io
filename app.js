@@ -2305,7 +2305,7 @@
     ['colony', '일제 강점기'],
     ['modern', '광복 이후'],
   ]
-  const mapState = { era: 'all', sel: null, ev: null, quiz: null, score: [0, 0] }
+  const mapState = { era: 'all', sel: null, ev: null, quiz: null, score: [0, 0], view: 'map' }
   // 연도 다음에 달로: 같은 해 사건도 일어난 순서대로
   const evOrd = (e) => e.year + (e.m || 0) / 100
   // 화면에 보이는 때: 1592.4 처럼 달까지 (같은 해 사건 구분용)
@@ -2374,10 +2374,14 @@
       <p class="lead">핀을 누르면 그곳에서 일어난 일이 나와요. ‘어디였지?’를 누르면 사건이 나오고, 지도에서 그 자리를 찍어 맞혀요.</p>
       <div class="filters">
         <div class="seg" id="era">${ERAS.map(([v, n]) => `<button data-v="${v}" class="${mapState.era === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+        <button class="btn sm ${mapState.view === 'line' ? 'main' : ''}" id="lineBtn">${mapState.view === 'line' ? '지도로 보기' : '타임라인'}</button>
         <button class="btn sm ${q ? '' : 'main'}" id="quizBtn">${q ? '퀴즈 그만' : '어디였지? 퀴즈'}</button>
         ${mapState.score[1] ? `<span class="chip">맞힘 ${mapState.score[0]} / ${mapState.score[1]}</span>` : ''}
       </div>
-      <div class="map-wrap">
+      ${
+        mapState.view === 'line'
+          ? timelineHtml(evs)
+          : `<div class="map-wrap">
         <div class="card map-card">
           <svg id="kmap" viewBox="0 0 ${KMAP.w} ${KMAP.h}" role="img" aria-label="한반도 지도">
             ${KMAP.land.map((l) => `<path class="land ${l.c}" d="${l.d}"/>`).join('')}
@@ -2386,7 +2390,28 @@
         </div>
         <div class="map-side">${side}</div>
       </div>`
+      }`
     bindReports()
+    document.getElementById('lineBtn').onclick = () => {
+      mapState.view = mapState.view === 'line' ? 'map' : 'line'
+      mapState.quiz = null
+      mapView()
+    }
+    // 타임라인에서 사건을 누르면 지도로 가서 그 사건 자세히
+    $app.querySelectorAll('.tl-ev').forEach((el) => {
+      el.onkeydown = (e) => {
+        if (e.key === 'Enter') el.click()
+      }
+      el.onclick = () => {
+        const t = HISTORY_EVENTS.find((e) => evKey(e) === el.dataset.k)
+        if (!t) return
+        mapState.view = 'map'
+        mapState.sel = t.place
+        mapState.ev = evKey(t)
+        mapView()
+        document.querySelector('.map-side').scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    })
     const openEv = (k) => {
       mapState.ev = k
       mapView()
@@ -2450,6 +2475,19 @@
           document.querySelector('.map-side').scrollIntoView({ behavior: 'smooth', block: 'start' })
       }
     })
+  }
+  // 세로 타임라인: 고른 시대(전체면 선사부터 광복 이후까지) 사건을 시간 순서로
+  function timelineHtml(evs) {
+    const list = [...evs].sort((a, b) => evOrd(a) - evOrd(b))
+    let era = null
+    const rows = list
+      .map((e) => {
+        const head = e.era !== era ? `<li class="tl-era">${(ERAS.find((x) => x[0] === e.era) || [])[1] || ''}</li>` : ''
+        era = e.era
+        return `${head}<li class="tl-ev" data-k="${esc(evKey(e))}" role="button" tabindex="0"><span class="mono tl-year">${evWhen(e)}</span><div class="tl-body"><b>${e.title}</b><span class="small muted"> · ${placeName(e.place)}</span><div class="small">${e.desc}</div></div></li>`
+      })
+      .join('')
+    return `<div class="card tl-card"><p class="muted small" style="margin:0 0 8px">사건 ${list.length}개 · 누르면 지도에서 자세히 봐요.</p><ol class="tl">${rows}</ol></div>`
   }
   // 사건 하나 자세히: 배경 → 전개 → 결과, 인물, 헷갈리는 점, 앞뒤 사건
   function evDetail(e, place) {
