@@ -12063,6 +12063,1520 @@ const checks = {
       },
     }
   })(),
+  // h1a (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // h1a 배치(고1 공통수학1) 검산: 풀이를 따라 하지 않고 문제 조건을 직접 확인한다
+    // (브루트포스 · 대입 · 다항식 나눗셈 · 복소수 계산 · 수치 근 찾기). choice는 선택지 값을 하나씩 계산해 번호를 돌려준다.
+    const chv = (id) =>
+      PROBLEMS.find((p) => p.id === id).choices.map((c) => {
+        const t = c.replace(/−/g, '-').replace(/\s/g, '')
+        let r
+        if ((r = t.match(/^(-?)(\d*)√(\d+)$/))) return (r[1] ? -1 : 1) * (r[2] ? +r[2] : 1) * Math.sqrt(+r[3])
+        if ((r = t.match(/^(-?\d+)\/(\d+)$/))) return +r[1] / +r[2]
+        if (/^-?\d+$/.test(t)) return +t
+        throw new Error('선택지 값 아님 ' + c)
+      })
+    // 값 v와 같은 선택지가 꼭 하나인지 확인하고 번호
+    const pk = (id, v) => {
+      const hits = chv(id)
+        .map((c, i) => (Math.abs(c - v) < 1e-6 ? i + 1 : 0))
+        .filter(Boolean)
+      if (hits.length !== 1) throw new Error(id + ' 정답 선택지 ' + hits.length + '개 (값 ' + v + ')')
+      return hits[0]
+    }
+    // 선택지 값마다 조건 cond를 직접 확인해, 맞는 것이 꼭 하나인지
+    const pkIf = (id, cond) => {
+      const hits = chv(id)
+        .map((c, i) => (cond(c) ? i + 1 : 0))
+        .filter(Boolean)
+      if (hits.length !== 1) throw new Error(id + ' 조건 맞는 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    // 여러 경우에서 나온 값이 하나로 같은지
+    const one = (arr, what = '답') => {
+      if (!arr.length) throw new Error(what + ' 없음')
+      const u = [...new Set(arr.map((v) => Math.round(v * 1e6) / 1e6))]
+      if (u.length !== 1) throw new Error(what + ' 개수 ' + u.length + ' ' + u.slice(0, 5).join(','))
+      return u[0]
+    }
+    const near = (a, b, e = 1e-9) => Math.abs(a - b) < e
+    const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i)
+    // 다항식: 계수 배열 [상수, x, x², …]
+    const pev = (p, x) => p.reduceRight((s, c) => s * x + c, 0)
+    const pmul = (a, b) => {
+      const r = Array(a.length + b.length - 1).fill(0)
+      a.forEach((x, i) => b.forEach((y, j) => (r[i + j] += x * y)))
+      return r
+    }
+    const ptrim = (p) => {
+      const r = [...p]
+      while (r.length > 1 && Math.abs(r[r.length - 1]) < 1e-12) r.pop()
+      return r
+    }
+    const pdiv = (a, b) => {
+      let r = ptrim(a)
+      b = ptrim(b)
+      const q = Array(Math.max(r.length - b.length + 1, 1)).fill(0)
+      while (r.length >= b.length && !(r.length === 1 && r[0] === 0)) {
+        const k = r[r.length - 1] / b[b.length - 1]
+        const d = r.length - b.length
+        q[d] = k
+        for (let i = 0; i < b.length; i++) r[i + d] -= k * b[i]
+        r.pop()
+        r = ptrim(r.length ? r : [0])
+        if (r.length < b.length) break
+      }
+      return { q, r }
+    }
+    const peq = (a, b) => {
+      const n = Math.max(a.length, b.length)
+      for (let i = 0; i < n; i++) if (!near(a[i] || 0, b[i] || 0, 1e-9)) return false
+      return true
+    }
+    // 복소수 [실수부분, 허수부분]
+    const cadd = (a, b) => [a[0] + b[0], a[1] + b[1]]
+    const cmul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]]
+    const cdiv = (a, b) => {
+      const d = b[0] * b[0] + b[1] * b[1]
+      return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]
+    }
+    const cpev = (p, z) => p.reduceRight((s, c) => cadd(cmul(s, z), [c, 0]), [0, 0])
+    // 복소수 근 전부 (Durand-Kerner)
+    const croots = (p) => {
+      p = ptrim(p)
+      const n = p.length - 1
+      const lead = p[n]
+      const mon = p.map((c) => c / lead)
+      let z = range(0, n - 1).map((k) => {
+        const t = 0.4 + 0.9 * k
+        return [Math.cos(t) * 1.3, Math.sin(t) * 1.3]
+      })
+      for (let it = 0; it < 2000; it++) {
+        z = z.map((zi, i) => {
+          let den = [1, 0]
+          z.forEach((zj, j) => {
+            if (j !== i) den = cmul(den, [zi[0] - zj[0], zi[1] - zj[1]])
+          })
+          const f = cpev(mon, zi)
+          const s = cdiv(f, den)
+          return [zi[0] - s[0], zi[1] - s[1]]
+        })
+      }
+      return z
+    }
+    // 연속함수 f의 실근을 [a, b]에서 찾기: 부호 바뀜 + 이분법, 0에 닿기만 하는 근(중근)은 |f|의 극소로 따로
+    const realRoots = (f, a, b, n = 200000) => {
+      const out = []
+      const h = (b - a) / n
+      const xs = range(0, n).map((i) => a + h * i)
+      const ys = xs.map(f)
+      for (let i = 0; i < n; i++) {
+        if (ys[i] === 0) out.push(xs[i])
+        else if (ys[i] * ys[i + 1] < 0) {
+          let lo = xs[i]
+          let hi = xs[i + 1]
+          for (let k = 0; k < 200; k++) {
+            const mid = (lo + hi) / 2
+            if (f(lo) * f(mid) <= 0) hi = mid
+            else lo = mid
+          }
+          out.push((lo + hi) / 2)
+        }
+      }
+      for (let i = 1; i < n; i++) {
+        const A = Math.abs(ys[i - 1])
+        const B = Math.abs(ys[i])
+        const C = Math.abs(ys[i + 1])
+        if (B < A && B <= C && ys[i - 1] * ys[i + 1] > 0 && ys[i] * ys[i - 1] >= 0) {
+          let lo = xs[i - 1]
+          let hi = xs[i + 1]
+          for (let k = 0; k < 200; k++) {
+            const m1 = lo + (hi - lo) / 3
+            const m2 = hi - (hi - lo) / 3
+            if (Math.abs(f(m1)) < Math.abs(f(m2))) hi = m2
+            else lo = m1
+          }
+          const x = (lo + hi) / 2
+          if (Math.abs(f(x)) < 1e-10) out.push(x)
+        }
+      }
+      out.sort((p, q) => p - q)
+      return out.filter((x, i) => i === 0 || Math.abs(x - out[i - 1]) > 1e-6)
+    }
+    // 볼록함수 최솟값(삼분 탐색)
+    const convexMin = (f, a, b) => {
+      for (let k = 0; k < 300; k++) {
+        const m1 = a + (b - a) / 3
+        const m2 = b - (b - a) / 3
+        if (f(m1) < f(m2)) b = m2
+        else a = m1
+      }
+      return f((a + b) / 2)
+    }
+    // 구간 [a, b]에서 촘촘히 재 본 최댓값 · 최솟값 (양 끝 포함)
+    const sampleMax = (f, a, b, n = 40000) => {
+      let m = -Infinity
+      for (let i = 0; i <= n; i++) m = Math.max(m, f(a + ((b - a) * i) / n))
+      return m
+    }
+    const sampleMin = (f, a, b, n = 40000) => {
+      let m = Infinity
+      for (let i = 0; i <= n; i++) m = Math.min(m, f(a + ((b - a) * i) / n))
+      return m
+    }
+    const mmul = (A, B) => [
+      [A[0][0] * B[0][0] + A[0][1] * B[1][0], A[0][0] * B[0][1] + A[0][1] * B[1][1]],
+      [A[1][0] * B[0][0] + A[1][1] * B[1][0], A[1][0] * B[0][1] + A[1][1] * B[1][1]],
+    ]
+    const XS = [-3, -2, -1, 0, 1, 2, 3, 0.5, 1.7]
+    return {
+      // 1. 2A − 3B의 xy 계수: 이차 동차식 f에서 f(1,1) − f(1,0) − f(0,1)
+      h1a1: () => {
+        const A = (x, y) => 2 * x * x - 3 * x * y + y * y
+        const B = (x, y) => x * x + x * y - 2 * y * y
+        const f = (x, y) => 2 * A(x, y) - 3 * B(x, y)
+        return pk('h1a1', f(1, 1) - f(1, 0) - f(0, 1))
+      },
+      h1a2: () => pk('h1a2', pmul([-3, 2], [-4, 1, 1])[1]),
+      h1a3: () => {
+        const d = Math.sqrt(25 - 12)
+        const x = (5 + d) / 2
+        const y = (5 - d) / 2
+        if (!near(x + y, 5) || !near(x * y, 3)) throw new Error('h1a3 조건')
+        return pk('h1a3', x ** 3 + y ** 3)
+      },
+      h1a4: () => {
+        const rs = [...realRoots((x) => x - 1 / x - 3, 0.01, 20), ...realRoots((x) => x - 1 / x - 3, -20, -0.01)]
+        if (rs.length !== 2) throw new Error('h1a4 근')
+        return pk('h1a4', one(rs.map((x) => x ** 3 - 1 / x ** 3)))
+      },
+      h1a5: () => {
+        const { q, r } = pdiv([-4, 3, -1, 2], [-1, 1, 1])
+        if (ptrim(r).length > 2) throw new Error('h1a5 나머지 차수')
+        return pk('h1a5', pev(q, 2) + pev(r, 2))
+      },
+      h1a6: () => {
+        // 조건을 만족하는 실수 세 수를 하나 찾아 확인 (2, √3, −√3)
+        const t = [2, Math.sqrt(3), -Math.sqrt(3)]
+        const [a, b, c] = t
+        if (!near(a + b + c, 2) || !near(a * a + b * b + c * c, 10) || !near(a * b * c, -6)) throw new Error('h1a6 조건')
+        return pk('h1a6', a ** 3 + b ** 3 + c ** 3)
+      },
+      h1a7: () => {
+        const rs = realRoots((x) => x * x - 4 * x + 1, -10, 10)
+        if (rs.length !== 2) throw new Error('h1a7 근')
+        return pk('h1a7', one(rs.map((x) => x ** 3 + x ** 2 + 1 / x ** 2 + 1 / x ** 3)))
+      },
+      h1a8: () => {
+        const got = []
+        for (const a of range(-20, 20))
+          for (const b of range(-20, 20)) {
+            const { r } = pdiv([2, b, a, 1], [1, -1, 1])
+            if (peq(r, [3, 2])) got.push(a * b)
+          }
+        return pk('h1a8', one(got))
+      },
+      // 2. 항등식과 나머지정리
+      h1a9: () => {
+        const got = []
+        for (const a of range(-20, 20))
+          for (const b of range(-20, 20))
+            for (const c of range(-20, 20))
+              if (XS.every((x) => near(a * (x - 1) ** 2 + b * (x - 1) + c, 2 * x * x + x - 3))) got.push(a + b + c)
+        return pk('h1a9', one(got))
+      },
+      h1a10: () => {
+        const { r } = pdiv([5, 1, -3, 2], [2, 1])
+        return pk('h1a10', r[0])
+      },
+      h1a11: () => {
+        const { q, r } = pdiv([7, -5, -2, 1], [-3, 1])
+        return pk('h1a11', pev(q, 2) + r[0])
+      },
+      h1a12: () => {
+        // 조건을 만족하는 다항식 P를 여러 개 만들어 (x − 1)(x + 2)로 직접 나눠 본다
+        const got = []
+        for (const top of [
+          [0, 0, 0, 1],
+          [0, 0, 0, 1, 2],
+          [0, 0, 5, -1, 0, 3],
+        ])
+          for (const p of range(-40, 40))
+            for (const q of range(-40, 40)) {
+              const P = [...top]
+              P[0] += q
+              P[1] += p
+              if (!near(pdiv(P, [-1, 1]).r[0], 3) || !near(pdiv(P, [2, 1]).r[0], -6)) continue
+              got.push(pev(pdiv(P, pmul([-1, 1], [2, 1])).r, 4))
+            }
+        return pk('h1a12', one(got))
+      },
+      h1a13: () => {
+        const got = []
+        for (const x of range(-20, 20))
+          for (const y of range(-20, 20))
+            if (range(-5, 5).every((k) => near((k + 1) * x - (k - 2) * y - 3 * k + 3, 0))) got.push(x * x + y * y)
+        return pk('h1a13', one(got))
+      },
+      h1a14: () => {
+        const D = pmul([-1, 1], [-6, -1, 1])
+        const got = []
+        for (const a of range(-20, 20))
+          for (const b of range(-20, 20))
+            for (const c of range(-20, 20)) {
+              for (const S of [
+                [5, 1],
+                [0, 0, 2],
+              ]) {
+                const P = pmul(D, S)
+                P[0] += c
+                P[1] += b
+                P[2] += a
+                if (peq(pdiv(P, [-6, -1, 1]).r, [4, 1]) && near(pdiv(P, [-1, 1]).r[0], -1)) got.push(pev(pdiv(P, D).r, 4))
+              }
+            }
+        return pk('h1a14', one(got))
+      },
+      h1a15: () => {
+        const got = []
+        for (const S of [[0], [7], [1, 2, 3], [-4, 0, 0, 1]]) {
+          const Q = pmul([1, 1], S)
+          Q[0] += 3
+          const P = pmul([-2, 1], Q)
+          P[0] += 5
+          // 조건 확인
+          if (!near(pdiv(P, [-2, 1]).r[0], 5) || !near(pdiv(pdiv(P, [-2, 1]).q, [1, 1]).r[0], 3)) throw new Error('h1a15 조건')
+          got.push(pev(pdiv(P, pmul([-2, 1], [1, 1])).r, 3))
+        }
+        return pk('h1a15', one(got))
+      },
+      h1a16: () => {
+        const got = []
+        for (const a of range(-20, 20))
+          for (const b of range(-20, 20)) {
+            const { q, r } = pdiv([b, 0, a, 0, 1], [-2, -1, 1])
+            if (peq(r, [7, 3])) got.push(pev(q, 1))
+          }
+        return pk('h1a16', one(got))
+      },
+      // 3. 인수분해
+      h1a17: () => {
+        const got = []
+        for (const a of range(-20, 20)) for (const b of range(-20, 20)) if (peq(pmul([-2, 1], [b, a, 1]), [-8, 0, 0, 1])) got.push(a + b)
+        return pk('h1a17', one(got))
+      },
+      h1a18: () => {
+        const got = []
+        const pts = [
+          [0, 0],
+          [1, 0],
+          [0, 1],
+          [2, 3],
+          [-1, 2],
+          [3, -2],
+          [1.5, 0.5],
+        ]
+        for (const a of range(-5, 5))
+          for (const b of range(-5, 5))
+            for (const c of range(-5, 5))
+              for (const d of range(-5, 5))
+                if (pts.every(([x, y]) => near((x + a * y + b) * (x + c * y + d), x * x - y * y + 4 * y - 4))) got.push(a + b + c + d)
+        return pk('h1a18', one(got))
+      },
+      h1a19: () => {
+        const got = []
+        for (const a of range(-10, 10))
+          for (const b of range(-10, 10))
+            for (const c of range(-10, 10)) if (peq(pmul(pmul([a, 1], [b, 1]), [c, 1]), [-6, -5, 2, 1])) got.push(a * a + b * b + c * c)
+        return pk('h1a19', one(got))
+      },
+      h1a20: () => {
+        const got = []
+        for (const a of range(-10, 10))
+          for (const b of range(-10, 10))
+            for (const c of range(-10, 10))
+              for (const d of range(-10, 10)) if (peq(pmul([b, a, 1], [d, c, 1]), [9, 0, -7, 0, 1])) got.push(a + b + c + d)
+        return pk('h1a20', one(got))
+      },
+      h1a21: () => {
+        const L = pmul(pmul([1, 1], [2, 1]), pmul([3, 1], [4, 1]))
+        L[0] -= 24
+        const got = []
+        for (const a of range(-20, 20))
+          for (const b of range(-20, 20))
+            for (const c of range(-20, 20)) if (peq(pmul(pmul([0, 1], [a, 1]), [c, b, 1]), L)) got.push(a + b + c)
+        return pk('h1a21', one(got))
+      },
+      h1a22: () => {
+        const got = []
+        for (const a of range(-6, 6))
+          for (const b of range(-6, 6))
+            for (const c of range(-6, 6))
+              for (const d of range(-6, 6)) if (peq(pmul([b, a, 1], [d, c, 1]), [4, 0, 0, 0, 1])) got.push(a * b * c * d)
+        return pk('h1a22', one(got))
+      },
+      // 4. 복소수
+      h1a23: () => {
+        const z = cmul([3, 2], [1, -1])
+        return pk('h1a23', z[0] + z[1])
+      },
+      h1a24: () => {
+        const got = []
+        for (let i = -400; i <= 400; i++)
+          for (let j = -400; j <= 400; j++) {
+            const x = i / 20
+            const y = j / 20
+            if (near(x + y, 5) && near(x - 2 * y, -1)) got.push(x * y)
+          }
+        return pk('h1a24', one(got))
+      },
+      h1a25: () => {
+        let s = [0, 0]
+        let p = [1, 0]
+        for (let k = 0; k <= 100; k++) {
+          s = cadd(s, p)
+          p = cmul(p, [0, 1])
+        }
+        if (!near(s[1], 0)) throw new Error('h1a25 허수')
+        return pk('h1a25', s[0])
+      },
+      h1a26: () => {
+        const w = cdiv([1, 2], [1, -2])
+        return pk('h1a26', w[0] + w[1])
+      },
+      h1a27: () => {
+        const sq = (a) => (a < 0 ? [0, Math.sqrt(-a)] : [Math.sqrt(a), 0])
+        const v = cadd(cmul(sq(-2), sq(-8)), cdiv(sq(-12), sq(-3)))
+        if (!near(v[1], 0)) throw new Error('h1a27 허수')
+        return pk('h1a27', v[0])
+      },
+      h1a28: () => {
+        const got = []
+        for (let i = -20000; i <= 20000; i++) {
+          const a = i / 1000
+          const z = [a * a - 4, a * a + a - 6]
+          const z2 = cmul(z, z)
+          if (Math.abs(z2[1]) < 1e-9 && z2[0] < -1e-9) got.push(z[1])
+        }
+        return pk('h1a28', one(got))
+      },
+      h1a29: () => {
+        const got = []
+        for (let i = -40; i <= 40; i++)
+          for (let j = -40; j <= 40; j++) {
+            const z = [i / 4, j / 4]
+            const zb = [z[0], -z[1]]
+            const s = cadd(z, zb)
+            const p = cmul(z, zb)
+            if (near(s[0], 4) && near(s[1], 0) && near(p[0], 13) && near(p[1], 0)) {
+              const v = cpev([30, -52, 29, -8, 1], z)
+              if (!near(v[1], 0, 1e-6)) throw new Error('h1a29 허수')
+              got.push(v[0])
+            }
+          }
+        if (got.length !== 2) throw new Error('h1a29 z 개수')
+        return pk('h1a29', one(got))
+      },
+      // 5. 이차방정식
+      h1a30: () => {
+        // 실근이 있는지 = 함수의 최솟값이 0 이하인지 (삼분 탐색)
+        const ok = (k) => convexMin((x) => x * x + 2 * (k - 1) * x + k * k + 3, -100, 100) <= 1e-9
+        const ks = range(-10000, 10000)
+          .map((i) => i / 1000)
+          .filter(ok)
+        const mx = Math.max(...ks)
+        if (ok(mx + 0.0001)) throw new Error('h1a30 최댓값')
+        return pk('h1a30', mx)
+      },
+      h1a31: () => {
+        const rs = realRoots((x) => 2 * x * x - 6 * x + 1, -10, 10)
+        if (rs.length !== 2) throw new Error('h1a31 근')
+        return pk('h1a31', 1 / rs[0] + 1 / rs[1])
+      },
+      h1a32: () => {
+        const got = []
+        for (const a of range(-20, 20))
+          for (const b of range(-20, 20)) {
+            const z1 = cpev([b, a, 1], [1, 2])
+            const z2 = cpev([b, a, 1], [1, -2])
+            if (near(z1[0], 0) && near(z1[1], 0) && near(z2[0], 0) && near(z2[1], 0)) got.push(b - a)
+          }
+        return pk('h1a32', one(got))
+      },
+      h1a33: () => {
+        const rs = realRoots((x) => x * x - 5 * x + 2, -10, 10)
+        if (rs.length !== 2) throw new Error('h1a33 근')
+        return pk('h1a33', rs[0] ** 3 + rs[1] ** 3)
+      },
+      h1a34: () => {
+        const got = []
+        for (const a of range(-20, 20))
+          for (const b of range(-20, 20)) {
+            const v = cpev([b, a, 1], [2, -1])
+            if (!near(v[0], 0) || !near(v[1], 0)) continue
+            const rs = realRoots((x) => x * x + b * x + a, -50, 50)
+            if (rs.length !== 2) throw new Error('h1a34 새 근')
+            got.push(rs[0] ** 2 + rs[1] ** 2)
+          }
+        return pk('h1a34', one(got))
+      },
+      h1a35: () => {
+        const cond = (k) => {
+          const rs = realRoots((x) => x * x - 2 * (k + 1) * x + k * k + 5, -100, 100, 40000)
+          return rs.length === 2 && near(rs[0] ** 2 + rs[1] ** 2, 36, 1e-6)
+        }
+        // 정수 · 반정수 k 중 조건 맞는 것이 하나뿐인지도 확인
+        const all = range(-40, 40)
+          .map((i) => i / 2)
+          .filter(cond)
+        if (all.length !== 1) throw new Error('h1a35 k 개수 ' + all.length)
+        return pkIf('h1a35', cond)
+      },
+      h1a36: () => {
+        const rs = realRoots((x) => x * x - 3 * x + 1, -10, 10)
+        const [a, b] = rs
+        const u = a + 1 / b
+        const v = b + 1 / a
+        // x² + px + q = (x − u)(x − v)
+        const p = -(u + v)
+        const q = u * v
+        return pk('h1a36', p + q)
+      },
+      // 6. 이차방정식과 이차함수
+      h1a37: () => {
+        // 접한다 = 차이 함수의 최솟값이 정확히 0
+        const tangent = (k) =>
+          near(
+            convexMin((x) => x * x + 3 * x + k - (x + 2), -100, 100),
+            0,
+            1e-9,
+          )
+        const all = range(-200, 200)
+          .map((i) => i / 10)
+          .filter(tangent)
+        if (all.length !== 1) throw new Error('h1a37 k 개수')
+        return pkIf('h1a37', tangent)
+      },
+      h1a38: () => {
+        const f = (x) => -x * x + 4 * x + 1
+        return pk('h1a38', sampleMax(f, 1, 4) + sampleMin(f, 1, 4))
+      },
+      h1a39: () => {
+        const got = []
+        for (const a of range(-20, 20))
+          for (const b of range(-20, 20)) {
+            const f = (x) => x * x + a * x + b
+            if (f(-1) === 0 && f(3) === 0 && realRoots(f, -50, 50).length === 2) got.push(convexMin(f, -100, 100))
+          }
+        return pk('h1a39', one(got))
+      },
+      h1a40: () => {
+        const meets = (k) => convexMin((x) => x * x - 4 * x + 6 - (2 * x + k), -100, 100) <= 1e-12
+        const ks = range(-50, 50).filter((k) => !meets(k))
+        return pk('h1a40', Math.max(...ks))
+      },
+      h1a41: () => {
+        const minv = (a) => sampleMin((x) => x * x - 2 * a * x + 3, 0, 2, 20000)
+        const cond = (a) => near(minv(a), -2, 1e-6)
+        // a를 0.01 간격으로 훑어 조건 맞는 곳이 한 군데(9/4 근처)뿐인지
+        const g = (a) => minv(a) + 2
+        const rs = realRoots(g, -6, 6, 1200)
+        if (rs.length !== 1) throw new Error('h1a41 a 개수 ' + rs.length)
+        return pkIf('h1a41', cond)
+      },
+      h1a42: () => {
+        const f = (x) => 2 * x * x + (3 - x) ** 2
+        return pk('h1a42', sampleMax(f, 0, 3) + sampleMin(f, 0, 3))
+      },
+      h1a43: () => {
+        const f = (x) => -x * x + 6 * x - 5
+        const g = (a) => sampleMax(f, a, a + 2, 4000) - 3
+        const rs = realRoots(g, -10, 10, 2000)
+        if (rs.length !== 2) throw new Error('h1a43 a 개수 ' + rs.length)
+        return pk('h1a43', rs[0] + rs[1])
+      },
+      // 7. 여러 가지 방정식
+      h1a44: () => {
+        const rs = realRoots((x) => x ** 4 - 13 * x * x + 36, -20, 20).filter((x) => x > 0)
+        return pk(
+          'h1a44',
+          rs.reduce((s, x) => s + x, 0),
+        )
+      },
+      h1a45: () => {
+        // x − y = 1 → y = x − 1, 이차식에 넣은 함수의 근
+        const xs = realRoots((x) => x * x + (x - 1) ** 2 - 13, -20, 20)
+        if (xs.length !== 2) throw new Error('h1a45 해')
+        return pk('h1a45', one(xs.map((x) => x * (x - 1))))
+      },
+      h1a46: () => {
+        const got = []
+        for (const a of range(-20, 20)) {
+          const P = [-2, -1, a, 1]
+          if (pev(P, 2) !== 0) continue
+          const zs = croots(P)
+          const rest = zs.filter((z) => !(near(z[0], 2, 1e-6) && near(z[1], 0, 1e-6)))
+          if (rest.length !== 2) throw new Error('h1a46 근')
+          const pr = cmul(rest[0], rest[1])
+          if (!near(pr[1], 0, 1e-6)) throw new Error('h1a46 허수')
+          got.push(pr[0])
+        }
+        return pk('h1a46', one(got))
+      },
+      h1a47: () => {
+        // 원 x² + y² = 20 위를 각도로 돌며 첫째 식이 0인 점을 찾는다
+        const R = Math.sqrt(20)
+        const g = (t) => {
+          const x = R * Math.cos(t)
+          const y = R * Math.sin(t)
+          return x * x - 3 * x * y + 2 * y * y
+        }
+        const ts = realRoots(g, 0, 2 * Math.PI - 1e-9)
+        if (ts.length !== 4) throw new Error('h1a47 해 개수 ' + ts.length)
+        return pk('h1a47', Math.max(...ts.map((t) => R * R * Math.cos(t) * Math.sin(t))))
+      },
+      h1a48: () => {
+        const f = (x) => x ** 4 - 5 * x ** 3 + 8 * x * x - 5 * x + 1
+        const rs = realRoots(f, -20, 20)
+        if (rs.length !== 3) throw new Error('h1a48 실근 개수 ' + rs.length)
+        return pk(
+          'h1a48',
+          rs.reduce((s, x) => s + x, 0),
+        )
+      },
+      h1a49: () => {
+        // 삼차식이 중근을 가짐 ⇔ 판별식 0. 판별식을 k의 함수로 보고 근을 모두 찾는다
+        const disc = (k) => {
+          const [a, b, c, d] = [1, -(k + 1), k + 3, -3]
+          return 18 * a * b * c * d - 4 * b ** 3 * d + b * b * c * c - 4 * a * c ** 3 - 27 * a * a * d * d
+        }
+        const ks = realRoots(disc, -30, 30, 600000)
+        // 찾은 k마다 실제로 중근이 있는지(근 사이 거리) 확인
+        for (const k of ks) {
+          const zs = croots([-3, k + 3, -(k + 1), 1])
+          let close = false
+          for (let i = 0; i < 3; i++)
+            for (let j = i + 1; j < 3; j++) if (Math.hypot(zs[i][0] - zs[j][0], zs[i][1] - zs[j][1]) < 1e-3) close = true
+          if (!close) throw new Error('h1a49 중근 아님 ' + k)
+        }
+        return pk(
+          'h1a49',
+          ks.reduce((s, k) => s * k, 1),
+        )
+      },
+      // 8. 여러 가지 부등식
+      h1a50: () => pk('h1a50', range(-100, 100).filter((x) => 3 * x - 1 > x + 5 && 2 * x - 3 <= x + 4).length),
+      h1a51: () =>
+        pk(
+          'h1a51',
+          range(-100, 100)
+            .filter((x) => Math.abs(2 * x - 3) <= 5)
+            .reduce((s, x) => s + x, 0),
+        ),
+      h1a52: () => {
+        const got = []
+        const grid = range(-1000, 1000).map((i) => i / 100)
+        for (const a of range(-20, 20))
+          for (const b of range(-20, 20)) {
+            if (!grid.every((x) => x * x + a * x + b < 0 === (x > -2 && x < 4))) continue
+            const g = (x) => b * x * x + a * x + 1
+            const rs = realRoots(g, -10, 10)
+            if (rs.length !== 2) throw new Error('h1a52 근')
+            const [al, be] = rs
+            if (!grid.every((x) => near(x, al) || near(x, be) || g(x) > 0 === (x > al && x < be))) throw new Error('h1a52 해 모양')
+            got.push(be - al)
+          }
+        return pk('h1a52', one(got))
+      },
+      h1a53: () => pk('h1a53', range(-100, 100).filter((x) => x * x - x - 6 <= 0 && x * x - 4 * x + 3 > 0).length),
+      h1a54: () => {
+        const grid = range(-20000, 20000).map((i) => i / 100)
+        const ks = range(-50, 50).filter((k) => grid.every((x) => (k - 1) * x * x - 2 * (k - 1) * x + 3 > 0))
+        return pk('h1a54', ks.length)
+      },
+      h1a55: () => {
+        const as = range(-50, 50).filter(
+          (a) => range(-100, 100).filter((x) => Math.abs(x - 1) <= 4 && x * x - (a + 2) * x + 2 * a < 0).length === 2,
+        )
+        return pk(
+          'h1a55',
+          as.reduce((s, a) => s * a, 1),
+        )
+      },
+      // 9. 경우의 수
+      h1a56: () => {
+        // 남 0~3, 여 4~6. 7명 중 3명 부분집합 중 남 2, 여 1
+        let c = 0
+        for (let m = 0; m < 1 << 7; m++) {
+          const bits = range(0, 6).filter((i) => m & (1 << i))
+          if (bits.length === 3 && bits.filter((i) => i < 4).length === 2) c++
+        }
+        return pk('h1a56', c)
+      },
+      h1a57: () => {
+        let c = 0
+        for (let n = 100; n <= 999; n++) {
+          const d = String(n).split('').map(Number)
+          if (d.every((x) => x <= 4) && new Set(d).size === 3 && n % 2 === 0) c++
+        }
+        return pk('h1a57', c)
+      },
+      h1a58: () => {
+        const perms = (arr) =>
+          arr.length <= 1 ? [arr] : arr.flatMap((x, i) => perms([...arr.slice(0, i), ...arr.slice(i + 1)]).map((p) => [x, ...p]))
+        const adj = (p, a, b) => Math.abs(p.indexOf(a) - p.indexOf(b)) === 1
+        return pk('h1a58', perms(['A', 'B', 'C', 'D', 'E', 'F']).filter((p) => adj(p, 'A', 'B') && !adj(p, 'C', 'D')).length)
+      },
+      // 10. 행렬
+      h1a59: () => {
+        const A = [
+          [2, -1],
+          [0, 3],
+        ]
+        const B = [
+          [1, 4],
+          [-2, 1],
+        ]
+        let s = 0
+        for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) s += 2 * A[i][j] - B[i][j]
+        return pk('h1a59', s)
+      },
+      h1a60: () => {
+        const A = [
+          [1, 1],
+          [0, 2],
+        ]
+        let M = A
+        for (let n = 1; n <= 50; n++) {
+          if (M.flat().reduce((s, x) => s + x, 0) > 100) return pk('h1a60', n)
+          M = mmul(M, A)
+        }
+        throw new Error('h1a60 없음')
+      },
+    }
+  })(),
+  // h1b (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // h1b 배치 검산: 풀이를 따라 하지 않고 문제 조건을 직접 확인 (브루트포스 · 대입 · 수치 탐색)
+    // 선택지는 PROBLEMS에서 읽어 값으로 바꾼 뒤, 계산한 값과 맞는 번호가 하나뿐인지 확인한다.
+    const chs = (id) => PROBLEMS.find((p) => p.id === id).choices
+    const strip = (s) =>
+      s
+        .replace(/<[^>]+>/g, '')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/\s+/g, '')
+    // '−15/2', '20√3/3', '2√5', '√13', '7' 같은 선택지를 수로
+    const val = (s) => {
+      const t = strip(s).replace(/−/g, '-')
+      const r = t.match(/^(-?)(\d*)(?:√(\d+))?(?:\/(\d+))?$/)
+      if (!r) throw new Error('선택지 해석 실패 ' + s)
+      const c = r[2] === '' ? 1 : +r[2]
+      const v = (c * (r[3] ? Math.sqrt(+r[3]) : 1)) / (r[4] ? +r[4] : 1)
+      return r[1] ? -v : v
+    }
+    const pickV = (id, target, eps = 1e-6) => {
+      const v = chs(id).map(val)
+      const hits = v.map((x, i) => (Math.abs(x - target) < eps ? i + 1 : 0)).filter(Boolean)
+      if (hits.length !== 1) throw new Error(id + ' 맞는 선택지 ' + hits.length + '개, 값 ' + target)
+      return hits[0]
+    }
+    const pickS = (id, text) => {
+      const hits = chs(id)
+        .map((c, i) => (strip(c) === strip(text) ? i + 1 : 0))
+        .filter(Boolean)
+      if (hits.length !== 1) throw new Error(id + ' 맞는 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
+    const lineDist = (p, a, b, c) => Math.abs(a * p[0] + b * p[1] + c) / Math.hypot(a, b)
+    // [lo, hi]에서 f의 근 (부호 바뀜 + 정확히 0인 점)
+    const roots = (f, lo, hi, n = 200000) => {
+      const out = []
+      let x0 = lo
+      let y0 = f(lo)
+      if (Math.abs(y0) < 1e-12) out.push(lo)
+      for (let i = 1; i <= n; i++) {
+        const x1 = lo + ((hi - lo) * i) / n
+        const y1 = f(x1)
+        if (Math.abs(y1) < 1e-12) out.push(x1)
+        else if (Math.abs(y0) >= 1e-12 && y0 * y1 < 0) {
+          let a = x0
+          let b = x1
+          for (let k = 0; k < 100; k++) {
+            const mid = (a + b) / 2
+            if (f(a) * f(mid) <= 0) b = mid
+            else a = mid
+          }
+          out.push((a + b) / 2)
+        }
+        x0 = x1
+        y0 = y1
+      }
+      return out
+    }
+    // 볼록한 1변수 함수의 최솟값 (삼분 탐색)
+    const tmin = (f, lo, hi) => {
+      for (let k = 0; k < 300; k++) {
+        const m1 = lo + (hi - lo) / 3
+        const m2 = hi - (hi - lo) / 3
+        if (f(m1) < f(m2)) hi = m2
+        else lo = m1
+      }
+      return f((lo + hi) / 2)
+    }
+    // count(n, N): k = n/N에서 교점 개수(정수 연산). 개수가 2인 k가 [α, β) 꼴인지 확인하고 α + β를 돌려준다.
+    const exactRange = (count, lo, hi, N = 4000) => {
+      const ns = []
+      for (let n = lo * N; n <= hi * N; n++) if (count(n, N) === 2) ns.push(n)
+      if (!ns.length) throw new Error('범위 없음')
+      for (let i = 1; i < ns.length; i++) if (ns[i] !== ns[i - 1] + 1) throw new Error('구간 끊김')
+      const a = ns[0]
+      const b = ns[ns.length - 1] + 1
+      const F = 1000000 // 경계 바로 옆 (1/(N·F) 차이)
+      if (count(a, N) !== 2 || count(a * F - 1, N * F) === 2) throw new Error('왼쪽 경계')
+      if (count(b, N) === 2 || count(b * F - 1, N * F) !== 2) throw new Error('오른쪽 경계')
+      return a / N + b / N
+    }
+    const subsets = (arr) => arr.reduce((acc, x) => acc.concat(acc.map((s) => [...s, x])), [[]])
+    const perms = (a) => (a.length <= 1 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p])))
+    return {
+      h1b1: () => pickV('h1b1', dist([-2, 3], [4, -5])),
+      // 선분 위의 점 중 AP : PB = 1 : 2인 점을 직접 찾기
+      h1b2: () => {
+        const A = [1, -4]
+        const B = [7, 5]
+        let best = null
+        for (let i = 0; i <= 300000; i++) {
+          const t = i / 300000
+          const P = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]
+          const e = Math.abs(2 * dist(A, P) - dist(P, B))
+          if (!best || e < best.e) best = { e, P }
+        }
+        return pickV('h1b2', best.P[0] + best.P[1], 1e-3)
+      },
+      // BC의 중점 M, 선분 AM을 2 : 1로 내분하는 점이 (2, 4)가 되는 a, b를 정수로 훑기
+      h1b3: () => {
+        const sol = []
+        for (let a = -30; a <= 30; a++)
+          for (let b = -30; b <= 30; b++) {
+            const A = [a, 1]
+            const M = [(3 + -1) / 2, (b + 5) / 2]
+            const G = [A[0] + ((M[0] - A[0]) * 2) / 3, A[1] + ((M[1] - A[1]) * 2) / 3]
+            if (Math.abs(dist(A, G) - 2 * dist(G, M)) > 1e-9) throw new Error('내분')
+            if (Math.abs(G[0] - 2) < 1e-9 && Math.abs(G[1] - 4) < 1e-9) sol.push([a, b])
+          }
+        if (sol.length !== 1) throw new Error('해 ' + sol.length)
+        const [a, b] = sol[0]
+        return pickV('h1b3', dist([a, 1], [3, b]))
+      },
+      h1b4: () => {
+        const A = [1, 3]
+        const B = [5, 1]
+        const ps = roots((p) => dist([p, 0], A) - dist([p, 0], B), -50, 50)
+        const qs = roots((q) => dist([0, q], A) - dist([0, q], B), -50, 50)
+        if (ps.length !== 1 || qs.length !== 1) throw new Error('점 개수')
+        return pickV('h1b4', dist([ps[0], 0], [0, qs[0]]))
+      },
+      h1b5: () => {
+        let mn = Infinity
+        for (let i = -100000; i <= 100000; i++) {
+          const t = i / 10000
+          const v = dist([t, t], [0, 4]) ** 2 + dist([t, t], [6, 0]) ** 2
+          if (v < mn) mn = v
+        }
+        return pickV('h1b5', mn)
+      },
+      h1b6: () => {
+        const A = [2, 7]
+        const B = [-4, 1]
+        const C = [8, -2]
+        // X에서 Y 쪽으로 2 : 1: X + (Y − X) × 2/3, 그리고 그 점이 정말 XD : DY = 2 : 1인지 확인
+        const div = (X, Y) => {
+          const D = [X[0] + ((Y[0] - X[0]) * 2) / 3, X[1] + ((Y[1] - X[1]) * 2) / 3]
+          if (Math.abs(dist(X, D) - 2 * dist(D, Y)) > 1e-9) throw new Error('내분')
+          return D
+        }
+        const D = div(A, B)
+        const E = div(B, C)
+        const F = div(C, A)
+        // EF의 중점 N, 선분 DN을 2 : 1로 내분하는 점
+        const N = [(E[0] + F[0]) / 2, (E[1] + F[1]) / 2]
+        const g = div(D, N)
+        return pickV('h1b6', g[0] + g[1])
+      },
+      h1b7: () => {
+        // 두 점을 지나는 직선 위의 점 중 x = 0인 점: 두 점과 한 직선 위(넓이 0)인 y를 찾기
+        const ys = roots((y) => (3 - 1) * (y - 3) - (7 - 3) * (0 - 1), -50, 50)
+        if (ys.length !== 1) throw new Error('y절편')
+        return pickV('h1b7', ys[0])
+      },
+      h1b8: () => {
+        const sol = []
+        for (let i = -40; i <= 40; i++)
+          for (let j = -40; j <= 40; j++) {
+            const a = i / 4
+            const b = j / 4
+            // 직선 y = ax + b와 2x − y + 3 = 0: 만나지 않아야(평행, 일치 X) 함 → 교점 방정식 2x − (ax + b) + 3 = 0의 해가 없어야
+            const parallel = 2 - a === 0 && 3 - b !== 0
+            if (parallel && a * 2 + b === 1) sol.push(a + b)
+          }
+        if (sol.length !== 1) throw new Error('해 ' + sol.length)
+        return pickV('h1b8', sol[0])
+      },
+      h1b9: () =>
+        pickV(
+          'h1b9',
+          tmin((x) => dist([3, 4], [x, (5 - 3 * x) / 4]), -100, 100),
+        ),
+      h1b10: () => {
+        // 두 직선의 교점 수로 평행(교점 0)을 판정, 수직은 방향 벡터의 내적
+        let p = 0
+        const qs = []
+        for (let i = -1200; i <= 1200; i++) {
+          const a = i / 120
+          // L1: ax + 2y = 1, L2: x + (a − 1)y = −3
+          const det = a * (a - 1) - 2
+          if (Math.abs(det) < 1e-12) {
+            // 해가 없는지(평행) 확인: 일치하면 L1의 점이 L2 위에 있음
+            const pt = Math.abs(a) > 1e-12 ? [1 / a, 0] : [0, 0.5]
+            if (Math.abs(pt[0] + (a - 1) * pt[1] + 3) > 1e-9) p += a
+          }
+          // 방향 벡터 L1: (2, −a), L2: (a − 1, −1)
+          if (Math.abs(2 * (a - 1) + a) < 1e-12) qs.push(a)
+        }
+        if (qs.length !== 1) throw new Error('수직 ' + qs.length)
+        return pickV('h1b10', p + qs[0])
+      },
+      h1b11: () => {
+        // 세 점이 한 직선 위 ⇔ 삼각형 넓이(외적) 0
+        const cr = (k) => (2 + 1) * (8 - 2) - (k - 2) * (k + 1)
+        const ks = roots(cr, -100, 100)
+        return pickV(
+          'h1b11',
+          ks.reduce((s, k) => s + k, 0),
+        )
+      },
+      h1b12: () => {
+        let mx = 0
+        for (let i = -200000; i <= 200000; i++) {
+          const k = i / 10000
+          const d = lineDist([0, 0], 2 * k + 1, 1 - k, -3)
+          if (d > mx) mx = d
+        }
+        // k가 아주 클 때 극한(2x − y = 0, 거리 0)도 넘지 않음
+        return pickV('h1b12', mx)
+      },
+      h1b13: () => {
+        const A = [1, 5]
+        // 직선 위의 점 (2s + 1, s)
+        const L = (s) => [2 * s + 1, s]
+        // 수선의 발 H: A와 가장 가까운 점
+        let lo = -100
+        let hi = 100
+        for (let k = 0; k < 300; k++) {
+          const m1 = lo + (hi - lo) / 3
+          const m2 = hi - (hi - lo) / 3
+          if (dist(A, L(m1)) < dist(A, L(m2))) hi = m2
+          else lo = m1
+        }
+        const s0 = (lo + hi) / 2
+        // B = L(s0 + t), C = L(s0 − t), AB = BC가 되는 t
+        const ts = roots((t) => dist(A, L(s0 + t)) - dist(L(s0 + t), L(s0 - t)), 0.001, 50)
+        if (ts.length !== 1) throw new Error('t')
+        const B = L(s0 + ts[0])
+        const C = L(s0 - ts[0])
+        if (Math.abs(dist(A, B) - dist(A, C)) > 1e-6) throw new Error('정삼각형 아님')
+        const area = Math.abs((B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1])) / 2
+        return pickV('h1b13', area)
+      },
+      h1b14: () => {
+        const ok = []
+        for (let i = -5000; i <= 5000; i++) {
+          const m = i / 1000
+          const f = (x, y) => y - (m * x + m + 2)
+          if (f(1, 0) * f(3, 4) <= 0) ok.push(m)
+        }
+        return pickV('h1b14', Math.min(...ok) + Math.max(...ok))
+      },
+      h1b15: () => {
+        const G = (x, y) => x * x + y * y - 4 * x + 6 * y - 3
+        let mn = Infinity
+        for (let i = -200; i <= 200; i++) for (let j = -200; j <= 200; j++) mn = Math.min(mn, G(i / 20, j / 20))
+        return pickV('h1b15', Math.sqrt(-mn))
+      },
+      h1b16: () => {
+        const A = [-1, 4]
+        const B = [5, -4]
+        const c = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]
+        const r = dist(A, c)
+        if (Math.abs(dist(B, c) - r) > 1e-12 || Math.abs(dist(A, B) - 2 * r) > 1e-12) throw new Error('지름')
+        return pickV('h1b16', c[0] + c[1] + r)
+      },
+      h1b17: () => {
+        let cnt = 0
+        for (let k = -50; k <= 50; k++) if (roots((x) => x * x + (x + k) ** 2 - 10, -20, 20, 40000).length === 2) cnt++
+        return pickV('h1b17', cnt)
+      },
+      h1b18: () => {
+        // 접선: (2, 4)를 지나고 반지름 방향 (2, 4)에 수직 → 2(x − 2) + 4(y − 4) = 0
+        const T = (x, y) => 2 * (x - 2) + 4 * (y - 4)
+        if (Math.abs(lineDist([0, 0], 2, 4, -20) - Math.sqrt(20)) > 1e-12) throw new Error('접하지 않음')
+        const px = roots((x) => T(x, 0), -100, 100)[0]
+        const qy = roots((y) => T(0, y), -100, 100)[0]
+        return pickV('h1b18', (Math.abs(px) * Math.abs(qy)) / 2)
+      },
+      h1b19: () => {
+        const ms = roots((m) => lineDist([0, 0], m, -1, 1 - 3 * m) - Math.sqrt(5), -20, 20, 400000)
+        if (ms.length !== 2) throw new Error('접선 ' + ms.length)
+        return pickV('h1b19', ms[0] * ms[1], 1e-5)
+      },
+      h1b20: () => {
+        const y = (x) => (3 * x + 4) / 4
+        const xs = roots((x) => (x - 1) ** 2 + (y(x) + 2) ** 2 - 25, -20, 20)
+        if (xs.length !== 2) throw new Error('교점')
+        return pickV('h1b20', dist([xs[0], y(xs[0])], [xs[1], y(xs[1])]))
+      },
+      h1b21: () => {
+        // 원 위의 점을 각도로 훑기 (원의 식을 만족하는지도 확인)
+        const A = [-8, 0]
+        const B = [0, -6]
+        if (3 * A[0] + 4 * A[1] + 24 !== 0 || 3 * B[0] + 4 * B[1] + 24 !== 0) throw new Error('A, B')
+        let mx = 0
+        for (let i = 0; i < 1000000; i++) {
+          const th = (2 * Math.PI * i) / 1000000
+          const P = [1 + 5 * Math.cos(th), 2 + 5 * Math.sin(th)]
+          if (i % 100000 === 0 && Math.abs(P[0] ** 2 + P[1] ** 2 - 2 * P[0] - 4 * P[1] - 20) > 1e-9) throw new Error('원')
+          const ar = Math.abs((B[0] - A[0]) * (P[1] - A[1]) - (P[0] - A[0]) * (B[1] - A[1])) / 2
+          if (ar > mx) mx = ar
+        }
+        return pickV('h1b21', mx, 1e-4)
+      },
+      h1b22: () => {
+        const cs = []
+        for (let i = -20000; i <= 20000; i++) {
+          const a = i / 1000
+          const b = 2 * a - 3
+          if (a !== 0 && Math.abs(Math.abs(a) - Math.abs(b)) < 1e-9) cs.push([a, b])
+        }
+        if (cs.length !== 2) throw new Error('원 ' + cs.length)
+        return pickV('h1b22', dist(cs[0], cs[1]))
+      },
+      h1b23: () => {
+        const C = [1, 2]
+        const r = 2
+        const P = [5, 5]
+        const pt = (th) => [C[0] + r * Math.cos(th), C[1] + r * Math.sin(th)]
+        // 접점: CT ⟂ PT
+        const ths = roots(
+          (th) => {
+            const T = pt(th)
+            return (T[0] - C[0]) * (T[0] - P[0]) + (T[1] - C[1]) * (T[1] - P[1])
+          },
+          0,
+          2 * Math.PI - 1e-9,
+        )
+        if (ths.length !== 2) throw new Error('접점')
+        const [A, B] = ths.map(pt)
+        // 사각형 P-A-C-B 넓이 (신발끈)
+        const Q = [P, A, C, B]
+        let s = 0
+        for (let i = 0; i < 4; i++) s += Q[i][0] * Q[(i + 1) % 4][1] - Q[(i + 1) % 4][0] * Q[i][1]
+        return pickV('h1b23', Math.abs(s) / 2, 1e-6)
+      },
+      h1b24: () => {
+        const p = [-1 + 3, 4 - 6]
+        const q = [p[1], p[0]]
+        return pickV('h1b24', q[0] - q[1])
+      },
+      h1b25: () => {
+        // 원래 직선 위의 두 점을 옮긴 뒤, 옮긴 두 점을 지나는 직선의 y절편
+        const P1 = [0 + 2, -1 - 1]
+        const P2 = [1 + 2, 2 - 1]
+        const s = (P2[1] - P1[1]) / (P2[0] - P1[0])
+        return pickV('h1b25', P1[1] - s * P1[0])
+      },
+      h1b26: () => {
+        // 원래 직선 위의 점 (t, 2t + 1) → y = x 대칭 (2t + 1, t) → y축 방향 k 이동 (2t + 1, t + k)
+        // 옮긴 직선 위의 두 점과 (3, 4)가 한 직선 위(외적 0)인 k
+        const T = (t, k) => [2 * t + 1, t + k]
+        const cr = (k) => {
+          const P = T(0, k)
+          const Q = T(1, k)
+          return (Q[0] - P[0]) * (4 - P[1]) - (Q[1] - P[1]) * (3 - P[0])
+        }
+        const ks = roots(cr, -50, 50)
+        if (ks.length !== 1) throw new Error('k ' + ks.length)
+        return pickV('h1b26', ks[0])
+      },
+      h1b27: () => {
+        const sol = []
+        for (let m = -10; m <= 10; m++)
+          for (let n = -10; n <= 10; n++) {
+            let ok = true
+            for (let i = 0; i < 36 && ok; i++) {
+              const th = (i * Math.PI) / 18
+              const x = 1 + 3 * Math.cos(th) + m
+              const y = -2 + 3 * Math.sin(th) + n
+              if (Math.abs(x * x + y * y + 6 * x - 8 * y + 16) > 1e-9) ok = false
+            }
+            if (ok) sol.push(m + n)
+          }
+        if (sol.length !== 1) throw new Error('해 ' + sol.length)
+        return pickV('h1b27', sol[0])
+      },
+      h1b28: () => {
+        const A = [3, 1]
+        const per = (p, q) => dist(A, [p, p]) + dist([p, p], [q, 0]) + dist([q, 0], A)
+        let best = { v: Infinity, p: 0, q: 0 }
+        for (let i = -100; i <= 600; i++)
+          for (let j = -100; j <= 600; j++) {
+            const v = per(i / 100, j / 100)
+            if (v < best.v) best = { v, p: i / 100, q: j / 100 }
+          }
+        // 주변을 더 촘촘히
+        for (const st of [1e-4, 1e-6]) {
+          const c = { ...best }
+          for (let i = -200; i <= 200; i++)
+            for (let j = -200; j <= 200; j++) {
+              const p = c.p + i * st
+              const q = c.q + j * st
+              const v = per(p, q)
+              if (v < best.v) best = { v, p, q }
+            }
+        }
+        return pickV('h1b28', best.v, 1e-6)
+      },
+      h1b29: () => {
+        // 원 위의 점을 y = x 대칭, y축 방향 k 이동 → 그 원과 직선 3x + 4y = 0의 교점 수가 1(접함)인 k
+        const touches = (k) => {
+          // 옮긴 원 위의 점들 중 직선까지 부호 있는 거리의 최솟값 · 최댓값 → 하나가 0이면 접함
+          let mn = Infinity
+          let mx = -Infinity
+          for (let i = 0; i < 20000; i++) {
+            const th = (2 * Math.PI * i) / 20000
+            const x0 = 3 + 2 * Math.cos(th)
+            const y0 = 1 + 2 * Math.sin(th)
+            const v = (3 * y0 + 4 * (x0 + k)) / 5
+            mn = Math.min(mn, v)
+            mx = Math.max(mx, v)
+          }
+          return Math.min(Math.abs(mn), Math.abs(mx)) < 1e-6 && mn * mx >= -1e-6
+        }
+        const ks = []
+        for (let i = -400; i <= 400; i++) if (touches(i / 40)) ks.push(i / 40)
+        if (ks.length !== 2) throw new Error('k ' + ks.join(','))
+        return pickV('h1b29', ks[0] + ks[1])
+      },
+      h1b30: () => {
+        const U = Array.from({ length: 10 }, (_, i) => i + 1)
+        const A = [1, 2, 3, 4, 6]
+        const B = [2, 4, 6, 8, 10]
+        return pickV(
+          'h1b30',
+          U.filter((x) => !A.includes(x) && !B.includes(x)).reduce((s, x) => s + x, 0),
+        )
+      },
+      h1b31: () => {
+        const sol = []
+        for (let a = 0; a <= 30; a++)
+          for (let b = 0; b <= 30; b++) for (let c = 0; c <= 30; c++) if (a + b === 12 && b + c === 9 && a + b + c === 17) sol.push(a)
+        if (sol.length !== 1) throw new Error('해')
+        return pickV('h1b31', sol[0])
+      },
+      h1b32: () => {
+        const sol = []
+        for (let i = -2000; i <= 2000; i++) {
+          const a = i / 100
+          const A = new Set([3, 5, a + 1].map((x) => Math.round(x * 1e6) / 1e6))
+          const B = new Set([a - 2, 4, a * a - 2 * a].map((x) => Math.round(x * 1e6) / 1e6))
+          const I = [...A].filter((x) => B.has(x)).sort((x, y) => x - y)
+          if (I.length === 2 && I[0] === 3 && I[1] === 4) sol.push([...new Set([...A, ...B])].reduce((s, x) => s + x, 0))
+        }
+        if (sol.length !== 1) throw new Error('해 ' + sol.length)
+        return pickV('h1b32', sol[0])
+      },
+      h1b33: () => {
+        // 영역: 수학만 a, 둘 다 b, 영어만 c, 둘 다 아님 5
+        const sol = []
+        for (let a = 0; a <= 35; a++)
+          for (let b = 0; b <= 35; b++) for (let c = 0; c <= 35; c++) if (a + b === 21 && b + c === 18 && a + b + c + 5 === 35) sol.push(a)
+        if (sol.length !== 1) throw new Error('해')
+        return pickV('h1b33', sol[0])
+      },
+      h1b34: () => {
+        const A = [1, 2, 3]
+        const B = [3, 4, 5]
+        const n = subsets([1, 2, 3, 4, 5, 6, 7]).filter((X) => {
+          const AX = new Set([...A, ...X])
+          const BX = B.filter((x) => X.includes(x))
+          return AX.size === X.length && [...AX].every((x) => X.includes(x)) && BX.length === 1 && BX[0] === 3
+        }).length
+        return pickV('h1b34', n)
+      },
+      h1b35: () => {
+        const vals = []
+        for (let a = 0; a <= 30; a++)
+          for (let b = 0; b <= 30; b++)
+            for (let c = 0; c <= 30; c++) {
+              const d = 30 - a - b - c
+              if (d >= 0 && a + b === 18 && b + c === 15) vals.push(b)
+            }
+        return pickV('h1b35', Math.max(...vals) + Math.min(...vals))
+      },
+      h1b36: () => {
+        // x를 0.01 단위 정수 X로: A: X² − 200X − 80000 ≤ 0, B: 100a ≤ X ≤ 100a + 300
+        let cnt = 0
+        for (let a = -30; a <= 30; a++) {
+          let meet = false
+          let inside = true
+          for (let X = 100 * a; X <= 100 * a + 300; X++) {
+            const inA = X * X - 200 * X - 80000 <= 0
+            if (inA) meet = true
+            else inside = false
+          }
+          if (meet && !inside) cnt++
+        }
+        return pickV('h1b36', cnt)
+      },
+      h1b37: () => {
+        const sol = []
+        for (let a = 0; a <= 50; a++)
+          for (let b = 0; b <= 50; b++)
+            for (let c = 0; c <= 50; c++) {
+              const d = 50 - a - b - c
+              if (d === 7 && a + b === 28 && 50 - (b + c) === 20) sol.push(a + c)
+            }
+        if (sol.length !== 1) throw new Error('해')
+        return pickV('h1b37', sol[0])
+      },
+      h1b38: () => {
+        const U = Array.from({ length: 10 }, (_, i) => i + 1)
+        return pickV(
+          'h1b38',
+          U.filter((x) => x % 2 === 0 && !(x >= 5)).reduce((s, x) => s + x, 0),
+        )
+      },
+      h1b39: () => {
+        const imp = [
+          (x) => !(x * x === 1) || x === 1,
+          (x) => !(x > 1) || x * x > 1,
+          (x, y) => !(x * y === 0) || x === 0,
+          (x, y) => !(x + y > 0) || x > 0,
+          (x) => !(x * x > 4) || x > 2,
+        ]
+        const g = []
+        for (let i = -40; i <= 40; i++) g.push(i / 8)
+        const t = imp.map((f) => g.every((x) => g.every((y) => f(x, y))))
+        const idx = t.map((v, i) => (v ? i + 1 : 0)).filter(Boolean)
+        if (idx.length !== 1) throw new Error('참 ' + idx.length)
+        return idx[0]
+      },
+      h1b40: () => {
+        let s = 0
+        for (let i = -400; i <= 400; i++) {
+          const a = i / 20
+          const xs = [a]
+          for (let j = -400; j <= 400; j++) xs.push(j / 20)
+          if (xs.every((x) => !(x * x - 5 * x + 6 !== 0) || x !== a)) s += a
+        }
+        return pickV('h1b40', s)
+      },
+      h1b41: () => {
+        let cnt = 0
+        for (let a = -30; a <= 30; a++) {
+          let ok = true
+          for (let X = -5000; X <= 5000 && ok; X++) {
+            const q = 100 * a - 200 <= X && X <= 100 * a
+            const p = -200 <= X && X <= 600
+            if (q && !p) ok = false
+          }
+          if (ok) cnt++
+        }
+        return pickV('h1b41', cnt)
+      },
+      h1b42: () => {
+        // k를 0.01 단위로: P ⊂ Q인 가장 작은 양수 k
+        for (let K = 1; K <= 2000; K++) {
+          let ok = true
+          for (let X = -2000; X <= 2000 && ok; X++) {
+            const p = X * X - 200 * X - 30000 <= 0
+            const q = Math.abs(X - 100) <= K
+            if (p && !q) ok = false
+          }
+          if (ok) return pickV('h1b42', K / 100)
+        }
+        throw new Error('없음')
+      },
+      h1b43: () => {
+        const U = [0, 1, 2]
+        const S = subsets(U)
+        const sub = (X, Y) => X.every((x) => Y.includes(x))
+        const comp = (X) => U.filter((x) => !X.includes(x))
+        // 명제 a → b가 참 ⇔ 진리집합 포함
+        const res = [true, true, true]
+        for (const P of S)
+          for (const Q of S)
+            for (const R of S)
+              for (const T of S) {
+                if (!sub(P, Q) || !sub(comp(R), comp(Q)) || !sub(T, comp(P))) continue
+                if (!sub(comp(R), comp(P))) res[0] = false
+                if (!sub(T, comp(Q))) res[1] = false
+                if (!sub(R, P)) res[2] = false
+              }
+        const txt = ['ㄱ', 'ㄴ', 'ㄷ'].filter((_, i) => res[i]).join(', ')
+        return pickS('h1b43', txt)
+      },
+      h1b44: () => {
+        let cnt = 0
+        for (let k = -30; k <= 30; k++) {
+          let exists = false
+          for (let i = -10000; i <= 10000; i++) {
+            const x = i / 100
+            if (x * x - 2 * k * x + 3 * k <= 0) {
+              exists = true
+              break
+            }
+          }
+          if (!exists) cnt++
+        }
+        return pickV('h1b44', cnt)
+      },
+      h1b45: () => {
+        // 0.01 단위 정수로: X는 x, A는 a, B는 b
+        const inP = (X) => X * X - 600 * X + 50000 <= 0
+        let amax = -Infinity
+        for (let A = -1000; A <= 1000; A++) {
+          let ok = true
+          for (let X = -1500; X <= 1500 && ok; X++) {
+            const q = X * X - 2 * A * X + A * A - 10000 <= 0
+            // ~p → ~q: p가 아니면 q도 아님
+            if (!inP(X) && q) ok = false
+          }
+          if (ok) amax = Math.max(amax, A)
+        }
+        let bmax = -Infinity
+        for (let B = -1000; B <= 1000; B++) {
+          let ok = true
+          for (let X = -1500; X <= 1500 && ok; X++) if (inP(X) && !(X >= B)) ok = false
+          if (ok) bmax = Math.max(bmax, B)
+        }
+        return pickV('h1b45', (amax + bmax) / 100)
+      },
+      h1b46: () => {
+        const f = (x) => 2 * x + 1
+        const g = (x) => x * x - 3
+        return pickV('h1b46', g(f(1)))
+      },
+      h1b47: () => {
+        const f = (x) => 3 * x - 6
+        const sol = []
+        for (let i = -60; i <= 60; i++)
+          for (let j = -60; j <= 60; j++) {
+            const a = i / 6
+            const b = j / 6
+            if ([-3, 0, 1, 2.5, 7].every((x) => Math.abs(f(a * x + b) - x) < 1e-9 && Math.abs(a * f(x) + b - x) < 1e-9)) sol.push(a + b)
+          }
+        if (sol.length !== 1) throw new Error('해 ' + sol.length)
+        return pickV('h1b47', sol[0])
+      },
+      h1b48: () => {
+        const sol = []
+        for (let i = -40; i <= 40; i++)
+          for (let j = -40; j <= 40; j++) {
+            const a = i / 2
+            const b = j / 2
+            if (!(a > 0)) continue
+            // [1, 3]의 상이 정확히 [2, 8]: 표본이 모두 [2, 8] 안, 양 끝 2와 8이 모두 나옴
+            const img = []
+            for (let k = 0; k <= 200; k++) img.push(a * (1 + k / 100) + b)
+            const inside = img.every((y) => y >= 2 - 1e-12 && y <= 8 + 1e-12)
+            const hit = (v) => img.some((y) => Math.abs(y - v) < 1e-12)
+            if (inside && hit(2) && hit(8)) sol.push(a - b)
+          }
+        if (sol.length !== 1) throw new Error('해 ' + sol.length)
+        return pickV('h1b48', sol[0])
+      },
+      h1b49: () => {
+        const f = (x) => 2 * x - 3
+        const g = (x) => -x + 5
+        const xs = roots((x) => f(g(x)) + 5, -100, 100)
+        if (xs.length !== 1) throw new Error('근')
+        return pickV('h1b49', xs[0])
+      },
+      h1b50: () => {
+        const sol = []
+        for (let i = -100; i <= 100; i++)
+          for (let j = -100; j <= 100; j++) {
+            const a = i / 4
+            const b = j / 4
+            const f = (x) => 3 * x + a
+            const g = (x) => b * x - 2
+            if (f(1) === 5 && [-2, 0, 1, 3.5].every((x) => Math.abs(f(g(x)) - g(f(x))) < 1e-9)) sol.push(a * b)
+          }
+        if (sol.length !== 1) throw new Error('해 ' + sol.length)
+        return pickV('h1b50', sol[0])
+      },
+      h1b51: () => {
+        // f(3) = 10에서 a: 9 − 12 + a = 10
+        const as = []
+        for (let a = -50; a <= 50; a++) if (9 - 12 + a === 10) as.push(a)
+        const a = as[0]
+        const good = []
+        for (let i = -1000; i <= 1000; i++) {
+          const b = i / 100
+          const f = (x) => (x >= 2 ? x * x - 4 * x + a : b * x + 3)
+          // 증가(단사) 확인 + 경계에서 끊기지 않음(전사): 왼쪽 극한 = f(2)
+          let inc = true
+          let prev = f(-50)
+          for (let k = -49990; k <= 50000 && inc; k += 10) {
+            const v = f(k / 1000)
+            if (v <= prev) inc = false
+            prev = v
+          }
+          const cont = Math.abs(f(2 - 1e-9) - f(2)) < 1e-6
+          if (inc && cont) good.push(b)
+        }
+        if (good.length !== 1) throw new Error('b ' + good.length)
+        const b = good[0]
+        const f = (x) => (x >= 2 ? x * x - 4 * x + a : b * x + 3)
+        const inv = (y) => {
+          const r = roots((x) => f(x) - y, -100, 100, 400000)
+          const u = [...new Set(r.map((x) => Math.round(x * 1e6) / 1e6))]
+          if (u.length !== 1) throw new Error('역함수 ' + y + ' ' + u)
+          return u[0]
+        }
+        return pickV('h1b51', inv(18) + inv(0), 1e-5)
+      },
+      h1b52: () => {
+        const n = perms([1, 2, 3, 4]).filter((p) => [1, 2, 3, 4].every((x) => p[p[x - 1] - 1] === x)).length
+        return pickV('h1b52', n)
+      },
+      // 정확한 계산: k = n/N(유리수)마다 교점 개수를 정수 연산으로 센다.
+      // 교점 (x, y): y = f(x), x = f(y), x ≥ 1, y ≥ 1. 두 식을 빼면 f(f(x)) − x = (f(x) − x)(f(x) + x − 1)이고
+      // f(x) + x − 1 = 0이면 y = 1 − x ≤ 0이라 안 되므로, 교점은 x² − 3x + k = 0, x ≥ 1인 x와 1 : 1.
+      h1b53: () => {
+        for (const k of [-3, 0.7, 2, 2.2, 5])
+          for (const x of [1, 1.3, 2.9, 7]) {
+            const f = (t) => t * t - 2 * t + k
+            if (Math.abs(f(f(x)) - x - (f(x) - x) * (f(x) + x - 1)) > 1e-6) throw new Error('인수분해')
+          }
+        // x² − 3x + k = 0의 x ≥ 1인 서로 다른 근 개수 (k = n/N): 근 = (3 ± √D)/2, D = 9 − 4k
+        const count = (n, N) => {
+          const DN = 9 * N - 4 * n // D × N
+          if (DN < 0) return 0
+          if (DN === 0) return 1 // 중근 3/2 ≥ 1
+          // 큰 근 (3 + √D)/2 ≥ 3/2 ≥ 1, 작은 근 (3 − √D)/2 ≥ 1 ⇔ √D ≤ 1 ⇔ D ≤ 1
+          return 1 + (DN <= N ? 1 : 0)
+        }
+        return pickV('h1b53', exactRange(count, -10, 10), 1e-6)
+      },
+      h1b54: () => {
+        const f = (x) => (2 * x + 1) / (x - 1)
+        // 분모가 0이 되는 곳(함숫값이 한없이 커지는 x)과 x가 아주 클 때의 값
+        const vs = [1 - 1e-9, 1 + 1e-9].map((x) => Math.abs(f(x)))
+        if (!(vs[0] > 1e8 && vs[1] > 1e8)) throw new Error('수직 점근선')
+        const q = Math.round(f(1e9) * 1e6) / 1e6
+        return pickV('h1b54', 1 + q)
+      },
+      h1b55: () => {
+        let a = null
+        for (let i = -10000; i <= 10000; i++) {
+          const x = i / 1000
+          if (3 * x + 6 >= 0) {
+            a = x
+            break
+          }
+        }
+        let b = -Infinity
+        for (let i = 0; i <= 100000; i++) b = Math.max(b, -Math.sqrt(3 * (a + i / 100) + 6) + 4)
+        return pickV('h1b55', a + b)
+      },
+      h1b56: () => {
+        const ks = roots((k) => k / (4 - 2) + 3 - 5, -100, 100)
+        return pickV('h1b56', ks[0])
+      },
+      h1b57: () => {
+        const f = (x) => (3 * x - 1) / (x - 1)
+        let M = -Infinity
+        let mn = Infinity
+        for (let i = 0; i <= 300000; i++) {
+          const v = f(2 + i / 100000)
+          M = Math.max(M, v)
+          mn = Math.min(mn, v)
+        }
+        return pickV('h1b57', M + mn)
+      },
+      h1b58: () => {
+        // y = √(ax)를 x축 방향 −1, y축 방향 2만큼 옮긴 함수: g(x) = f(x + 1) + 2
+        const as = roots((a) => Math.sqrt(a * (1 + 1)) + 2 - 6, 0.0001, 100)
+        if (as.length !== 1) throw new Error('a')
+        // 음수 a는 √(2a)가 정의되지 않음
+        const a = as[0]
+        return pickV('h1b58', Math.sqrt(a * (7 + 1)) + 2, 1e-6)
+      },
+      // 정확한 계산: t = √(x − 1) ≥ 0으로 두면 x = t² + 1 (x ≥ 1과 t ≥ 0이 1 : 1), 식은 t² − t + 1 + k = 0.
+      h1b59: () => {
+        for (const k of [-0.9, -0.95, -0.8])
+          for (const t of [0, 0.4, 2]) {
+            const x = t * t + 1
+            if (Math.abs(Math.sqrt(x - 1) - x - k - (t - (t * t + 1 + k))) > 1e-9) throw new Error('치환')
+          }
+        // t² − t + 1 + k = 0의 t ≥ 0인 서로 다른 근 개수 (k = n/N): 근 = (1 ± √D)/2, D = −3 − 4k
+        const count = (n, N) => {
+          const DN = -3 * N - 4 * n
+          if (DN < 0) return 0
+          if (DN === 0) return 1 // 중근 1/2 ≥ 0
+          // 큰 근 > 0, 작은 근 (1 − √D)/2 ≥ 0 ⇔ D ≤ 1
+          return 1 + (DN <= N ? 1 : 0)
+        }
+        // 수치 탐색으로 센 개수와도 몇 군데 대조
+        const numCount = (k) => new Set(roots((x) => Math.sqrt(x - 1) - x - k, 1, 6, 50000).map((x) => Math.round(x * 1e4))).size
+        for (const [n, N] of [
+          [-9, 10],
+          [-1, 2],
+          [-4, 5],
+          [-11, 10],
+        ])
+          if (numCount(n / N) !== count(n, N)) throw new Error('대조 ' + n + '/' + N)
+        return pickV('h1b59', exactRange(count, -10, 10), 1e-6)
+      },
+      h1b60: () => {
+        const sol = []
+        for (let i = -20; i <= 20; i++)
+          for (let j = -20; j <= 20; j++) {
+            const a = i / 2
+            const b = j / 2
+            const f = (x) => (a * x + 1) / (x + b)
+            const on = (X, Y) => Math.abs(X + b) > 1e-9 && Math.abs(f(X) - Y) < 1e-7
+            let ok = true
+            for (const x of [-7.3, -2.1, 0.4, 1.7, 3.3, 5.9, 11.2]) {
+              if (Math.abs(x + b) < 1e-9) continue
+              const y = f(x)
+              // y = x + 1 대칭: (y − 1, x + 1), y = −x + 5 대칭: (5 − y, 5 − x)
+              if (!on(y - 1, x + 1) || !on(5 - y, 5 - x)) {
+                ok = false
+                break
+              }
+            }
+            if (ok) sol.push([a, b])
+          }
+        if (sol.length !== 1) throw new Error('a, b ' + sol.length)
+        const [a, b] = sol[0]
+        const f = (x) => (a * x + 1) / (x + b)
+        let lo = Infinity
+        let hi = -Infinity
+        for (let i = 0; i <= 600000; i++) {
+          const v = f(3 + i / 100000)
+          lo = Math.min(lo, v)
+          hi = Math.max(hi, v)
+        }
+        let cnt = 0
+        for (let n = -100; n <= 100; n++) if (n >= lo - 1e-9 && n <= hi + 1e-9) cnt++
+        return pickV('h1b60', cnt)
+      },
+    }
+  })(),
 }
 
 let bad = 0
