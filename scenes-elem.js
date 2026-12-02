@@ -12831,19 +12831,7 @@
       return r
     })
   }
-  // 두 줄 카드: 제목(굵게) + 아랫줄
-  function card(a, x, y, w, h, title, sub, o = {}) {
-    const al = o.alpha ?? 1
-    if (al <= 0.001) return
-    a.box(x, y, w, h, { fill: a.c.paper2, r: 12, alpha: al })
-    if (o.hi) a.box(x, y, w, h, { fill: o.hi, r: 12, alpha: 0.25 * al })
-    a.box(x, y, w, h, { stroke: o.stroke || a.c.ink, width: o.bw || 2, r: 12, alpha: al })
-    const cx = x + w / 2
-    if (sub) {
-      a.text(title, cx, y + h / 2 - 16, { size: o.size || 26, weight: 900, align: 'center', color: o.color || a.c.ink, alpha: al })
-      a.text(sub, cx, y + h / 2 + 18, { size: o.sub || 22, weight: 700, align: 'center', color: a.c.sub, alpha: al })
-    } else a.text(title, cx, y + h / 2, { size: o.size || 26, weight: 900, align: 'center', color: o.color || a.c.ink, alpha: al })
-  }
+
   const mid = (p) => p[0] + p[1] / 2
   // 아직 안 보일 때는 점도 찍지 않는 화살표
   function arr(a, x1, y1, x2, y2, o = {}) {
