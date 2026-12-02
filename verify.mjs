@@ -13577,6 +13577,438 @@ const checks = {
       },
     }
   })(),
+  // sci3b (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // 중3 과학 sci3b 검산: 문제 조건을 코드로 직접 계산하고, choice는 선택지를 하나씩 판정해 번호를 돌려준다
+    const chs = (id) => PROBLEMS.find((p) => p.id === id).choices
+    const L = ['ㄱ', 'ㄴ', 'ㄷ']
+    const near = (a, b) => Math.abs(a - b) < 1e-9
+    const r9 = (x) => Math.round(x * 1e9) / 1e9
+    // 〈보기〉 참거짓으로 맞는 선택지가 꼭 하나인지 확인하고 번호를 돌려줌
+    const bogi = (id, truth) => {
+      const want = L.filter((_, i) => truth[i]).join(', ')
+      const hits = chs(id)
+        .map((c, i) => (c === want ? i + 1 : 0))
+        .filter(Boolean)
+      if (hits.length !== 1) throw new Error(id + ' 맞는 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    // 선택지마다 [들어 있는 말, 참거짓] 규칙을 붙여 참인 선택지가 꼭 하나인지 확인
+    const judge = (id, rules) => {
+      const t = chs(id).map((c) => {
+        const m = rules.filter(([s]) => c.includes(s))
+        if (m.length !== 1) throw new Error(id + ' 규칙 ' + m.length + '개: ' + c)
+        return m[0][1]
+      })
+      if (t.filter(Boolean).length !== 1) throw new Error(id + ' 참 ' + t.filter(Boolean).length + '개')
+      return t.indexOf(true) + 1
+    }
+    const SAT = { 0: 3.8, 10: 7.6, 15: 10.6, 20: 14.7, 25: 20.0, 30: 27.1 }
+    const dew = (w) => {
+      const k = Object.keys(SAT).find((t) => near(SAT[t], w))
+      if (k === undefined) throw new Error('이슬점 없음 ' + w)
+      return Number(k)
+    }
+    const G = 9.8
+    // 원자 수 세기: [[계수, {원소: 개수}], ...]
+    const atoms = (list) => {
+      const o = {}
+      for (const [n, f] of list) for (const [el, c] of Object.entries(f)) o[el] = (o[el] || 0) + n * c
+      return o
+    }
+    const same = (a, b) => Object.keys({ ...a, ...b }).every((k) => (a[k] || 0) === (b[k] || 0))
+    // 기체 반응: 계수 a A + b B → c C, 부피 va, vb → 남은 A, 남은 B, 생성 C
+    const gas = (a, b, c, va, vb) => {
+      const x = Math.min(va / a, vb / b)
+      return { A: r9(va - a * x), B: r9(vb - b * x), C: r9(c * x) }
+    }
+    // 유전: 생식세포 조합
+    const cross = (g1, g2) => {
+      const r = []
+      for (const a of g1) for (const b of g2) r.push([a, b])
+      return r
+    }
+    return {
+      // aAl + bO2 → cAl2O3, 1~9에서 원자 수가 맞는 가장 작은 계수
+      s3n2: () => {
+        let best = null
+        for (let a = 1; a < 10; a++)
+          for (let b = 1; b < 10; b++)
+            for (let c = 1; c < 10; c++) {
+              if (
+                same(
+                  atoms([
+                    [a, { Al: 1 }],
+                    [b, { O: 2 }],
+                  ]),
+                  atoms([[c, { Al: 2, O: 3 }]]),
+                ) &&
+                (best === null || a + b + c < best)
+              )
+                best = a + b + c
+            }
+        return best
+      },
+      // 2H2O2 → 2H2O + O2: 원자 · 분자 수를 세어 문장마다 판정
+      s3n3: () => {
+        const L1 = atoms([[2, { H: 2, O: 2 }]]),
+          R1 = atoms([
+            [2, { H: 2, O: 1 }],
+            [1, { O: 2 }],
+          ])
+        const molB = 2,
+          molA = 3
+        return judge('s3n3', [
+          ['분자의 수는 반응 후가 더 많다', same(L1, R1) && molA > molB],
+          ['산소 분자 1개가 생성된다', near(1 / 2, 1)],
+          ['2개 줄어든다', L1.H - R1.H === 2],
+          ['1 : 2이다', near(2 / 1, 1 / 2)],
+          ['산소 원자는 3개', L1.O === 2 && R1.O === 3],
+        ])
+      },
+      // (가) 앙금 생성 · (나) Mg 2.4 → MgO 4.0, 결합한 산소
+      s3n4: () => bogi('s3n4', [true, 4.0 > 2.4, near(r9(4.0 - 2.4), 1.6)]),
+      // 탄산 칼슘 1 g당 CO2, 최대 CO2에 맞는 탄산 칼슘
+      s3n5: () => {
+        const ca = [1, 2, 3, 4, 5],
+          co2 = [0.44, 0.88, 1.32, 1.54, 1.54]
+        const k = co2[0] / ca[0]
+        for (let i = 0; i < 3; i++) if (!near(co2[i], ca[i] * k)) throw new Error('비례 아님')
+        return r9(Math.max(...co2) / k)
+      },
+      // H2 + Cl2 → 2HCl
+      s3n6: () => {
+        const g = gas(1, 1, 2, 30, 30)
+        if (g.A || g.B) throw new Error('남음')
+        return g.C
+      },
+      // Mg : O = 3 : 2, MgO 25 g
+      s3n7: () => r9((25 * 2) / 5),
+      // 구리 x + 마그네슘 y = 14, 산화물 합 20: 0.01 g씩 찾아보기(정수 100배)
+      s3n8: () => {
+        const hit = []
+        for (let y = 0; y <= 1400; y++) {
+          const x = 1400 - y
+          if (15 * x + 20 * y === 12 * 2000) hit.push(y / 100)
+        }
+        if (hit.length !== 1) throw new Error('해 ' + hit.length)
+        return hit[0]
+      },
+      // 철 · 황 실험: (가)에서 비를 구하고 다른 실험 확인
+      s3n9: () => {
+        const rows = [
+          [3.5, 4.0, 5.5],
+          [7.0, 4.0, 11.0],
+          [10.5, 4.0, 11.0],
+        ]
+        const k = rows[0][0] / (rows[0][2] - rows[0][0]) // 철 ÷ 황
+        const res = rows.map(([fe, s]) => {
+          const feU = Math.min(fe, s * k)
+          const sU = feU / k
+          return { p: r9(feU + sU), fe: r9(fe - feU), s: r9(s - sU) }
+        })
+        res.forEach((r, i) => {
+          if (!near(r.p, rows[i][2])) throw new Error('표와 다름 ' + i)
+        })
+        return bogi('s3n9', [near(k, 7 / 4), res[0].fe > 0, near(res[2].fe, 3.5) && res[2].s === 0])
+      },
+      // 2CO + O2 → 2CO2, CO 40 · O2 30
+      s3n10: () => {
+        const g = gas(2, 1, 2, 40, 30)
+        return r9(g.A + g.B + g.C)
+      },
+      // 수소 20 mL + 산소 4 ~ 16 mL 자료
+      s3n11: () => {
+        const o = [4, 8, 12, 16],
+          left = [
+            ['H', 12],
+            ['H', 4],
+            ['O', 2],
+            ['O', 6],
+          ]
+        const ratio = (20 - 12) / 4 // 수소 ÷ 산소
+        o.forEach((v, i) => {
+          const g = gas(ratio, 1, 0, 20, v)
+          const got = g.A > 0 ? ['H', g.A] : ['O', g.B]
+          if (got[0] !== left[i][0] || !near(got[1], left[i][1])) throw new Error('표와 다름 ' + i)
+        })
+        const g2 = gas(ratio, 1, 0, 20, 10),
+          g3 = gas(ratio, 1, 0, 30, 20)
+        return bogi('s3n11', [near(ratio, 2), g2.A === 0 && g2.B === 0, near(g3.A, 5)])
+      },
+      // 혼합 60 mL, 반응 후 산소 6 mL만: 수소 0~60 mL 찾아보기
+      s3n12: () => {
+        const hit = []
+        for (let h = 0; h <= 60; h++) {
+          const g = gas(2, 1, 0, h, 60 - h)
+          if (g.A === 0 && near(g.B, 6)) hit.push(h)
+        }
+        if (hit.length !== 1) throw new Error('해 ' + hit.length)
+        return hit[0]
+      },
+      // A 온도 내려감(흡열), B 올라감(발열), 손난로는 B
+      s3n14: () => {
+        const A = [22, 12, 9],
+          B = [22, 35, 46]
+        const down = A.every((t, i) => i === 0 || t < A[i - 1]),
+          up = B.every((t, i) => i === 0 || t > B[i - 1])
+        return bogi('s3n14', [down, up, false])
+      },
+      // 높이별 기온: 가장 낮은 곳, 오르는 구간, 내려가는 구간
+      s3n16: () => {
+        const h = [0, 12, 30, 50, 85, 110],
+          t = [15, -55, -40, -3, -90, -30]
+        const minH = h[t.indexOf(Math.min(...t))]
+        const seg = (a, b) => {
+          const i = h.indexOf(a),
+            j = h.indexOf(b)
+          const d = []
+          for (let k = i; k < j; k++) d.push(t[k + 1] - t[k])
+          return d
+        }
+        return bogi('s3n16', [
+          minH === 12,
+          seg(12, 50).every((d) => d > 0),
+          seg(0, 12).every((d) => d < 0) && seg(50, 85).every((d) => d < 0),
+        ])
+      },
+      // 복사 평형 실험: 8분까지 오름, 이후 일정
+      s3n17: () => {
+        const m = [0, 2, 4, 6, 8, 10, 12],
+          t = [20.0, 24.5, 27.5, 29.0, 29.5, 29.5, 29.5]
+        const i8 = m.indexOf(8)
+        const rising = t.slice(0, i8 + 1).every((v, i, a) => i === 0 || v > a[i - 1])
+        const flat = t.slice(i8).every((v) => v === t[i8])
+        return bogi('s3n17', [rising, !flat, flat])
+      },
+      s3n18: () => r9(SAT[25] - SAT[dew(SAT[10])]),
+      s3n19: () => dew(r9(44.1 / 3)),
+      s3n20: () => r9((r9(SAT[25] * 0.53) - SAT[0]) * 4),
+      // 공기 A~D: 상대 습도, 이슬점, C 냉각 응결량
+      s3n21: () => {
+        const air = { A: [30, 14.7], B: [20, 14.7], C: [25, 10.6], D: [10, 3.8] }
+        const rh = Object.fromEntries(Object.entries(air).map(([k, [t, w]]) => [k, w / SAT[t]]))
+        const dp = Object.fromEntries(Object.entries(air).map(([k, [, w]]) => [k, dew(w)]))
+        const maxRh = Object.keys(rh).reduce((a, b) => (rh[a] >= rh[b] ? a : b))
+        const minDp = Object.keys(dp).reduce((a, b) => (dp[a] <= dp[b] ? a : b))
+        return bogi('s3n21', [maxRh === 'A', minDp === 'C', near(r9(air.C[1] - SAT[10]), 3.0)])
+      },
+      s3n23: () => r9((SAT[25] * 0.5 - SAT[10]) * 2),
+      s3n29: () => (72 * 1000) / 3600,
+      // 0.1초마다 위치 기록 → 속력(m/s)
+      s3n30: () => {
+        const x = [0, 4, 8, 12, 16],
+          d = x.slice(1).map((v, i) => v - x[i])
+        if (!d.every((v) => v === d[0])) throw new Error('등속 아님')
+        const v = r9(d[0] / 100 / 0.1)
+        const hits = chs('s3n30')
+          .map((c, i) => (near(parseFloat(c), v) ? i + 1 : 0))
+          .filter(Boolean)
+        if (hits.length !== 1) throw new Error('맞는 선택지 ' + hits.length)
+        return hits[0]
+      },
+      s3n31: () => (10 * 4 + 5 * 6) / (4 + 6),
+      s3n32: () => r9(39.2 / G),
+      // 자유 낙하 기록
+      s3n33: () => {
+        const t = [0, 0.1, 0.2, 0.3, 0.4],
+          x = [0, 4.9, 19.6, 44.1, 78.4]
+        x.forEach((v, i) => {
+          if (!near(v, r9(0.5 * G * t[i] ** 2 * 100))) throw new Error('자유 낙하 아님')
+        })
+        const seg = x.slice(1).map((v, i) => r9(v - x[i]))
+        const inc = seg.slice(1).map((v, i) => r9(v - seg[i]))
+        const v23 = r9((x[3] - x[2]) / 100 / 0.1)
+        // 질량과 관계없이 같은 식(0.5 × 9.8 × t²)으로 떨어짐
+        const heavy = r9(0.5 * G * 0.4 ** 2 * 100)
+        return bogi('s3n33', [inc.every((d) => near(d, 9.8)), near(v23, 1.96), near(heavy, 78.4)])
+      },
+      s3n35: () => r9(98 / (G * 2)),
+      s3n36: () => r9((0.5 * 4 * 3 ** 2) / 2),
+      s3n37: () => r9(G * 3 * 5),
+      // 운동 에너지 최대 · 최소
+      s3n38: () => {
+        const o = { A: [1, 4], B: [2, 2], C: [4, 1], D: [0.5, 6], E: [3, 2] }
+        const ke = Object.fromEntries(Object.entries(o).map(([k, [m, v]]) => [k, 0.5 * m * v * v]))
+        const ks = Object.keys(ke)
+        const mx = ks.reduce((a, b) => (ke[a] >= ke[b] ? a : b)),
+          mn = ks.reduce((a, b) => (ke[a] <= ke[b] ? a : b))
+        if (ks.filter((k) => ke[k] === ke[mx]).length !== 1 || ks.filter((k) => ke[k] === ke[mn]).length !== 1) throw new Error('동점')
+        const k = chs('s3n38').indexOf(mx + ', ' + mn)
+        if (k < 0) throw new Error('선택지 없음')
+        return k + 1
+      },
+      // 수레-나무 도막: 거리 = k × 질량 × 속력²인지 확인
+      s3n39: () => {
+        const rows = [
+          [1, 1, 5],
+          [1, 2, 20],
+          [2, 1, 10],
+        ]
+        const k = rows[0][2] / (rows[0][0] * rows[0][1] ** 2)
+        rows.forEach(([m, v, d]) => {
+          if (!near(d, k * m * v * v)) throw new Error('식 아님')
+        })
+        const speedProp = near(rows[1][2] / rows[0][2], rows[1][1] / rows[0][1])
+        const massProp = near(rows[2][2] / rows[0][2], rows[2][0] / rows[0][0])
+        return bogi('s3n39', [speedProp, massProp, near(k * 2 * 3 ** 2, 90)])
+      },
+      // 3 kg, 20 m에서 낙하
+      s3n40: () => {
+        const m = 3,
+          H = 20,
+          E = G * m * H
+        const pe5 = G * m * 5,
+          ke5 = E - pe5
+        return bogi('s3n40', [near(ke5, 3 * pe5), near(E, 588), false])
+      },
+      s3n41: () => r9(0.5 * 0.5 * 14 ** 2 - G * 0.5 * 7.5),
+      // 32 m에서 낙하, 운동 에너지 = 3 × 위치 에너지인 높이: 0.01 m씩 찾아보기
+      s3n42: () => {
+        const m = 2,
+          E = G * m * 32,
+          hit = []
+        for (let i = 0; i <= 3200; i++) {
+          const h = i / 100
+          const pe = G * m * h
+          if (near(E - pe, 3 * pe)) hit.push(h)
+        }
+        if (hit.length !== 1) throw new Error('해 ' + hit.length)
+        return hit[0]
+      },
+      // 두 점 구별 최소 간격
+      s3n46: () => {
+        const th = { 손끝: 3, 손바닥: 10, 팔뚝: 38, 등: 45 }
+        const best = Object.keys(th).reduce((a, b) => (th[a] <= th[b] ? a : b))
+        return bogi('s3n46', [best === '등', best === '손끝', 20 >= th['손바닥']])
+      },
+      // 자 잡기: 평균 거리 → 반응 시간, 가장 짧은 회
+      s3n51: () => {
+        const d = [21.0, 18.5, 20.1, 19.2, 19.2]
+        const avg = d.reduce((a, b) => a + b) / d.length
+        const t = Math.sqrt(avg / 100 / 4.9)
+        const fastest = d.indexOf(Math.min(...d)) + 1
+        return bogi('s3n51', [near(r9(t), 0.2), false, fastest === 1])
+      },
+      s3n59: () => 46 / 2 + (46 - 2),
+      // 체세포 분열 2번 vs 감수 분열
+      s3n61: () => {
+        const n = 8
+        const a = 2 ** 2 * n,
+          b = 4 * (n / 2)
+        return a - b
+      },
+      // Rr × Rr, 1000개 중 Rr
+      s3n63: () => {
+        const k = cross(['R', 'r'], ['R', 'r'])
+        return (1000 * k.filter(([a, b]) => a !== b).length) / k.length
+      },
+      // Rr × Rr 480개 중 둥근 것, 그중 rr과 교배해 주름진 자손이 나오는 것
+      s3n64: () => {
+        const k = cross(['R', 'r'], ['R', 'r'])
+        const can = k.filter((g) => g.includes('R') && cross(g, ['r', 'r']).some((c) => !c.includes('R')))
+        return (480 * can.length) / k.length
+      },
+      // 교배 자료로 어버이 유전자형 추리
+      s3n65: () => {
+        const G3 = [
+          ['R', 'R'],
+          ['R', 'r'],
+          ['r', 'r'],
+        ]
+        const round = (g) => g.includes('R')
+        // 자손 표현형 비율이 관찰과 맞는 어버이 쌍 찾기(0이면 0, 아니면 비율 차 0.05 이내)
+        const fit = (p1, p2, nR, nW) => {
+          const k = cross(p1, p2),
+            fr = k.filter(round).length / k.length,
+            obs = nR / (nR + nW)
+          if (nW === 0) return fr === 1
+          if (nR === 0) return fr === 0
+          return Math.abs(fr - obs) < 0.05
+        }
+        const cand = (ph1, ph2, nR, nW) => {
+          const out = []
+          for (const a of G3)
+            for (const b of G3) if (round(a) === ph1 && round(b) === ph2 && fit(a, b, nR, nW)) out.push([a.join(''), b.join('')])
+          return out
+        }
+        const ga = cand(true, true, 301, 99),
+          gb = cand(true, false, 198, 202),
+          gc = cand(true, false, 400, 0)
+        const g1 = ga.length > 0 && ga.every(([a, b]) => a === 'Rr' && b === 'Rr')
+        const g2 =
+          gb.length > 0 &&
+          gb.every(([a, b]) =>
+            cross(a.split(''), b.split(''))
+              .filter(round)
+              .every((c) => c.join('').split('').sort().join('') === 'Rr'),
+          )
+        const g3 = gc.length > 0 && gc.every(([a]) => cross(a.split(''), a.split('')).some((c) => !round(c)))
+        return bogi('s3n65', [g1, g2, g3])
+      },
+      // RrYy × Rryy, 1600개 중 둥글고 초록색
+      s3n66: () => {
+        const gam = (g) => {
+          const [a, b, c, d] = g
+          return [a + c, a + d, b + c, b + d]
+        }
+        const k = cross(gam('RrYy'), gam('Rryy'))
+        const n = k.filter(([x, y]) => (x + y).includes('R') && !(x + y).includes('Y')).length
+        return (1600 * n) / k.length
+      },
+      // 정상 부모 → 형질 아들: 열성, 부모 이형 접합, 다음 아이 확률
+      s3n68: () => {
+        const G3 = ['AA', 'Aa', 'aa'],
+          show = (g) => g === 'aa' // 열성 가정
+        const pars = []
+        for (const f of G3)
+          for (const m of G3)
+            if (!show(f) && !show(m) && cross(f.split(''), m.split('')).some((c) => show(c.sort().join('')))) pars.push([f, m])
+        // 우성이라면 부모 둘 다 aa(나타나지 않음)여서 자녀도 aa → 나타날 수 없음
+        const domPossible = cross(['a', 'a'], ['a', 'a']).some((c) => c.includes('A'))
+        const recessive = pars.length > 0 && !domPossible
+        const bothCarry = pars.every(([f, m]) => f.includes('a') && m.includes('a'))
+        const p = pars.map(([f, m]) => {
+          const k = cross(f.split(''), m.split(''))
+          return k.filter((c) => show(c.sort().join(''))).length / k.length
+        })
+        return bogi('s3n68', [recessive, bothCarry, p.every((x) => near(x, 0.25))])
+      },
+      // A형 아버지(AA/AO) × AB 어머니, 첫째 B형 → 둘째 A형 확률
+      s3n69: () => {
+        const typ = (a, b) => {
+          const s = [a, b].sort().join('')
+          return s === 'AB' ? 'AB' : s.includes('A') ? 'A' : s.includes('B') ? 'B' : 'O'
+        }
+        const ok = [
+          ['A', 'A'],
+          ['A', 'O'],
+        ].filter((f) => cross(f, ['A', 'B']).some(([x, y]) => typ(x, y) === 'B'))
+        if (ok.length !== 1) throw new Error('아버지 ' + ok.length)
+        const k = cross(ok[0], ['A', 'B'])
+        return (100 * k.filter(([x, y]) => typ(x, y) === 'A').length) / k.length
+      },
+      // 정상 부모, 색맹 아들 → 어머니 보인자
+      s3n70: () => {
+        const dad = ['X', 'Y']
+        const blind = (a, b) => (a === 'Y' || b === 'Y' ? a === "X'" || b === "X'" : a === "X'" && b === "X'")
+        const moms = [
+          ['X', 'X'],
+          ['X', "X'"],
+        ].filter((m) => cross(m, dad).some(([x, y]) => y === 'Y' && blind(x, y)))
+        if (moms.length !== 1) throw new Error('어머니 ' + moms.length)
+        const k = cross(moms[0], dad)
+        const sons = k.filter(([, y]) => y === 'Y'),
+          daughters = k.filter(([, y]) => y !== 'Y')
+        const fromDad = sons.some(([, y]) => y.includes("X'")) // 아들은 아버지에게서 Y를 받음
+        return bogi('s3n70', [
+          fromDad,
+          daughters.every(([x, y]) => !blind(x, y)),
+          near(sons.filter(([x, y]) => blind(x, y)).length / sons.length, 0.5),
+        ])
+      },
+    }
+  })(),
 }
 
 let bad = 0
