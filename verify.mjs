@@ -14841,6 +14841,269 @@ const checks = {
       },
     }
   })(),
+  // eso34 (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // 초3~4 사회 eso34 검산: 표 · 거리 · 점수 조건을 코드로 직접 따지고, choice는 맞는 선택지가 하나뿐인지 확인해 번호를 돌려준다
+    const ch = (id) => PROBLEMS.find((p) => p.id === id).choices
+    const pick = (id, ok) => {
+      const hits = ch(id)
+        .map((c, i) => (ok(c) ? i + 1 : 0))
+        .filter(Boolean)
+      if (hits.length !== 1) throw new Error(id + ' 맞는 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    // 〈보기〉 · 이름 고르기: 참인 것만 모은 조합이 선택지에 딱 하나
+    const combo = (id, labels, truth) => {
+      const want = labels.filter((_, i) => truth[i]).join(', ')
+      return pick(id, (c) => c === want)
+    }
+    const L = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ']
+    const M = 100 // 1 m = 100 cm
+    const KM = 1000 * M
+    // 표에서 조건을 모두 만족하는 줄이 하나뿐인지
+    const only = (rows, ok) => {
+      const r = rows.filter(ok)
+      if (r.length !== 1) throw new Error('조건 맞는 줄 ' + r.length + '개')
+      return r[0]
+    }
+    const best = (rows, f) => {
+      const top = Math.max(...rows.map(f))
+      return only(rows, (r) => f(r) === top)
+    }
+    return {
+      // 25명 중 나머지 장소를 뺀 도서관
+      eso34n5: () => 25 - (8 + 6 + 4),
+      // 15분 안 · 주말 ○ · 비 오는 날 ○
+      eso34n9: () => {
+        const rows = [
+          ['놀이터', 5, 1, 0],
+          ['실내 체육관', 8, 0, 1],
+          ['도서관', 12, 1, 1],
+          ['수영장', 20, 1, 1],
+          ['공원', 10, 1, 0],
+        ]
+        const r = only(rows, ([, t, w, rain]) => t <= 15 && w && rain)
+        return pick('eso34n9', (c) => c === r[0])
+      },
+      // 1:10,000, 4 cm → m
+      eso34n13: () => (4 * 10000) / M,
+      // 1 cm = 200 m, 3.5 cm
+      eso34n14: () => 3.5 * 200,
+      // 칸 옮기기: 위쪽 북, 서쪽 = 열 -1, 북쪽 = 행 -1
+      eso34n15: () => {
+        const g = [
+          ['공원', '도서관', '시장'],
+          ['기차역', '학교', '병원'],
+          ['우체국', '소방서', '경찰서'],
+        ]
+        let r = 2
+        let c = 2
+        if (g[r][c] !== '경찰서') throw new Error('출발')
+        c -= 2
+        r -= 1
+        return pick('eso34n15', (x) => x === g[r][c])
+      },
+      // 축척 1:5,000 / 1:50,000
+      eso34n16: () => {
+        const a = 5000
+        const b = 50000
+        return combo('eso34n16', L, [KM / a === 20, b > a, (2 * b) / M === 100, a < b])
+      },
+      // 1:25,000, (3+5) - 6 cm → m
+      eso34n17: () => ((3 + 5 - 6) * 25000) / M,
+      eso34n18: () => combo('eso34n18', L, [true, true, false, false]),
+      eso34n24: () => combo('eso34n24', L, [true, true, false, true]),
+      eso34n26: () => combo('eso34n26', ['민준', '서연', '지호', '하은'], [true, true, true, false]),
+      // 문제 확인 → 까닭 → 방안 찾기 → 정하고 실천 = 나 라 다 가
+      eso34n31: () => {
+        const step = { '(나)': 1, '(라)': 2, '(다)': 3, '(가)': 4 }
+        return pick('eso34n31', (c) => {
+          const s = c.split(' → ').map((x) => step[x])
+          return s.length === 4 && s.every((v, i) => v === i + 1)
+        })
+      },
+      eso34n33: () => combo('eso34n33', L, [true, false, true, false]),
+      // 500만 원 이하 중 찬성 최대
+      eso34n34: () => {
+        const rows = [
+          ['그늘막 세우기', 34, 400],
+          ['미끄럼틀 바꾸기', 41, 700],
+          ['바닥에 고무판 깔기', 38, 450],
+          ['의자 더 놓기', 20, 150],
+          ['밤에 켜는 등 달기', 29, 300],
+        ]
+        const r = best(
+          rows.filter((x) => x[2] <= 500),
+          (x) => x[1],
+        )
+        return pick('eso34n34', (c) => c === r[0])
+      },
+      eso34n35: () => combo('eso34n35', ['가', '나', '다', '라'], [true, false, true, true]),
+      // 65세 이상 > 전체의 절반
+      eso34n39: () => {
+        const rows = [
+          ['가 마을', 200, 90],
+          ['나 마을', 160, 88],
+          ['다 마을', 300, 140],
+          ['라 마을', 250, 120],
+          ['마 마을', 100, 50],
+        ]
+        const r = only(rows, ([, all, old]) => old * 2 > all)
+        return pick('eso34n39', (c) => c === r[0])
+      },
+      eso34n42: () => combo('eso34n42', L, [true, true, false, false]),
+      eso34n43: () => {
+        const want = { '(가)': '산지촌', '(나)': '농촌', '(다)': '어촌' }
+        return pick('eso34n43', (c) => {
+          const m = [...c.matchAll(/(\(.\)) (\S+)/g)]
+          return m.length === 3 && m.every(([, k, v]) => want[k] === v)
+        })
+      },
+      // 5,000원 - 공책 2권, 700원 지우개 최대 개수(하나씩 늘려 보기)
+      eso34n47: () => {
+        const left = 5000 - 1200 * 2
+        let n = 0
+        while (700 * (n + 1) <= left) n++
+        return n
+      },
+      // 세 점수 합 최대
+      eso34n48: () => {
+        const rows = [
+          ['가', 2, 3, 1],
+          ['나', 3, 2, 3],
+          ['다', 1, 2, 2],
+          ['라', 3, 1, 2],
+          ['마', 2, 2, 3],
+        ]
+        const r = best(rows, (x) => x[1] + x[2] + x[3])
+        return pick('eso34n48', (c) => c === r[0])
+      },
+      // 튼튼함만 2배
+      eso34n50: () => {
+        const rows = [
+          ['가', 3, 1, 3],
+          ['나', 2, 3, 1],
+          ['다', 1, 3, 3],
+          ['라', 3, 2, 1],
+          ['마', 2, 2, 2],
+        ]
+        const r = best(rows, (x) => x[1] + 2 * x[2] + x[3])
+        // 그냥 더하면 하나로 안 정해지는지도 확인(문제 해설 내용)
+        const plain = rows.map((x) => x[1] + x[2] + x[3])
+        if (plain.filter((v) => v === Math.max(...plain)).length !== 2) throw new Error('그냥 합 동점 아님')
+        return pick('eso34n50', (c) => c === r[0])
+      },
+      eso34n51: () => combo('eso34n51', L, [true, true, true, false]),
+      // 3봉지: 가는 2봉지 이상이면 배달비 없음
+      eso34n52: () => {
+        const n = 3
+        const ga = 6000 * n + (n >= 2 ? 0 : 2000)
+        const na = 6500 * n
+        return Math.abs(ga - na)
+      },
+      // (2100-1200) - (3000-2400)
+      eso34n57: () => 2100 - 1200 - (3000 - 2400),
+      eso34n59: () => combo('eso34n59', L, [true, true, true, false]),
+      eso34n60: () => combo('eso34n60', L, [true, false, true, false]),
+      eso34n8: () => combo('eso34n8', L, [true, false, true, true]),
+    }
+  })(),
+  // eso56 (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // eso56 배치 검산: 표의 값으로 직접 계산하고, 〈보기〉는 참거짓을 계산해 맞는 선택지를 찾는다.
+    const chs = (id) => PROBLEMS.find((p) => p.id === id).choices
+    const pick = (id, text) => {
+      const hits = chs(id)
+        .map((c, i) => (c === text ? i + 1 : 0))
+        .filter(Boolean)
+      if (hits.length !== 1) throw new Error('정답 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    const pickBogi = (id, truth) => pick(id, ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'].filter((_, i) => truth[i]).join(', '))
+    const order = (id, ev) =>
+      pick(
+        id,
+        Object.entries(ev)
+          .sort((a, b) => a[1] - b[1])
+          .map((e) => '(' + e[0] + ')')
+          .join(' → '),
+      )
+    return {
+      // 2020년 수도권 인구 비율(%): 수도권 2600만 ÷ 전국 5200만
+      eso56n4: () => {
+        const t = { 1990: [4300, 1850], 2020: [5200, 2600] }
+        return (t[2020][1] / t[2020][0]) * 100
+      },
+      // 한 도시의 계절별 기온 · 강수량
+      eso56n7: () => {
+        const m = { 1: [-2.5, 20], 4: [12.5, 80], 8: [25.5, 350], 10: [15.0, 50] }
+        const ks = Object.keys(m)
+        const below0 = ks.filter((k) => m[k][0] < 0)
+        const hottest = ks.reduce((a, b) => (m[a][0] >= m[b][0] ? a : b))
+        const wettest = ks.reduce((a, b) => (m[a][1] >= m[b][1] ? a : b))
+        return pickBogi('eso56n7', [below0.length === 1 && below0[0] === '1', m[8][0] - m[1][0] < 25, hottest === wettest])
+      },
+      // 27명 중 과반수: 절반보다 많은 가장 작은 수
+      eso56n21: () => {
+        let k = 0
+        while (!(k > 27 / 2)) k++
+        return k
+      },
+      // 4·19(1960), 5·18(1980), 6월 민주 항쟁(1987)
+      eso56n22: () => order('eso56n22', { 가: 1987, 나: 1960, 다: 1980 }),
+      // 전교 어린이회 선거
+      eso56n24: () => {
+        const all = 400,
+          voted = 320,
+          v = { 가: 150, 나: 110, 다: 50 },
+          bad = 10
+        if (v.가 + v.나 + v.다 + bad !== voted) throw new Error('합계')
+        return pickBogi('eso56n24', [(voted / all) * 100 === 80, v.가 > voted / 2, all - voted > v.가 - v.나])
+      },
+      // 가계 소득 450, 지출 다섯 항목
+      eso56n29: () => 450 - [120, 80, 60, 30, 70].reduce((a, b) => a + b, 0),
+      // 경공업(1960년대) → 중화학(1970년대) → 첨단(1990년대 이후)
+      eso56n31: () => order('eso56n31', { 가: 1990, 나: 1960, 다: 1970 }),
+      // 무역 자료
+      eso56n32: () => {
+        const t = { 가국: [120, 80], 나국: [60, 90], 다국: [70, 50] }
+        const n = Object.keys(t)
+        const topEx = n.reduce((a, b) => (t[a][0] >= t[b][0] ? a : b))
+        const impMore = n.filter((k) => t[k][1] > t[k][0])
+        const ex = n.reduce((s, k) => s + t[k][0], 0),
+          im = n.reduce((s, k) => s + t[k][1], 0)
+        return pickBogi('eso56n32', [topEx === '나국', impMore.length === 1 && impMore[0] === '나국', im > ex])
+      },
+      // 1592년의 세기
+      eso56n38: () => Math.floor((1592 - 1) / 100) + 1,
+      // 훈민정음 1443, 고려 건국 918, 임진왜란 1592, 삼국 통일 676
+      eso56n41: () => order('eso56n41', { 가: 1443, 나: 918, 다: 1592, 라: 676 }),
+      // 세계 세 도시 기후
+      eso56n52: () => {
+        const c = { A: [25, 28, 2400], B: [12, 34, 80], C: [-22, 16, 450] }
+        const n = Object.keys(c)
+        const warmMin = n.reduce((a, b) => (c[a][0] >= c[b][0] ? a : b))
+        const aHotWet = Math.min(c.A[0], c.A[1]) >= 18 && c.A[2] >= 1500 && n.every((k) => c[k][2] <= c.A[2])
+        const diff = n.map((k) => c[k][1] - c[k][0])
+        const maxDiff = n[diff.indexOf(Math.max(...diff))]
+        return pickBogi('eso56n52', [warmMin === 'C', aHotWet, maxDiff === 'C'])
+      },
+      // 비무장 지대 너비
+      eso56n58: () => 2 + 2,
+      // 통일 설문
+      eso56n60: () => {
+        const total = 200,
+          need = 120,
+          no = 30,
+          dunno = 50
+        if (need + no + dunno !== total) throw new Error('합계')
+        const why = { 이산가족: 45, 전쟁: 40, 경제: 35 }
+        if (Object.values(why).reduce((a, b) => a + b, 0) !== need) throw new Error('까닭 합계')
+        const top = Object.keys(why).reduce((a, b) => (why[a] >= why[b] ? a : b))
+        return pickBogi('eso56n60', [dunno > no * 2, (need / total) * 100 === 60, top === '이산가족'])
+      },
+    }
+  })(),
 }
 
 let bad = 0
