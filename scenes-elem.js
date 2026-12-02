@@ -13991,3 +13991,2021 @@
     },
   }
 })()
+
+// esc34 초등 3~4학년 과학 개념 장면
+;(function () {
+  const S = (window.SCENES = window.SCENES || {})
+  const PI = Math.PI
+  const L = (p, q, s) => p + (q - p) * s
+
+  // 타원 위의 점들
+  function ell(cx, cy, rx, ry, n = 36, a0 = 0, a1 = 2 * PI) {
+    const pts = []
+    for (let i = 0; i <= n; i++) {
+      const t = a0 + ((a1 - a0) * i) / n
+      pts.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)])
+    }
+    return pts
+  }
+  // 글자 든 둥근 상자, 가운데 (x, y)
+  function chip(a, s, x, y, o = {}) {
+    const size = o.size || 24
+    const al = o.alpha ?? 1
+    const w = a.width(s, { size, weight: 800 }) + 24
+    const h = size + 20
+    a.box(x - w / 2, y - h / 2, w, h, { fill: o.fill || a.c.paper2, stroke: o.color || a.c.sci, width: 2, alpha: al, r: 10 })
+    a.text(s, x, y, { size, weight: 800, align: 'center', color: o.tcolor || a.c.ink, alpha: al })
+    return w
+  }
+  // 1. 힘과 우리 생활: 수평잡기 → 용수철저울
+  S['es34-force'] = {
+    len: 10,
+    steps: [
+      [0, '받침점에서 <b>같은 거리</b>에 사과와 귤을 올려요.'],
+      [3.4, '아래로 내려간 쪽이 <b>더 무거워요</b>. 사과가 귤보다 무거워요.'],
+      [6.4, '저울로 재면 정확해요. 사과 <b>250 g</b>, 귤 <b>100 g</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      // 받침대와 바닥
+      a.line(50, 340, 450, 340, { color: c.rule, width: 3 })
+      a.fillPoly(
+        [
+          [250, 292],
+          [222, 340],
+          [278, 340],
+        ],
+        c.sub,
+      )
+      // 판자 기울기: 사과(왼쪽)가 내려감
+      const ang = 0.16 * k(3.6, 4.8)
+      const cs = Math.cos(ang)
+      const sn = Math.sin(ang)
+      const P = (d) => [250 - d * cs, 290 + d * sn] // d: 왼쪽(+) / 오른쪽(-) 거리
+      const e1 = P(185)
+      const e2 = P(-185)
+      a.line(e1[0], e1[1], e2[0], e2[1], { color: c.amber, width: 10 })
+      const pa = P(150)
+      const pb = P(-150)
+      a.fillPoly(ell(pa[0], pa[1] - 34, 30, 30), c.red, 0.85)
+      a.fillPoly(ell(pb[0], pb[1] - 25, 20, 20), c.kor, 0.85)
+      a.text('사과', pa[0], pa[1] - 88, { size: 24, weight: 800, align: 'center' })
+      a.text('귤', pb[0], pb[1] - 68, { size: 24, weight: 800, align: 'center' })
+      // 같은 거리 표시
+      const al = 1 - k(3.4, 3.8)
+      a.arrow(250, 372, 100, 372, { color: c.sub, width: 2, head: 8, alpha: al })
+      a.arrow(250, 372, 400, 372, { color: c.sub, width: 2, head: 8, alpha: al })
+      a.text('같은 거리', 250, 402, { size: 24, weight: 800, align: 'center', color: c.sub, alpha: al })
+      a.text('사과 쪽이 내려감 = 더 무거움', 250, 395, { size: 24, weight: 800, align: 'center', color: c.red, alpha: k(4.8, 5.3) })
+      // 용수철저울
+      const sa = k(6.4, 6.9)
+      if (sa <= 0) return
+      a.line(500, 50, 760, 50, { color: c.ink, width: 4, alpha: sa })
+      const spring = (x, stretch, r, col, name, g) => {
+        const top = 52
+        const bot = top + 60 + stretch
+        const pts = [[x, top]]
+        for (let i = 1; i < 12; i++) pts.push([x + (i % 2 ? 12 : -12), top + ((bot - top) * i) / 12])
+        pts.push([x, bot])
+        a.poly(pts, { color: c.sub, width: 3, alpha: sa })
+        a.fillPoly(ell(x, bot + r + 4, r, r), col, 0.85 * sa)
+        a.text(g, x, 345, { size: 28, weight: 900, align: 'center', color: c.ink, alpha: k(7.6, 8) })
+        a.text(name, x, 385, { size: 24, weight: 800, align: 'center', color: c.sub, alpha: sa })
+      }
+      const st = k(6.6, 7.6)
+      spring(570, 100 * st, 30, c.red, '사과', '250 g')
+      spring(700, 40 * st, 20, c.kor, '귤', '100 g')
+      a.text('무거울수록 용수철이 더 많이 늘어나요', 400, 455, { size: 24, weight: 800, align: 'center', color: c.sci, alpha: k(8, 8.4) })
+    },
+  }
+
+  // 2. 동물의 생활: 분명한 기준으로 나누기
+  S['es34-animal'] = {
+    len: 10,
+    steps: [
+      [0, '여러 동물을 하나의 기준으로 나눠 봐요.'],
+      [2.6, '“귀여운가?”는 사람마다 달라요. <b>날개가 있는가?</b>는 누가 해도 같아요.'],
+      [5.4, '그렇다: 참새, 나비, 오리 / 그렇지 않다: 개, 붕어, 뱀'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const names = ['참새', '개', '나비', '붕어', '오리', '뱀']
+      const yes = [true, false, true, false, true, false]
+      let yi = 0
+      let ni = 0
+      names.forEach((s, i) => {
+        const x0 = 100 + i * 120
+        const y0 = 80
+        const tx = yes[i] ? 120 + 100 * yi++ : 480 + 100 * ni++
+        const p = k(5.6 + i * 0.25, 6.4 + i * 0.25)
+        chip(a, s, L(x0, tx, p), L(y0, 400, p), { alpha: k(i * 0.25, i * 0.25 + 0.5), color: yes[i] && p > 0.99 ? c.green : c.sci })
+      })
+      // 알맞지 않은 기준 / 알맞은 기준
+      const q = k(2.6, 3.2)
+      a.text('귀여운가?', 190, 185, { size: 26, weight: 800, align: 'center', color: c.sub, alpha: q })
+      a.strike(130, 185, 120, k(3.4, 4))
+      a.text('사람마다 달라요', 190, 225, { size: 22, weight: 700, align: 'center', color: c.red, alpha: k(3.6, 4) })
+      const q2 = k(4, 4.6)
+      a.box(430, 160, 260, 50, { fill: c.paper2, stroke: c.green, width: 3, alpha: q2 })
+      a.text('날개가 있는가?', 560, 185, { size: 26, weight: 900, align: 'center', color: c.green, alpha: q2 })
+      a.text('누가 해도 같아요', 560, 230, { size: 22, weight: 700, align: 'center', color: c.green, alpha: k(4.4, 4.9) })
+      // 두 칸
+      const b = k(5.2, 5.6)
+      a.box(60, 290, 320, 170, { stroke: c.green, width: 2, alpha: b })
+      a.box(420, 290, 320, 170, { stroke: c.sub, width: 2, alpha: b })
+      a.text('그렇다', 220, 325, { size: 26, weight: 900, align: 'center', color: c.green, alpha: b })
+      a.text('그렇지 않다', 580, 325, { size: 26, weight: 900, align: 'center', color: c.sub, alpha: b })
+    },
+  }
+
+  // 잎 그리기: 아래가 잎자루, 위가 잎 끝
+  function leaf(a, cx, cy, len, wid, tooth, sharp, al = 1) {
+    const { c } = a
+    const n = 26
+    const right = []
+    const left = []
+    for (let i = 0; i <= n; i++) {
+      const s = i / n
+      let w = sharp ? wid * Math.pow(Math.sin(PI * s), 1.1) : wid * Math.sqrt(Math.sin(PI * Math.min(s, 0.999)))
+      if (!sharp && s < 0.5) w = wid * Math.pow(Math.sin(PI * s), 0.9)
+      if (tooth && i > 1 && i < n - 1) w *= i % 2 ? 1.14 : 0.92
+      const y = cy + len / 2 - len * s
+      right.push([cx + w, y])
+      left.push([cx - w, y])
+    }
+    const pts = right.concat(left.reverse())
+    a.fillPoly(pts, c.green, 0.35 * al)
+    a.poly(pts.concat([pts[0]]), { color: c.green, width: 2.5, alpha: al })
+    a.line(cx, cy + len / 2 + 16, cx, cy - len / 2 + 8, { color: c.green, width: 2, alpha: al })
+  }
+
+  // 3. 식물의 생활: 잎을 분명한 기준으로
+  S['es34-plant'] = {
+    len: 10,
+    steps: [
+      [0, '잎 네 장을 <b>눈으로 확인되는 특징</b>으로 나눠 봐요.'],
+      [2.6, '기준: <b>잎 가장자리가 톱니 모양인가?</b>'],
+      [5.4, '그렇다: 가, 다 / 그렇지 않다: 나, 라. 누가 나눠도 같아요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const L4 = [
+        ['가', true, true],
+        ['나', false, false],
+        ['다', true, false],
+        ['라', false, true],
+      ]
+      let yi = 0
+      let ni = 0
+      L4.forEach(([nm, tooth, sharp], i) => {
+        const x0 = 130 + i * 180
+        const tx = tooth ? 140 + 150 * yi++ : 500 + 150 * ni++
+        const p = k(5.6 + i * 0.3, 6.5 + i * 0.3)
+        const x = L(x0, tx, p)
+        const y = L(130, 395, p)
+        const al = k(i * 0.3, i * 0.3 + 0.6)
+        leaf(a, x, y, 96, 30, tooth, sharp, al)
+        a.text(nm, x + 52, y, { size: 26, weight: 900, color: c.ink, alpha: al })
+      })
+      const q = k(2.6, 3.2)
+      a.box(190, 222, 420, 48, { fill: c.paper2, stroke: c.green, width: 3, alpha: q })
+      a.text('잎 가장자리가 톱니 모양인가?', 400, 246, { size: 26, weight: 900, align: 'center', color: c.green, alpha: q })
+      const b = k(5.2, 5.6)
+      a.box(60, 290, 320, 175, { stroke: c.green, width: 2, alpha: b })
+      a.box(420, 290, 320, 175, { stroke: c.sub, width: 2, alpha: b })
+      a.text('그렇다(톱니)', 220, 318, { size: 24, weight: 900, align: 'center', color: c.green, alpha: b })
+      a.text('그렇지 않다(매끈)', 580, 318, { size: 24, weight: 900, align: 'center', color: c.sub, alpha: b })
+    },
+  }
+
+  // 4. 생물의 한살이: 배추흰나비
+  S['es34-lifecycle'] = {
+    len: 11,
+    steps: [
+      [0, '배추흰나비는 <b>알</b>에서 <b>애벌레</b>가 나와요.'],
+      [3, '애벌레는 허물을 벗으며 자라 <b>번데기</b>가 돼요.'],
+      [6, '번데기에서 <b>어른벌레</b>가 나와 다시 알을 낳아요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      // 알
+      const e = k(0, 0.8)
+      a.fillPoly(ell(200, 130, 11, 18), c.amber, 0.85 * e)
+      a.text('알', 200, 185, { size: 26, weight: 900, align: 'center', alpha: e })
+      // 애벌레
+      a.arrow(250, 130, 520, 130, { color: c.sci, width: 4, head: 12, p: k(1, 1.8) })
+      const lv = k(1.8, 2.6)
+      for (let i = 0; i < 7; i++)
+        a.dot(560 + i * 14, 132 - (i === 6 ? 3 : 0), { r: i === 6 ? 11 : 10, color: c.green, alpha: (i === 6 ? 1 : 0.75) * lv })
+      a.text('애벌레', 600, 85, { size: 26, weight: 900, align: 'center', alpha: lv })
+      // 번데기
+      a.arrow(600, 165, 600, 285, { color: c.sci, width: 4, head: 12, p: k(3.2, 4) })
+      const pu = k(4, 4.8)
+      const pupa = []
+      for (let i = 0; i <= 24; i++) {
+        const s = i / 24
+        const w = 17 * Math.pow(Math.sin(PI * s), 0.8)
+        pupa.push([600 + w, 380 - 80 * s])
+      }
+      for (let i = 24; i >= 0; i--) {
+        const s = i / 24
+        const w = 17 * Math.pow(Math.sin(PI * s), 0.8)
+        pupa.push([600 - w, 380 - 80 * s])
+      }
+      a.fillPoly(pupa, c.green, 0.45 * pu)
+      a.poly(pupa, { color: c.green, width: 2.5, alpha: pu })
+      a.text('번데기', 640, 340, { size: 26, weight: 900, alpha: pu })
+      // 어른벌레
+      a.arrow(560, 340, 290, 340, { color: c.sci, width: 4, head: 12, p: k(6.2, 7) })
+      const ad = k(7, 7.8)
+      const wing = (dx, dy, rx, ry) => {
+        const pts = ell(200 + dx, 340 + dy, rx, ry, 30)
+        a.fillPoly(pts, c.paper2, ad)
+        a.poly(pts, { color: c.ink, width: 2.5, alpha: ad })
+      }
+      wing(-36, -18, 34, 26)
+      wing(36, -18, 34, 26)
+      wing(-28, 22, 24, 18)
+      wing(28, 22, 24, 18)
+      a.line(200, 300, 200, 372, { color: c.ink, width: 6, alpha: ad })
+      a.dot(-44 + 200, 322, { r: 5, color: c.ink, alpha: ad })
+      a.dot(44 + 200, 322, { r: 5, color: c.ink, alpha: ad })
+      a.text('어른벌레', 200, 410, { size: 26, weight: 900, align: 'center', alpha: ad })
+      // 다시 알
+      a.arrow(200, 290, 200, 210, { color: c.sci, width: 3, head: 12, dash: [8, 6], p: k(8, 8.8) })
+      a.text('알 → 애벌레 → 번데기 → 어른벌레', 400, 458, { size: 26, weight: 900, align: 'center', color: c.sci, alpha: k(8.8, 9.3) })
+    },
+  }
+
+  // 5. 물체와 물질: 고체 · 액체 · 기체
+  S['es34-matter'] = {
+    len: 11,
+    steps: [
+      [0, '<b>고체</b>는 그릇이 바뀌어도 모양과 부피가 그대로예요.'],
+      [3.4, '<b>액체</b>는 그릇에 따라 모양이 바뀌지만 부피는 그대로예요.'],
+      [6.8, '<b>기체</b>는 그릇을 가득 채우고, 공간을 차지해요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const cup = (x0, w, h, al, closed) => {
+        const pts = [
+          [x0, 320 - h],
+          [x0, 320],
+          [x0 + w, 320],
+          [x0 + w, 320 - h],
+        ]
+        if (closed) pts.push([x0, 320 - h])
+        a.poly(pts, { color: c.ink, width: 3, alpha: al })
+      }
+      const col = (cx, title, t0, kind, l1, l2) => {
+        const al = k(t0, t0 + 0.6)
+        a.text(title, cx, 70, { size: 30, weight: 900, align: 'center', color: c.sci, alpha: al })
+        const ax = cx - 110
+        const bx = cx + 30
+        if (kind === 'gas') {
+          a.fillPoly(
+            [
+              [ax, 230],
+              [ax, 320],
+              [ax + 100, 320],
+              [ax + 100, 230],
+            ],
+            c.sci,
+            0.3 * k(t0 + 0.6, t0 + 1.4),
+          )
+          a.fillPoly(
+            [
+              [bx, 150],
+              [bx, 320],
+              [bx + 60, 320],
+              [bx + 60, 150],
+            ],
+            c.sci,
+            0.3 * k(t0 + 0.6, t0 + 1.4),
+          )
+          a.text('공기', ax + 50, 275, { size: 22, weight: 800, align: 'center', alpha: al })
+          a.text('공기', bx + 30, 235, { size: 22, weight: 800, align: 'center', alpha: al })
+        }
+        cup(ax, 100, 90, al, kind === 'gas')
+        cup(bx, 60, 170, al, kind === 'gas')
+        if (kind === 'solid') {
+          a.box(ax + 25, 270, 50, 50, { fill: c.amber, alpha: 0.75 * al, r: 2 })
+          a.box(bx + 5, 270, 50, 50, { fill: c.amber, alpha: 0.75 * al, r: 2 })
+        }
+        if (kind === 'liquid') {
+          const f = k(t0 + 0.6, t0 + 1.6)
+          if (f > 0.01) {
+            a.fillPoly(
+              [
+                [ax + 2, 320 - 48 * f],
+                [ax + 2, 318],
+                [ax + 98, 318],
+                [ax + 98, 320 - 48 * f],
+              ],
+              c.kor,
+              0.6,
+            )
+            a.fillPoly(
+              [
+                [bx + 2, 320 - 80 * f],
+                [bx + 2, 318],
+                [bx + 58, 318],
+                [bx + 58, 320 - 80 * f],
+              ],
+              c.kor,
+              0.6,
+            )
+          }
+          a.text('100 mL', ax + 50, 345, { size: 22, weight: 800, align: 'center', alpha: k(t0 + 1.6, t0 + 2) })
+          a.text('100 mL', bx + 30, 345, { size: 22, weight: 800, align: 'center', alpha: k(t0 + 1.6, t0 + 2) })
+        }
+        a.text(l1, cx, 400, { size: 24, weight: 800, align: 'center', alpha: k(t0 + 1.8, t0 + 2.3) })
+        a.text(l2, cx, 440, { size: 24, weight: 800, align: 'center', alpha: k(t0 + 1.8, t0 + 2.3) })
+      }
+      col(140, '고체', 0, 'solid', '모양 그대로', '부피 그대로')
+      col(400, '액체', 3.4, 'liquid', '모양 바뀜', '부피 그대로')
+      col(660, '기체', 6.8, 'gas', '그릇을', '가득 채움')
+      a.line(270, 50, 270, 460, { color: c.rule, width: 2, dash: [6, 6] })
+      a.line(530, 50, 530, 460, { color: c.rule, width: 2, dash: [6, 6] })
+    },
+  }
+
+  // 6. 지구와 바다: 밀물 · 썰물과 갯벌
+  S['es34-sea'] = {
+    len: 10,
+    steps: [
+      [0, '<b>밀물</b>: 바닷물 높이가 높아져 갯벌이 물에 잠겨요.'],
+      [3.2, '<b>썰물</b>: 바닷물 높이가 낮아져 <b>갯벌</b>이 넓게 드러나요.'],
+      [6.8, '갯벌에는 조개, 게처럼 많은 생물이 살아요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const yl = L(260, 380, k(3.4, 5.6))
+      const xAt = (y) => (y <= 300 ? 200 + (y - 180) / 1.2 : 300 + ((y - 300) * 460) / 100)
+      const xi = xAt(yl)
+      const water = [
+        [xi, yl],
+        [780, yl],
+        [780, 400],
+        [760, 400],
+      ]
+      if (xi < 300) water.push([300, 300])
+      a.fillPoly(water, c.math, 0.4)
+      const ground = [
+        [20, 180],
+        [200, 180],
+        [300, 300],
+        [760, 400],
+        [780, 400],
+        [780, 470],
+        [20, 470],
+      ]
+      a.fillPoly(ground, c.amber, 0.3)
+      a.poly(
+        [
+          [20, 180],
+          [200, 180],
+          [300, 300],
+          [760, 400],
+          [780, 400],
+        ],
+        { color: c.amber, width: 3 },
+      )
+      a.text('육지', 110, 145, { size: 26, weight: 900, align: 'center' })
+      // 높이 표시
+      a.line(267, 260, 780, 260, { color: c.math, width: 2, dash: [8, 6], alpha: k(3.4, 4) })
+      a.text('밀물 때', 770, 238, { size: 22, weight: 800, align: 'right', color: c.math })
+      a.text('썰물 때', 770, 358, { size: 22, weight: 800, align: 'right', color: c.math, alpha: k(5.6, 6) })
+      // 갯벌
+      const g = k(5.6, 6.2)
+      a.text('갯벌이 드러나요', 470, 290, { size: 26, weight: 900, align: 'center', color: c.amber, alpha: g })
+      // 생물
+      const life = k(6.8, 7.4)
+      a.fillPoly(ell(380, 317, 16, 12, 20, PI, 2 * PI), c.sub, life)
+      a.text('조개', 380, 352, { size: 22, weight: 800, align: 'center', alpha: life })
+      const cx = 560
+      const cy = 340
+      for (let i = -1; i <= 1; i++) {
+        a.line(cx - 14, cy + i * 6, cx - 28, cy + i * 8 - 4, { color: c.red, width: 2.5, alpha: life })
+        a.line(cx + 14, cy + i * 6, cx + 28, cy + i * 8 - 4, { color: c.red, width: 2.5, alpha: life })
+      }
+      a.fillPoly(ell(cx, cy, 16, 11), c.red, 0.85 * life)
+      a.text('게', cx, 378, { size: 22, weight: 800, align: 'center', alpha: life })
+      a.text('갯지렁이', 460, 420, { size: 22, weight: 800, align: 'center', alpha: life })
+      a.poly(
+        [
+          [420, 395],
+          [432, 390],
+          [444, 396],
+          [456, 390],
+          [468, 396],
+          [480, 390],
+          [492, 395],
+        ],
+        { color: c.kor, width: 3, alpha: life },
+      )
+    },
+  }
+
+  // 7. 소리의 성질: 떨림 · 세기 · 높낮이
+  S['es34-sound'] = {
+    len: 11,
+    steps: [
+      [0, '소리 나는 소리굽쇠를 물에 대면 물이 튀어요. 소리 나는 물체는 <b>떨려요</b>.'],
+      [3.6, '세게 치면 <b>큰 소리</b>, 약하게 치면 <b>작은 소리</b>가 나요.'],
+      [7, '음판이 <b>짧을수록 높은 소리</b>, 길수록 낮은 소리가 나요.'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      a.line(262, 50, 262, 460, { color: c.rule, width: 2, dash: [6, 6] })
+      a.line(530, 50, 530, 460, { color: c.rule, width: 2, dash: [6, 6] })
+      // 떨림
+      a.text('떨림', 140, 50, { size: 28, weight: 900, align: 'center', color: c.sci })
+      a.line(140, 90, 140, 150, { color: c.sub, width: 6 })
+      a.poly(
+        [
+          [120, 298],
+          [120, 170],
+          [140, 150],
+          [160, 170],
+          [160, 298],
+        ],
+        { color: c.sub, width: 6 },
+      )
+      for (const s of [-1, 1]) {
+        a.poly(
+          [
+            [140 + s * 32, 190],
+            [140 + s * 38, 210],
+            [140 + s * 32, 230],
+          ],
+          { color: c.red, width: 2.5 },
+        )
+        a.poly(
+          [
+            [140 + s * 44, 180],
+            [140 + s * 52, 210],
+            [140 + s * 44, 240],
+          ],
+          { color: c.red, width: 2.5 },
+        )
+      }
+      a.box(50, 300, 180, 70, { fill: c.math, alpha: 0.35, r: 6 })
+      a.poly(
+        [
+          [50, 300],
+          [50, 370],
+          [230, 370],
+          [230, 300],
+        ],
+        { color: c.ink, width: 3 },
+      )
+      const sp = k(0.8, 1.4)
+      ;[
+        [105, 278],
+        [92, 262],
+        [178, 270],
+        [190, 255],
+        [140, 262],
+      ].forEach(([x, y], i) => {
+        const wob = Math.sin(t * 9 + i) * 3
+        a.dot(x, y + wob, { r: 5, color: c.math, alpha: sp })
+      })
+      a.text('물이 튀어요', 140, 410, { size: 24, weight: 800, align: 'center', alpha: sp })
+      // 세기
+      const s2 = k(3.6, 4.2)
+      a.text('세기', 396, 50, { size: 28, weight: 900, align: 'center', color: c.sci, alpha: s2 })
+      a.fillPoly(ell(396, 200, 70, 20), c.paper2, s2)
+      a.box(326, 200, 140, 80, { fill: c.amber, alpha: 0.35 * s2, r: 0 })
+      a.poly(ell(396, 200, 70, 20), { color: c.ink, width: 3, alpha: s2 })
+      a.poly(
+        [
+          [326, 200],
+          [326, 280],
+          [466, 280],
+          [466, 200],
+        ],
+        { color: c.ink, width: 3, alpha: s2 },
+      )
+      a.line(470, 110, 420, 180, { color: c.ink, width: 5, alpha: s2 })
+      a.text('세게', 290, 340, { size: 24, weight: 800, alpha: k(4.4, 4.8) })
+      a.text('큰 소리', 370, 340, { size: 38, weight: 900, color: c.red, alpha: k(4.4, 4.8) })
+      a.text('약하게', 290, 410, { size: 24, weight: 800, alpha: k(5.2, 5.6) })
+      a.text('작은 소리', 390, 410, { size: 22, weight: 700, color: c.sub, alpha: k(5.2, 5.6) })
+      // 높낮이
+      const s3 = k(7, 7.6)
+      a.text('높낮이', 655, 50, { size: 28, weight: 900, align: 'center', color: c.sci, alpha: s3 })
+      ;[200, 172, 144, 116, 88].forEach((h, i) => {
+        a.box(565 + i * 40, 220 - h / 2, 28, h, { fill: i % 2 ? c.amber : c.sci, alpha: 0.75 * k(7.2 + i * 0.2, 7.6 + i * 0.2), r: 4 })
+      })
+      a.arrow(560, 345, 760, 345, { color: c.ink, width: 3, head: 10, p: k(8.2, 8.8) })
+      a.text('긴 음판', 560, 385, { size: 22, weight: 700, color: c.sub, alpha: k(8.6, 9) })
+      a.text('짧은 음판', 765, 385, { size: 22, weight: 700, align: 'right', color: c.red, alpha: k(8.6, 9) })
+      a.text('낮은 소리', 560, 425, { size: 22, weight: 800, color: c.sub, alpha: k(8.6, 9) })
+      a.text('높은 소리', 765, 425, { size: 22, weight: 800, align: 'right', color: c.red, alpha: k(8.6, 9) })
+    },
+  }
+
+  // 8. 감염병과 건강한 생활: 옮는 길과 막는 법
+  S['es34-infection'] = {
+    len: 11,
+    steps: [
+      [0, '<b>접촉 감염</b>: 감염된 사람이 만진 물건을 만진 손으로 옮아요.'],
+      [3.6, '<b>비말 감염</b>: 기침 · 재채기 때 튄 침방울로 옮아요.'],
+      [7, '<b>수인 감염</b>: 오염된 물로 옮아요. 옮는 길을 막으면 예방돼요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      a.text('어떻게 옮나요', 400, 50, { size: 24, weight: 800, align: 'center', color: c.sub })
+      a.text('막는 방법', 690, 50, { size: 24, weight: 800, align: 'center', color: c.green })
+      const rows = [
+        ['접촉 감염', ['손잡이', '손', '눈 · 코 · 입'], ['손 씻기'], 0],
+        ['비말 감염', ['기침', '침방울', '입 · 코'], ['마스크', '기침 예절'], 3.6],
+        ['수인 감염', ['오염된 물', '입'], ['물 끓여', '마시기'], 7],
+      ]
+      rows.forEach(([nm, chain, stop, t0], r) => {
+        const y = 130 + r * 125
+        const al = k(t0, t0 + 0.5)
+        a.box(30, y - 26, 160, 52, { fill: c.red, alpha: 0.15 * al, r: 10 })
+        a.text(nm, 110, y, { size: 26, weight: 900, align: 'center', color: c.red, alpha: al })
+        // 사슬
+        const ws = chain.map((s) => a.width(s, { size: 22, weight: 800 }) + 24)
+        const total = ws.reduce((p, q) => p + q, 0) + 40 * (chain.length - 1)
+        let x = 400 - total / 2
+        chain.forEach((s, i) => {
+          const ci = k(t0 + 0.4 + i * 0.6, t0 + 0.9 + i * 0.6)
+          chip(a, s, x + ws[i] / 2, y, { size: 22, alpha: ci, color: c.red })
+          if (i < chain.length - 1)
+            a.arrow(x + ws[i] + 6, y, x + ws[i] + 34, y, {
+              color: c.ink,
+              width: 2.5,
+              head: 9,
+              p: k(t0 + 0.8 + i * 0.6, t0 + 1.1 + i * 0.6),
+            })
+          x += ws[i] + 40
+        })
+        const sa = k(t0 + 2.2, t0 + 2.8)
+        a.box(615, y - 40, 150, 80, { fill: c.green, alpha: 0.12 * sa, r: 10 })
+        if (stop.length === 1) a.text(stop[0], 690, y, { size: 24, weight: 900, align: 'center', color: c.green, alpha: sa })
+        else {
+          a.text(stop[0], 690, y - 17, { size: 24, weight: 900, align: 'center', color: c.green, alpha: sa })
+          a.text(stop[1], 690, y + 17, { size: 24, weight: 900, align: 'center', color: c.green, alpha: sa })
+        }
+      })
+    },
+  }
+
+  // 막대자석: x, y는 왼쪽 위, flip이면 S|N
+  function magnet(a, x, y, w, h, flip, al = 1) {
+    const { c } = a
+    const left = flip ? ['S', c.math] : ['N', c.red]
+    const right = flip ? ['N', c.red] : ['S', c.math]
+    a.box(x, y, w / 2, h, { fill: left[1], alpha: al, r: 0 })
+    a.box(x + w / 2, y, w / 2, h, { fill: right[1], alpha: al, r: 0 })
+    a.text(left[0], x + w / 4, y + h / 2, { size: 26, weight: 900, align: 'center', color: c.paper2, alpha: al })
+    a.text(right[0], x + (3 * w) / 4, y + h / 2, { size: 26, weight: 900, align: 'center', color: c.paper2, alpha: al })
+  }
+
+  // 9. 자석의 이용
+  S['es34-magnet'] = {
+    len: 11,
+    steps: [
+      [0, '자석은 철 클립을 끌어당겨요. <b>양 끝(극)</b>에 가장 많이 붙어요.'],
+      [3.6, '<b>다른 극끼리</b>는 서로 끌어당겨요.'],
+      [7, '<b>같은 극끼리</b>는 서로 밀어내요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      magnet(a, 250, 100, 300, 50, false)
+      const clip = (x, y, al) => a.box(x - 6, y, 12, 26, { stroke: c.sub, width: 2.5, alpha: al, r: 5 })
+      const cp = k(0.6, 1.6)
+      ;[236, 252, 268, 532, 548, 564].forEach((x, i) => clip(x, 154, cp))
+      ;[244, 262, 538, 556].forEach((x) => clip(x, 182, cp))
+      ;[256, 544].forEach((x) => clip(x, 70, cp))
+      a.text('양 끝에 많이 붙어요', 400, 225, { size: 24, weight: 800, align: 'center', color: c.sci, alpha: k(1.8, 2.3) })
+      // 다른 극
+      const r2 = k(3.6, 4)
+      magnet(a, 60, 270, 200, 44, false, r2)
+      const x2 = L(500, 262, k(4.4, 5.6))
+      magnet(a, x2, 270, 200, 44, false, r2)
+      a.text('다른 극끼리 끌어당겨요', 485, 292, { size: 22, weight: 900, color: c.green, alpha: k(5.6, 6) })
+      // 같은 극
+      const r3 = k(7, 7.4)
+      magnet(a, 60, 390, 200, 44, false, r3)
+      const x3 = L(266, 330, k(7.6, 8.4))
+      magnet(a, x3, 390, 200, 44, true, r3)
+      const pa = k(8.4, 8.8)
+      a.arrow(295, 412, 266, 412, { color: c.ink, width: 2.5, head: 8, alpha: pa })
+      a.arrow(295, 412, 324, 412, { color: c.ink, width: 2.5, head: 8, alpha: pa })
+      a.text('같은 극끼리 밀어내요', 550, 412, { size: 22, weight: 900, color: c.red, alpha: pa })
+    },
+  }
+
+  // 시험관: 가운데 x, 내용물 높이(px), 얼음인지
+  function tube(a, x, hpx, ice, al = 1) {
+    const { c } = a
+    const bot = 360
+    const r = 25
+    const lvl = bot - hpx
+    const pts = [
+      [x - r + 2, lvl],
+      [x - r + 2, bot - r],
+    ]
+    for (let i = 0; i <= 16; i++) {
+      const t = PI - (PI * i) / 16
+      pts.push([x + (r - 2) * Math.cos(t), bot - r + (r - 2) * Math.sin(t)])
+    }
+    pts.push([x + r - 2, lvl])
+    a.fillPoly(pts, c.math, (ice ? 0.2 : 0.45) * al)
+    if (ice) a.line(x - r + 3, lvl, x + r - 3, lvl, { color: c.math, width: 3, alpha: al })
+    const outline = [
+      [x - r, 92],
+      [x - r, bot - r],
+    ]
+    for (let i = 0; i <= 16; i++) {
+      const t = PI - (PI * i) / 16
+      outline.push([x + r * Math.cos(t), bot - r + r * Math.sin(t)])
+    }
+    outline.push([x + r, 92])
+    a.poly(outline, { color: c.ink, width: 3, alpha: al })
+    a.box(x - r - 3, 76, 2 * r + 6, 18, { fill: c.sub, alpha: al, r: 3 })
+  }
+
+  // 10. 물의 상태 변화: 얼면 부피는 늘고 무게는 그대로
+  S['es34-water'] = {
+    len: 10,
+    steps: [
+      [0, '마개를 닫은 시험관의 물 높이를 표시하고 무게를 재요.'],
+      [3.4, '물을 얼리면 높이가 올라가요. <b>부피가 늘어나요</b>.'],
+      [6.6, '무게는 <b>24.0 g 그대로</b>예요. 녹이면 다시 6.0 cm가 돼요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const col = (x, title, hcm, ice, t0) => {
+        const al = k(t0, t0 + 0.6)
+        a.text(title, x, 45, { size: 24, weight: 900, align: 'center', color: c.sci, alpha: al })
+        tube(a, x, hcm * 30, ice, al)
+        a.text(hcm.toFixed(1) + ' cm', x + 34, 344 - hcm * 30, {
+          size: 22,
+          weight: 800,
+          color: ice ? c.red : c.ink,
+          alpha: k(t0 + 0.6, t0 + 1),
+        })
+        a.box(x - 60, 395, 120, 46, { fill: c.paper2, stroke: c.sub, width: 2, alpha: al, r: 8 })
+        a.text('24.0 g', x, 418, { size: 26, weight: 900, align: 'center', color: c.green, alpha: k(t0 + 0.6, t0 + 1) })
+      }
+      a.line(120, 180, 690, 180, { color: c.red, width: 2, dash: [8, 6], alpha: k(0.8, 1.2) })
+      col(180, '처음(물)', 6.0, false, 0)
+      col(400, '얼린 뒤(얼음)', 6.5, true, 3.4)
+      col(620, '녹인 뒤(물)', 6.0, false, 6.6)
+      a.text('무게는 그대로', 400, 468, { size: 24, weight: 900, align: 'center', color: c.green, alpha: k(7.4, 7.8) })
+    },
+  }
+
+  // 11. 땅의 변화: 흐르는 물, 화성암
+  S['es34-land'] = {
+    len: 11,
+    steps: [
+      [0, '흐르는 물은 땅을 깎고(침식) 옮기고(운반) 쌓아요(퇴적).'],
+      [3.6, '경사가 급한 <b>상류</b>는 많이 깎이고, 완만한 <b>하류</b>에는 많이 쌓여요.'],
+      [7.2, '<b>현무암</b>: 어둡고 알갱이가 작아요. <b>화강암</b>: 밝고 알갱이가 커요.'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      const surf = [
+        [40, 80],
+        [120, 90],
+        [300, 250],
+        [740, 320],
+        [760, 320],
+      ]
+      a.fillPoly(
+        surf.concat([
+          [760, 340],
+          [40, 340],
+        ]),
+        c.amber,
+        0.3,
+      )
+      a.poly(surf, { color: c.amber, width: 3 })
+      a.poly(
+        [
+          [120, 86],
+          [300, 246],
+          [740, 316],
+        ],
+        { color: c.math, width: 6, p: k(0.2, 1.6) },
+      )
+      // 옮겨지는 흙 알갱이
+      const run = k(1.6, 2)
+      for (let i = 0; i < 5; i++) {
+        let s = (((t * 0.12 + i / 5) % 1) + 1) % 1
+        const P = s < 0.4 ? [L(120, 300, s / 0.4), L(80, 240, s / 0.4)] : [L(300, 700, (s - 0.4) / 0.6), L(240, 306, (s - 0.4) / 0.6)]
+        a.dot(P[0], P[1], { r: 5, color: c.amber, alpha: run })
+      }
+      const s2 = k(3.6, 4.2)
+      a.text('상류 · 경사가 급해요', 135, 40, { size: 24, weight: 900, color: c.ink, alpha: s2 })
+      a.text('깎여요', 150, 205, { size: 24, weight: 900, color: c.red, alpha: k(4.2, 4.6) })
+      a.text('하류 · 경사가 완만해요', 470, 225, { size: 24, weight: 900, color: c.ink, alpha: k(4.6, 5) })
+      const dep = k(5, 5.6)
+      a.fillPoly(
+        [
+          [600, 298],
+          [650, 290],
+          [700, 296],
+          [740, 304],
+          [740, 316],
+          [600, 298],
+        ],
+        c.sci,
+        0.9 * dep,
+      )
+      a.text('쌓여요', 645, 270, { size: 24, weight: 900, color: c.green, alpha: dep })
+      // 화성암
+      const r3 = k(7.2, 7.8)
+      a.fillPoly(ell(150, 415, 45, 45), c.sub, r3)
+      ;[
+        [135, 400],
+        [165, 425],
+        [140, 435],
+        [170, 398],
+      ].forEach(([x, y]) => a.dot(x, y, { r: 5, color: c.paper2, alpha: r3 }))
+      a.text('현무암', 210, 395, { size: 26, weight: 900, alpha: r3 })
+      a.text('어둡고 알갱이 작음', 210, 435, { size: 22, weight: 800, color: c.sub, alpha: r3 })
+      const r4 = k(7.8, 8.4)
+      a.fillPoly(ell(500, 415, 45, 45), c.paper2, r4)
+      a.ring(500, 415, 45, { color: c.sub, width: 2, alpha: r4 })
+      ;[
+        [482, 398, 7],
+        [515, 405, 6],
+        [495, 432, 8],
+        [522, 428, 5],
+        [470, 422, 5],
+        [505, 388, 5],
+      ].forEach(([x, y, r]) => a.dot(x, y, { r, color: c.ink, alpha: r4 }))
+      a.text('화강암', 560, 395, { size: 26, weight: 900, alpha: r4 })
+      a.text('밝고 알갱이 큼', 560, 435, { size: 22, weight: 800, color: c.sub, alpha: r4 })
+    },
+  }
+
+  // 12. 다양한 생물: 균류 · 원생생물 · 세균
+  S['es34-microbe'] = {
+    len: 11,
+    steps: [
+      [0, '<b>균류</b>(버섯 · 곰팡이): 가는 실 모양 균사로 되어 있고 포자로 번식해요.'],
+      [3.6, '<b>원생생물</b>(짚신벌레 · 해캄): 주로 물이 고인 곳에 살아요.'],
+      [7, '<b>세균</b>: 아주 작아 맨눈으로 못 봐요. 이롭기도, 해롭기도 해요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      a.line(270, 50, 270, 460, { color: c.rule, width: 2, dash: [6, 6] })
+      a.line(530, 50, 530, 460, { color: c.rule, width: 2, dash: [6, 6] })
+      // 균류
+      const f = k(0, 0.6)
+      a.text('균류', 140, 50, { size: 28, weight: 900, align: 'center', color: c.sci, alpha: f })
+      a.fillPoly(ell(140, 175, 75, 55, 30, PI, 2 * PI), c.amber, 0.8 * f)
+      a.box(125, 175, 30, 75, { fill: c.paper2, stroke: c.amber, width: 2, alpha: f, r: 4 })
+      const hy = k(0.8, 1.8)
+      ;[
+        [-70, 10],
+        [-40, 30],
+        [0, 35],
+        [40, 28],
+        [70, 12],
+      ].forEach(([dx, dy], i) => {
+        a.poly(
+          [
+            [140, 250],
+            [140 + dx * 0.4, 262 + dy * 0.3],
+            [140 + dx * 0.75, 270 + dy * 0.6],
+            [140 + dx, 275 + dy],
+          ],
+          { color: c.sub, width: 2, p: hy },
+        )
+      })
+      a.text('균사', 140, 335, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: hy })
+      a.text('버섯 · 곰팡이', 140, 395, { size: 24, weight: 800, align: 'center', alpha: f })
+      a.text('포자로 번식', 140, 435, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: k(1.6, 2) })
+      // 원생생물
+      const p = k(3.6, 4.2)
+      a.text('원생생물', 400, 50, { size: 28, weight: 900, align: 'center', color: c.sci, alpha: p })
+      const body = ell(400, 190, 80, 34, 40)
+      a.fillPoly(body, c.green, 0.3 * p)
+      a.poly(body, { color: c.green, width: 3, alpha: p })
+      for (let i = 0; i < 24; i++) {
+        const th = (i / 24) * 2 * PI
+        const x1 = 400 + 80 * Math.cos(th)
+        const y1 = 190 + 34 * Math.sin(th)
+        a.line(x1, y1, 400 + 92 * Math.cos(th), 190 + 44 * Math.sin(th), { color: c.green, width: 1.5, alpha: p })
+      }
+      a.text('짚신벌레', 400, 270, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: p })
+      a.poly(
+        [
+          [330, 320],
+          [350, 314],
+          [370, 320],
+          [390, 314],
+          [410, 320],
+          [430, 314],
+          [450, 320],
+          [470, 314],
+        ],
+        { color: c.green, width: 4, alpha: k(4.2, 4.8) },
+      )
+      a.text('해캄(실 모양)', 400, 345, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: k(4.2, 4.8) })
+      a.text('주로 물이 고인 곳', 400, 395, { size: 24, weight: 800, align: 'center', alpha: k(4.8, 5.2) })
+      a.text('논 · 연못 · 도랑', 400, 435, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: k(4.8, 5.2) })
+      // 세균
+      const b = k(7, 7.6)
+      a.text('세균', 655, 50, { size: 28, weight: 900, align: 'center', color: c.sci, alpha: b })
+      a.ring(655, 200, 95, { color: c.sub, width: 3, alpha: b })
+      ;[
+        [610, 160],
+        [625, 172],
+        [604, 180],
+      ].forEach(([x, y]) => a.dot(x, y, { r: 9, color: c.red, alpha: 0.8 * b }))
+      a.box(660, 140, 46, 16, { fill: c.math, alpha: 0.8 * b, r: 8 })
+      a.box(670, 168, 46, 16, { fill: c.math, alpha: 0.8 * b, r: 8 })
+      const sp = []
+      for (let i = 0; i <= 30; i++) sp.push([610 + i * 3, 245 + 9 * Math.sin((i / 30) * 4 * PI)])
+      a.poly(sp, { color: c.green, width: 4, alpha: b })
+      a.text('현미경으로 봐요', 655, 330, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: b })
+      a.text('아주 작아요', 655, 395, { size: 24, weight: 800, align: 'center', alpha: k(7.6, 8) })
+      a.text('공 · 막대 · 나선 모양', 655, 435, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: k(7.6, 8) })
+    },
+  }
+
+  // 달 모양: side 1 = 오른쪽이 밝음, e 1 = 안 보임, 0 = 반, -1 = 보름
+  function moon(a, x, y, r, side, e, al = 1) {
+    const { c } = a
+    a.fillPoly(ell(x, y, r, r, 40), c.paper2, al)
+    a.ring(x, y, r, { color: c.rule, width: 2, alpha: al })
+    const pts = []
+    for (let i = 0; i <= 30; i++) {
+      const ph = -PI / 2 + (PI * i) / 30
+      pts.push([x + side * r * Math.cos(ph), y + r * Math.sin(ph)])
+    }
+    for (let i = 30; i >= 0; i--) {
+      const ph = -PI / 2 + (PI * i) / 30
+      pts.push([x + side * e * r * Math.cos(ph), y + r * Math.sin(ph)])
+    }
+    a.fillPoly(pts, c.sci, al)
+  }
+
+  // 13. 밤하늘 관찰: 달의 모양 변화
+  S['es34-sky'] = {
+    len: 11,
+    steps: [
+      [0, '달은 <b>초승달 → 상현달 → 보름달</b>로 점점 차올라요.'],
+      [3.6, '그다음 <b>하현달 → 그믐달</b>로 점점 줄어들어요.'],
+      [7, '이 순서가 <b>약 30일마다</b> 되풀이돼요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const M = [
+        ['초승달', 1, 0.55, 0.2],
+        ['상현달', 1, 0, 1.2],
+        ['보름달', 1, -1, 2.2],
+        ['하현달', -1, 0, 3.8],
+        ['그믐달', -1, 0.55, 4.8],
+      ]
+      M.forEach(([nm, side, e, t0], i) => {
+        const x = 100 + i * 150
+        const al = k(t0, t0 + 0.6)
+        moon(a, x, 210, 50, side, e, al)
+        a.text(nm, x, 290, { size: 24, weight: 900, align: 'center', alpha: al })
+        if (i < 4) a.arrow(x + 58, 210, x + 92, 210, { color: c.ink, width: 2.5, head: 9, p: k(t0 + 0.5, t0 + 0.9) })
+      })
+      a.text('오른쪽이 밝아요', 175, 125, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: k(1.8, 2.3) })
+      a.text('왼쪽이 밝아요', 625, 125, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: k(5.4, 5.9) })
+      const back = k(7.2, 8.4)
+      a.poly(
+        [
+          [700, 318],
+          [700, 370],
+          [100, 370],
+          [100, 322],
+        ],
+        { color: c.sci, width: 3, p: back },
+      )
+      if (back > 0.98) a.arrow(100, 340, 100, 320, { color: c.sci, width: 3, head: 12 })
+      a.text('약 30일마다 되풀이', 400, 415, { size: 26, weight: 900, align: 'center', color: c.sci, alpha: k(8.2, 8.7) })
+    },
+  }
+
+  // 14. 생물과 환경: 비생물 요소, 먹이 사슬과 먹이 그물
+  S['es34-ecosystem'] = {
+    len: 11,
+    steps: [
+      [0, '햇빛 · 물 · 공기 · 흙 · 온도는 <b>비생물 요소</b>예요.'],
+      [3.2, '<b>먹이 사슬</b>: 풀 → 메뚜기 → 개구리 → 뱀 (먹히는 쪽 → 먹는 쪽)'],
+      [6.8, '사슬이 여러 개 얽히면 <b>먹이 그물</b>이에요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const b = k(0, 0.6)
+      a.box(30, 30, 740, 70, { fill: c.paper2, stroke: c.sub, width: 2, alpha: b })
+      a.text('비생물 요소', 50, 65, { size: 24, weight: 900, color: c.sub, alpha: b })
+      ;['햇빛', '물', '공기', '흙', '온도'].forEach((s, i) =>
+        chip(a, s, 270 + i * 110, 65, { size: 22, alpha: k(0.4 + i * 0.3, 0.8 + i * 0.3), color: c.sub }),
+      )
+      a.text('생물 요소의 먹이 관계', 40, 140, { size: 22, weight: 800, color: c.sub, alpha: k(3.2, 3.6) })
+      const N = {
+        풀: [400, 440],
+        메뚜기: [220, 350],
+        토끼: [580, 350],
+        개구리: [220, 250],
+        뱀: [330, 170],
+        매: [560, 170],
+      }
+      const chain = [
+        ['풀', '메뚜기'],
+        ['메뚜기', '개구리'],
+        ['개구리', '뱀'],
+      ]
+      const more = [
+        ['풀', '토끼'],
+        ['토끼', '매'],
+        ['뱀', '매'],
+      ]
+      // 상자 가장자리에서 멈추는 화살표
+      const hw = (s) => a.width(s, { size: 24, weight: 800 }) / 2 + 18
+      const link = (p, q, o) => {
+        const [x1, y1] = N[p]
+        const [x2, y2] = N[q]
+        const d = Math.hypot(x2 - x1, y2 - y1)
+        const ux = (x2 - x1) / d
+        const uy = (y2 - y1) / d
+        const cut = (s) => Math.min(hw(s) / Math.max(Math.abs(ux), 1e-6), 28 / Math.max(Math.abs(uy), 1e-6)) + 4
+        const c1 = cut(p)
+        const c2 = cut(q)
+        a.arrow(x1 + ux * c1, y1 + uy * c1, x2 - ux * c2, y2 - uy * c2, o)
+      }
+      chain.forEach(([p, q], i) => link(p, q, { color: c.green, width: 3, head: 11, p: k(3.6 + i * 0.7, 4.2 + i * 0.7) }))
+      more.forEach(([p, q], i) => link(p, q, { color: c.amber, width: 3, head: 11, p: k(7 + i * 0.7, 7.6 + i * 0.7) }))
+      const show = { 풀: 3.2, 메뚜기: 3.6, 개구리: 4.3, 뱀: 5, 토끼: 7, 매: 7.7 }
+      Object.entries(N).forEach(([s, [x, y]]) =>
+        chip(a, s, x, y, { size: 24, alpha: k(show[s], show[s] + 0.4), color: show[s] > 6 ? c.amber : c.green }),
+      )
+      a.text('먹이 그물', 690, 440, { size: 26, weight: 900, align: 'center', color: c.amber, alpha: k(9, 9.4) })
+    },
+  }
+
+  // 15. 여러 가지 기체: 온도와 압력에 따른 부피
+  S['es34-gas'] = {
+    len: 11,
+    steps: [
+      [0, '플라스크를 <b>뜨거운 물</b>에 넣으면 풍선이 부풀어요. 공기 부피가 커져요.'],
+      [3.6, '<b>얼음물</b>에 넣으면 풍선이 오그라들어요. 공기 부피가 작아져요.'],
+      [7, '입구를 막은 주사기를 <b>누르면</b> 공기 부피가 작아져요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const flask = (cx, R, bath, label, l2, al) => {
+        a.box(cx - 85, 270, 170, 115, { fill: bath, alpha: 0.18 * al, r: 6 })
+        a.poly(
+          [
+            [cx - 85, 270],
+            [cx - 85, 385],
+            [cx + 85, 385],
+            [cx + 85, 270],
+          ],
+          { color: c.ink, width: 2.5, alpha: al },
+        )
+        const body = [
+          [cx - 10, 200],
+          [cx - 10, 240],
+          [cx - 55, 345],
+          [cx + 55, 345],
+          [cx + 10, 240],
+          [cx + 10, 200],
+        ]
+        a.poly(body, { color: c.ink, width: 3, alpha: al })
+        a.fillPoly(ell(cx, 200 - R + 4, R, R), c.red, 0.5 * al)
+        a.text(label, cx, 418, { size: 24, weight: 900, align: 'center', color: bath, alpha: al })
+        a.text(l2, cx, 455, { size: 22, weight: 800, align: 'center', alpha: al })
+      }
+      flask(130, L(24, 46, k(0.8, 2.4)), c.red, '뜨거운 물', '풍선이 부풀어요', k(0, 0.6))
+      flask(340, L(24, 12, k(4.4, 5.8)), c.math, '얼음물', '오그라들어요', k(3.6, 4.2))
+      a.line(445, 50, 445, 460, { color: c.rule, width: 2, dash: [6, 6] })
+      // 주사기
+      const s = k(7, 7.6)
+      const px = L(690, 590, k(7.8, 9))
+      a.fillPoly(
+        [
+          [482, 212],
+          [482, 258],
+          [px, 258],
+          [px, 212],
+        ],
+        c.sci,
+        0.3 * s,
+      )
+      a.poly(
+        [
+          [480, 210],
+          [700, 210],
+        ],
+        { color: c.ink, width: 3, alpha: s },
+      )
+      a.poly(
+        [
+          [480, 260],
+          [700, 260],
+        ],
+        { color: c.ink, width: 3, alpha: s },
+      )
+      a.box(462, 226, 18, 18, { fill: c.ink, alpha: s, r: 2 })
+      a.line(px, 213, px, 257, { color: c.ink, width: 7, alpha: s })
+      a.line(px, 235, Math.min(px + 70, 770), 235, { color: c.ink, width: 5, alpha: s })
+      a.line(Math.min(px + 70, 770), 215, Math.min(px + 70, 770), 255, { color: c.ink, width: 5, alpha: s })
+      a.text('공기', (482 + px) / 2, 235, { size: 22, weight: 800, align: 'center', alpha: s })
+      a.arrow(740, 170, 650, 170, { color: c.red, width: 3, head: 11, alpha: k(7.6, 8) })
+      a.text('누르면', 600, 170, { size: 24, weight: 900, align: 'center', color: c.red, alpha: k(7.6, 8) })
+      a.text('입구를 막고 누르면', 470, 320, { size: 22, weight: 800, alpha: k(9, 9.4) })
+      a.text('공기 부피가 작아져요', 470, 355, { size: 22, weight: 900, color: c.sci, alpha: k(9, 9.4) })
+    },
+  }
+
+  // 16. 기후변화: 해수면이 높아지는 모형
+  S['es34-climate'] = {
+    len: 10,
+    steps: [
+      [0, '수조에 흙으로 바닷가 마을 모형을 만들어요.'],
+      [3, '물을 조금씩 더 부으면 바닷물 높이가 높아져요.'],
+      [6.4, '<b>바닷가의 낮은 땅</b>이 물에 잠겨요. 해수면이 높아지면 생기는 피해예요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const slope = 150 / 360
+      const yl = L(330, 275, k(3.4, 6.2))
+      const xi = 260 + (yl - 200) / slope
+      const land = [
+        [80, 400],
+        [80, 200],
+        [260, 200],
+        [620, 350],
+        [720, 350],
+        [720, 400],
+      ]
+      a.fillPoly(land, c.amber, 0.35)
+      a.poly(
+        [
+          [80, 200],
+          [260, 200],
+          [620, 350],
+          [720, 350],
+        ],
+        { color: c.amber, width: 3 },
+      )
+      a.poly(
+        [
+          [80, 120],
+          [80, 400],
+          [720, 400],
+          [720, 120],
+        ],
+        { color: c.ink, width: 3 },
+      )
+      // 집
+      const house = (x) => {
+        const gy = x <= 260 ? 200 : 200 + (x - 260) * slope
+        a.box(x - 18, gy - 30, 36, 30, { fill: c.paper2, stroke: c.ink, width: 2, r: 0 })
+        a.fillPoly(
+          [
+            [x - 24, gy - 30],
+            [x, gy - 50],
+            [x + 24, gy - 30],
+          ],
+          c.red,
+          0.8,
+        )
+      }
+      house(170)
+      house(380)
+      house(540)
+      a.fillPoly(
+        [
+          [xi, yl],
+          [720, yl],
+          [720, 350],
+          [620, 350],
+        ],
+        c.math,
+        0.45,
+      )
+      a.line(xi, yl, 720, yl, { color: c.math, width: 2 })
+      a.line(560, 330, 720, 330, { color: c.math, width: 2, dash: [8, 6], alpha: k(3.4, 3.8) })
+      a.text('처음 높이', 715, 312, { size: 22, weight: 800, align: 'right', color: c.math, alpha: k(3.4, 3.8) })
+      const pour = k(3, 3.4) * (1 - k(6.2, 6.6))
+      a.text('물을 더 부어요', 640, 45, { size: 24, weight: 900, align: 'center', color: c.math, alpha: pour })
+      a.arrow(640, 65, 640, 110, { color: c.math, width: 3, head: 11, alpha: pour })
+      const sink = k(6.4, 7)
+      a.ring(540, 300, 46, { color: c.red, width: 3, p: sink })
+      a.text('낮은 땅이 잠겨요', 540, 440, { size: 26, weight: 900, align: 'center', color: c.red, alpha: sink })
+      a.text('높은 곳은 그대로', 170, 440, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: k(7, 7.4) })
+    },
+  }
+})()
+
+// esc56 초등 개념 장면 (초5~6 과학): 지층 · 빛 · 실험 기구 · 흐름도로 눈에 보이게
+;(function () {
+  const S = (window.SCENES = window.SCENES || {})
+  const tw = (a, s, size = 24, weight = 800) => a.width(s, { size, weight })
+  // 상자 낱말: x 왼쪽, y 가운데, 너비 돌려줌
+  function chip(a, x, y, s, o = {}) {
+    const size = o.size || 24
+    const pad = o.pad ?? 14
+    const w = o.w || tw(a, s, size, 800) + pad * 2
+    const h = o.h || size + 22
+    const al = o.alpha ?? 1
+    if (al <= 0.001) return w
+    a.box(x, y - h / 2, w, h, { fill: o.fill || a.c.paper2, r: 10, alpha: al })
+    if (o.hi) a.box(x, y - h / 2, w, h, { fill: o.hi, r: 10, alpha: 0.28 * al })
+    a.box(x, y - h / 2, w, h, { stroke: o.stroke || a.c.ink, width: o.bw || 2, r: 10, alpha: al })
+    a.text(s, x + w / 2, y, { size, weight: 800, align: 'center', color: o.color || a.c.ink, alpha: al })
+    return w
+  }
+  // 낱말 줄을 가운데(cx) 맞춰 놓을 자리 [x, w]
+  function rowXs(a, list, size, gap, cx, pad = 14) {
+    const ws = list.map((s) => tw(a, s, size) + pad * 2)
+    const total = ws.reduce((p, q) => p + q, 0) + gap * (list.length - 1)
+    let x = cx - total / 2
+    return ws.map((w) => {
+      const r = [x, w]
+      x += w + gap
+      return r
+    })
+  }
+  // 낱말 상자를 화살표로 잇기, 돌려주는 값은 각 상자 가운데 x
+  function flow(a, list, y, o = {}) {
+    const size = o.size || 24
+    const gap = o.gap || 36
+    const xs = rowXs(a, list, size, gap, o.cx || 400)
+    const al = o.alpha ?? 1
+    xs.forEach(([x, w], i) => {
+      chip(a, x, y, list[i], { size, alpha: al, stroke: o.stroke, hi: o.his && o.his[i] })
+      if (i < xs.length - 1) a.arrow(x + w + 5, y, x + w + gap - 5, y, { color: a.c.sub, width: 2, head: 8, alpha: al })
+    })
+    return xs.map(([x, w]) => x + w / 2)
+  }
+  // 비커(윗면 열림): 안의 액체 높이 lv(0~1)
+  function beaker(a, x, y, w, h, lv, col, al = 1, fa = 0.3) {
+    if (lv > 0)
+      a.fillPoly(
+        [
+          [x, y + h * (1 - lv)],
+          [x + w, y + h * (1 - lv)],
+          [x + w, y + h],
+          [x, y + h],
+        ],
+        col,
+        fa * al,
+      )
+    a.poly(
+      [
+        [x - 6, y],
+        [x, y],
+        [x, y + h],
+        [x + w, y + h],
+        [x + w, y],
+        [x + w + 6, y],
+      ],
+      { color: a.c.ink, width: 3, alpha: al },
+    )
+  }
+  function sun(a, x, y, r, al = 1) {
+    const { c } = a
+    a.dot(x, y, { r, color: c.amber, alpha: 0.85 * al })
+    for (let i = 0; i < 8; i++) {
+      const q = (i / 8) * Math.PI * 2
+      a.line(x + (r + 6) * Math.cos(q), y + (r + 6) * Math.sin(q), x + (r + 16) * Math.cos(q), y + (r + 16) * Math.sin(q), {
+        color: c.amber,
+        width: 3,
+        alpha: al,
+      })
+    }
+  }
+  // 촛불 불꽃: 크기 s(0~1)
+  function flame(a, x, y, s) {
+    if (s <= 0.02) return
+    const pts = []
+    for (let i = 0; i <= 20; i++) {
+      const q = (i / 20) * Math.PI * 2
+      const bx = Math.sin(q) * 14 * s
+      const by = -Math.cos(q) * 26 * s
+      pts.push([x + bx * (1 - 0.35 * Math.max(0, -Math.cos(q))), y + by - 26 * s * 0.4 + (by < 0 ? by * 0.3 : 0)])
+    }
+    a.fillPoly(pts, a.c.amber, 0.85)
+  }
+
+  // 1. 지층과 화석
+  S['es56-strata'] = {
+    len: 10,
+    steps: [
+      [0, '물 밑에 자갈 → 모래 → 진흙이 차례로 쌓여요.'],
+      [3.6, '뒤집히지 않았다면 <b>아래층이 먼저</b> 쌓였어요.'],
+      [6.6, '알갱이 크기는 역암 &gt; 사암 &gt; 이암, 화석은 옛 환경을 알려 줘요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      a.box(60, 60, 440, 360, { fill: c.math, alpha: 0.1, r: 0 })
+      a.text('물', 90, 90, { size: 26, color: c.math })
+      const L = [
+        { y: 330, col: c.amber, name: '역암 (자갈)', size: '큼', t0: 0.3 },
+        { y: 240, col: c.sci, name: '사암 (모래)', size: '중간', t0: 1.3 },
+        { y: 150, col: c.sub, name: '이암 (진흙)', size: '작음', t0: 2.3 },
+      ]
+      L.forEach((l, i) => {
+        const p = k(l.t0, l.t0 + 0.9)
+        if (p <= 0) return
+        const yy = l.y - (1 - p) * 60
+        a.box(60, yy, 440, 90, { fill: l.col, alpha: 0.28 * p, r: 0 })
+        a.line(60, yy, 500, yy, { color: c.ink, width: 2, alpha: p })
+        // 알갱이
+        for (let j = 0; j < 40; j++) {
+          const gx = 75 + ((j * 97) % 410)
+          const gy = yy + 12 + ((j * 53) % 66)
+          if (i === 0 && j % 3 === 0) a.dot(gx, gy, { r: 9, color: c.amber, alpha: 0.75 * p })
+          if (i === 1) a.dot(gx, gy, { r: 3, color: c.sci, alpha: 0.9 * p })
+        }
+        a.text(l.name, 520, yy + 45, { size: 26, alpha: p })
+        a.text(l.size, 690, yy + 45, { size: 24, color: c.red, alpha: k(6.6, 7.1) })
+      })
+      a.line(60, 420, 500, 420, { color: c.ink, width: 2 })
+      // 쌓인 순서
+      const u = k(3.6, 4.4)
+      ;[375, 285, 195].forEach((y, i) => {
+        a.ring(105, y, 20, { color: c.red, width: 3, alpha: u })
+        a.text(String(i + 1), 105, y, { size: 24, color: c.red, align: 'center', alpha: u })
+      })
+      a.text('1번이 맨 먼저 쌓인 층', 280, 455, { size: 24, color: c.red, align: 'center', alpha: u })
+      // 이암 층의 물고기 화석
+      const f = k(6.6, 7.4)
+      if (f > 0) {
+        const fx = 330
+        const fy = 195
+        const body = []
+        for (let i = 0; i <= 24; i++) {
+          const q = (i / 24) * Math.PI * 2
+          body.push([fx + 38 * Math.cos(q), fy + 15 * Math.sin(q)])
+        }
+        a.poly(body, { color: c.ink, width: 3, alpha: f })
+        a.poly(
+          [
+            [fx - 36, fy],
+            [fx - 62, fy - 16],
+            [fx - 62, fy + 16],
+            [fx - 36, fy],
+          ],
+          { color: c.ink, width: 3, alpha: f },
+        )
+        a.dot(fx + 22, fy - 3, { r: 3, color: c.ink, alpha: f })
+        a.text('물고기 화석', 440, 172, { size: 22, color: c.ink, align: 'center', alpha: f })
+      }
+    },
+  }
+
+  // 2. 빛의 직진 · 반사 · 굴절
+  S['es56-light'] = {
+    len: 10,
+    steps: [
+      [0, '빛은 곧게 나아가요(직진).'],
+      [3, '거울에 부딪치면 방향을 바꿔 되돌아 나와요(반사).'],
+      [6, '물에 <b>비스듬히</b> 들어가면 경계에서 꺾여요(굴절).'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      // 왼쪽: 거울
+      a.text('직진 · 반사', 210, 50, { size: 26, align: 'center' })
+      a.line(60, 400, 360, 400, { color: c.sub, width: 6 })
+      for (let x = 70; x <= 350; x += 20) a.line(x, 404, x - 10, 418, { color: c.sub, width: 2 })
+      a.text('거울', 210, 450, { size: 24, align: 'center', color: c.sub })
+      a.box(62, 100, 36, 26, { fill: c.ink, r: 4 })
+      a.arrow(90, 125, 210, 398, { color: c.red, width: 4, p: k(0.4, 2.4), head: 12 })
+      a.arrow(210, 398, 330, 125, { color: c.red, width: 4, p: k(3, 4.6), head: 12 })
+      // 오른쪽: 물
+      const u = k(6, 6.4)
+      a.text('굴절', 600, 50, { size: 26, align: 'center', alpha: u })
+      a.box(440, 260, 320, 180, { fill: c.math, alpha: 0.18 * u, r: 0 })
+      a.line(440, 260, 760, 260, { color: c.math, width: 3, alpha: u })
+      a.text('공기', 720, 120, { size: 24, align: 'center', color: c.sub, alpha: u })
+      a.text('물', 735, 300, { size: 24, align: 'center', color: c.math, alpha: u })
+      a.box(452, 76, 36, 26, { fill: c.ink, r: 4, alpha: u })
+      // 공기 → 물: 경계에서 꺾임(물속에서 더 세워짐)
+      if (u > 0) {
+        const p1 = k(6.4, 7.6)
+        if (p1 > 0) a.line(470, 90, 470 + 130 * p1, 90 + 170 * p1, { color: c.red, width: 4 })
+        const p2 = k(7.6, 8.8)
+        a.arrow(600, 260, 692, 440, { color: c.red, width: 4, p: p2, head: 12 })
+        a.line(600, 260, 737, 440, { color: c.sub, width: 2, dash: [6, 6], alpha: k(8.8, 9.3) })
+        a.text('꺾임', 545, 300, { size: 22, color: c.red, align: 'center', alpha: k(8.8, 9.3) })
+      }
+    },
+  }
+
+  // 3. 용해와 용액
+  S['es56-solution'] = {
+    len: 10,
+    steps: [
+      [0, '물 200 g과 설탕 30 g, 합하면 230 g이에요.'],
+      [3, '설탕이 다 녹아도 무게는 <b>230 g 그대로</b>예요.'],
+      [6.5, '같은 물에 설탕을 더 많이 녹인 <b>진한 용액</b>일수록 물체가 높이 떠요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      // 녹이기 전
+      beaker(a, 90, 100, 120, 130, 0.72, c.math)
+      const drop = k(3, 4.2)
+      const sx = 255 - 100 * drop
+      const sy = 215 - 60 * drop
+      if (drop < 1) {
+        a.fillPoly(
+          [
+            [sx - 30, sy + 15],
+            [sx + 30, sy + 15],
+            [sx, sy - 12],
+          ],
+          c.sci,
+          0.8 * (1 - drop),
+        )
+      }
+      a.text('물 200 g + 설탕 30 g', 175, 262, { size: 24, align: 'center' })
+      // 녹인 뒤
+      const u = k(3.6, 4.4)
+      a.arrow(320, 165, 410, 165, { color: c.sub, width: 3, p: u })
+      beaker(a, 450, 100, 120, 130, 0.72, c.sci, u, 0.35)
+      a.text('설탕물 230 g', 510, 262, { size: 24, align: 'center', alpha: u })
+      a.text('무게 그대로', 690, 165, { size: 26, color: c.green, align: 'center', alpha: k(4.4, 5) })
+      // 진하기와 뜨는 정도
+      const v = k(6.5, 7.2)
+      if (v <= 0) return
+      beaker(a, 170, 320, 140, 110, 0.82, c.sci, v, 0.15)
+      beaker(a, 490, 320, 140, 110, 0.82, c.sci, v, 0.55)
+      const rise = k(7.2, 8.4)
+      a.dot(240, 408, { r: 20, color: c.red, alpha: v })
+      a.dot(560, 408 - (408 - 340) * rise, { r: 20, color: c.red, alpha: v })
+      a.text('연한 용액: 가라앉음', 240, 462, { size: 22, align: 'center', alpha: v })
+      a.text('진한 용액: 떠오름', 560, 462, { size: 22, align: 'center', color: c.green, alpha: v })
+    },
+  }
+
+  // 4. 우리 몸
+  S['es56-body'] = {
+    len: 10,
+    steps: [
+      [0, '음식물은 입 → 식도 → 위 → 작은창자 → 큰창자 → 항문'],
+      [3.5, '공기는 코 → 기관 → 기관지 → 폐, 혈액은 심장 → 혈관으로 돌아요.'],
+      [6.5, '콩팥은 오줌을 만들고, 방광은 <b>모았다가</b> 내보내요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      a.text('소화: 음식물이 지나가는 길', 40, 45, { size: 24, color: c.sci })
+      const cx = flow(a, ['입', '식도', '위', '작은창자', '큰창자', '항문'], 95, { size: 24, gap: 34 })
+      const p = k(0.4, 3.2) * (cx.length - 1)
+      const i0 = Math.min(cx.length - 2, Math.floor(p))
+      const fx = cx[i0] + (cx[i0 + 1] - cx[i0]) * (p - i0)
+      a.dot(fx, 132, { r: 8, color: c.amber })
+      const u = k(3.5, 4.1)
+      a.text('호흡', 40, 185, { size: 24, color: c.sci, alpha: u })
+      flow(a, ['코', '기관', '기관지', '폐'], 230, { size: 24, gap: 30, cx: 215, alpha: u })
+      a.text('순환', 440, 185, { size: 24, color: c.sci, alpha: u })
+      const hx = flow(a, ['심장', '혈관', '온몸'], 230, { size: 24, gap: 30, cx: 600, alpha: u })
+      a.poly(
+        [
+          [hx[2], 255],
+          [hx[2], 280],
+          [hx[0], 280],
+          [hx[0], 258],
+        ],
+        { color: c.sub, width: 2, alpha: u },
+      )
+      a.arrow(hx[0], 270, hx[0], 256, { color: c.sub, width: 2, head: 8, alpha: u })
+      const v = k(6.5, 7.1)
+      a.text('배설', 40, 330, { size: 24, color: c.sci, alpha: v })
+      flow(a, ['콩팥: 오줌을 만듦', '방광: 모았다가 내보냄'], 380, { size: 24, gap: 40, alpha: v, his: [null, c.marker] })
+      a.text('여러 기관이 서로 이어져 함께 일해요', 400, 455, { size: 24, align: 'center', color: c.green, alpha: k(7.6, 8.2) })
+    },
+  }
+
+  // 5. 혼합물의 분리
+  S['es56-mixture'] = {
+    len: 10,
+    steps: [
+      [0, '알갱이 크기가 다르면 <b>체</b>로 걸러요.'],
+      [3.3, '물에 녹인 뒤 거르면 모래는 거름종이 위에 남아요.'],
+      [6.6, '거른 소금물을 가열해 물을 <b>증발</b>시키면 소금이 남아요.'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      // ① 체
+      a.text('체', 150, 55, { size: 26, align: 'center' })
+      a.line(50, 230, 250, 230, { color: c.ink, width: 3, dash: [10, 6] })
+      for (let i = 0; i < 6; i++) a.dot(70 + i * 32, 214, { r: 14, color: c.amber, alpha: 0.85 })
+      const f = k(0.4, 2.6)
+      for (let i = 0; i < 18; i++) {
+        const gx = 62 + ((i * 41) % 180)
+        const y0 = 190 + (i % 3) * 8
+        const y1 = 320 + (i % 4) * 9
+        a.dot(gx, y0 + (y1 - y0) * f, { r: 3, color: c.sub })
+      }
+      a.line(50, 360, 250, 360, { color: c.ink, width: 2 })
+      a.text('큰 알갱이: 위', 150, 405, { size: 22, align: 'center', color: c.amber })
+      a.text('작은 알갱이: 아래', 150, 440, { size: 22, align: 'center', color: c.sub })
+      // ② 거르기
+      const u = k(3.3, 3.8)
+      a.text('거르기', 400, 55, { size: 26, align: 'center', alpha: u })
+      a.poly(
+        [
+          [330, 120],
+          [400, 230],
+          [470, 120],
+        ],
+        { color: c.ink, width: 3, alpha: u },
+      )
+      a.line(400, 230, 400, 290, { color: c.ink, width: 3, alpha: u })
+      a.poly(
+        [
+          [345, 128],
+          [400, 215],
+          [455, 128],
+        ],
+        { color: c.sub, width: 2, dash: [5, 4], alpha: u },
+      )
+      for (let i = 0; i < 12; i++) a.dot(380 + ((i * 7) % 40), 195 + ((i * 5) % 14), { r: 3, color: c.amber, alpha: u })
+      beaker(a, 355, 300, 90, 80, 0.15 + 0.45 * k(3.8, 6), c.math, u)
+      if (u > 0 && t < 6.5) a.dot(400, 296 + ((t * 40) % 10), { r: 3, color: c.math, alpha: u })
+      a.text('모래: 거름종이 위', 400, 420, { size: 22, align: 'center', color: c.amber, alpha: u })
+      a.text('소금물: 아래로', 400, 455, { size: 22, align: 'center', color: c.math, alpha: u })
+      // ③ 증발
+      const v = k(6.6, 7.1)
+      a.text('증발', 650, 55, { size: 26, align: 'center', alpha: v })
+      if (v > 0) {
+        const dish = []
+        for (let i = 0; i <= 20; i++) dish.push([590 + i * 6, 230 + 28 * Math.sin((i / 20) * Math.PI)])
+        a.poly(dish, { color: c.ink, width: 3, alpha: v })
+        const lv = 1 - k(7.1, 9)
+        if (lv > 0.02) {
+          const liq = []
+          for (let i = 2; i <= 18; i++) liq.push([590 + i * 6, 230 + 28 * Math.sin((i / 20) * Math.PI) - 2])
+          const top = 258 - 24 * lv
+          a.fillPoly(liq.filter((q) => q[1] >= top).concat([]), c.math, 0.35 * v)
+        }
+        const sv = k(8, 9)
+        for (let i = 0; i < 9; i++) a.box(624 + i * 6, 247 - (i % 2) * 3, 5, 5, { fill: c.ink, r: 1, alpha: sv })
+        a.box(625, 330, 50, 40, { stroke: c.ink, width: 2, r: 4, alpha: v })
+        flame(a, 650, 316, 0.9 * v)
+        for (let i = 0; i < 3; i++) {
+          const sy = 200 - ((t * 30 + i * 20) % 60)
+          a.line(620 + i * 30, sy, 626 + i * 30, sy - 14, { color: c.sub, width: 2, alpha: v * (1 - k(8.8, 9.3)) })
+        }
+        a.text('물은 날아가고', 650, 420, { size: 22, align: 'center', alpha: v })
+        a.text('소금이 남아요', 650, 455, { size: 22, align: 'center', color: c.green, alpha: sv })
+      }
+    },
+  }
+
+  // 6. 날씨: 바닷가의 바람
+  S['es56-weather'] = {
+    len: 10,
+    steps: [
+      [0, '맑은 날 낮에는 땅이 바다보다 빨리 데워져요.'],
+      [3.5, '땅 위는 <b>저기압</b>, 바다 위는 <b>고기압</b>이 돼요.'],
+      [6.5, '바람은 고기압에서 저기압으로: <b>바다 → 땅</b>'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      sun(a, 400, 80, 30)
+      a.box(40, 380, 360, 80, { fill: c.amber, alpha: 0.3, r: 0 })
+      a.box(400, 380, 360, 80, { fill: c.math, alpha: 0.28, r: 0 })
+      a.line(40, 380, 760, 380, { color: c.ink, width: 2 })
+      a.text('땅 (빨리 데워짐)', 220, 420, { size: 24, align: 'center' })
+      a.text('바다 (천천히 데워짐)', 580, 420, { size: 24, align: 'center' })
+      const h = k(0.4, 3.2)
+      a.box(80, 370 - (40 + 110 * h), 22, 40 + 110 * h, { fill: c.red, alpha: 0.8, r: 4 })
+      a.box(700, 370 - (40 + 25 * h), 22, 40 + 25 * h, { fill: c.red, alpha: 0.8, r: 4 })
+      a.text('온도', 91, 370 - (40 + 110 * h) - 20, { size: 22, align: 'center', color: c.red })
+      a.text('온도', 711, 370 - (40 + 25 * h) - 20, { size: 22, align: 'center', color: c.red })
+      const u = k(3.5, 4.1)
+      a.text('저기압', 230, 250, { size: 30, align: 'center', color: c.red, alpha: u })
+      a.text('고기압', 570, 250, { size: 30, align: 'center', color: c.math, alpha: u })
+      const v = k(6.5, 8)
+      a.arrow(620, 330, 180, 330, { color: c.green, width: 5, p: v, head: 14 })
+      a.text('바람', 400, 300, { size: 26, align: 'center', color: c.green, alpha: k(6.8, 7.3) })
+    },
+  }
+
+  // 7. 열의 이동
+  S['es56-heat'] = {
+    len: 10,
+    steps: [
+      [0, '뜨거운 물에 차가운 물이 든 비커를 넣어요.'],
+      [3, '열은 <b>온도가 높은 쪽 → 낮은 쪽</b>으로 이동해요.'],
+      [6.5, '뜨거운 물은 식고 차가운 물은 데워져 <b>온도가 같아져요</b>.'],
+    ],
+    draw(a) {
+      const { c, k, lin } = a
+      const m = 10 * lin(1, 9.5)
+      const e = (x) => Math.pow(Math.max(0, 1 - x / 8), 2)
+      const hot = (x) => 45 + 15 * e(x)
+      const cold = (x) => 45 - 25 * e(x)
+      beaker(a, 70, 160, 260, 260, 0.82, c.red, 1, 0.12)
+      beaker(a, 150, 240, 100, 170, 0.8, c.math, 1, 0.3)
+      a.text(`뜨거운 물 ${Math.round(hot(m))} ℃`, 200, 125, { size: 24, align: 'center', color: c.red })
+      a.text(`안쪽 차가운 물 ${Math.round(cold(m))} ℃`, 200, 455, { size: 24, align: 'center', color: c.math })
+      const u = k(3, 3.8)
+      a.arrow(90, 330, 144, 330, { color: c.red, width: 4, head: 10, alpha: u })
+      a.arrow(310, 330, 256, 330, { color: c.red, width: 4, head: 10, alpha: u })
+      a.text('열', 112, 300, { size: 24, color: c.red, align: 'center', alpha: u })
+      a.text('열', 288, 300, { size: 24, color: c.red, align: 'center', alpha: u })
+      // 그래프
+      const g = a.axes([450, 110, 300, 280], 0, 10, 0, 70)
+      g.draw({ ystep: 10 })
+      a.text('온도(℃)', 450, 80, { size: 22, color: c.sub })
+      a.text('시간(분)', 750, 420, { size: 22, color: c.sub, align: 'right' })
+      a.text('60', 425, g.sy(60), { size: 22, color: c.sub, align: 'center' })
+      a.text('20', 425, g.sy(20), { size: 22, color: c.sub, align: 'center' })
+      if (m > 0.05) {
+        g.curve(hot, { from: 0, to: m, color: c.red, width: 4 })
+        g.curve(cold, { from: 0, to: m, color: c.math, width: 4 })
+      }
+      a.text('같아짐', 690, g.sy(45) + 28, { size: 22, color: c.green, align: 'center', alpha: k(8.6, 9.2) })
+    },
+  }
+
+  // 8. 자원과 에너지
+  S['es56-energy'] = {
+    len: 10,
+    steps: [
+      [0, '석유 · 석탄은 만들어지는 데 아주 오래 걸려 쓸수록 줄어요.'],
+      [3.5, '햇빛 · 바람 같은 <b>재생에너지</b>는 계속 다시 얻을 수 있어요.'],
+      [7, '단열 · 아껴 쓰기로 에너지를 <b>효율적으로</b> 써요.'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      a.text('석유 · 석탄', 150, 110, { size: 26, align: 'center' })
+      const lv = 1 - 0.75 * k(0.4, 3)
+      a.box(80, 150 + 240 * (1 - lv), 140, 240 * lv, { fill: c.ink, alpha: 0.7, r: 0 })
+      a.box(80, 150, 140, 240, { stroke: c.ink, width: 3, r: 6 })
+      a.text('쓸수록 줄어요', 150, 440, { size: 24, align: 'center', color: c.red, alpha: k(1.5, 2.2) })
+      const u = k(3.5, 4.1)
+      a.text('재생에너지', 430, 110, { size: 26, align: 'center', color: c.green, alpha: u })
+      if (u > 0) {
+        sun(a, 345, 215, 32, u)
+        a.line(500, 400, 500, 240, { color: c.ink, width: 5, alpha: u })
+        const r0 = t > 3.5 ? (t - 3.5) * 2 : 0
+        for (let i = 0; i < 3; i++) {
+          const q = r0 + (i * Math.PI * 2) / 3
+          a.line(500, 240, 500 + 68 * Math.cos(q), 240 + 68 * Math.sin(q), { color: c.sub, width: 6, alpha: u })
+        }
+        a.dot(500, 240, { r: 7, alpha: u })
+        a.text('햇빛', 345, 290, { size: 22, align: 'center', alpha: u })
+        a.text('계속 다시 얻어요', 430, 440, { size: 24, align: 'center', color: c.green, alpha: u })
+      }
+      const v = k(7, 7.6)
+      a.text('효율적 이용', 690, 110, { size: 26, align: 'center', alpha: v })
+      if (v > 0) {
+        a.poly(
+          [
+            [620, 260],
+            [690, 190],
+            [760, 260],
+          ],
+          { color: c.ink, width: 3, alpha: v },
+        )
+        a.box(630, 260, 120, 130, { stroke: c.ink, width: 3, r: 0, alpha: v })
+        a.box(636, 266, 14, 118, { fill: c.sci, alpha: 0.6 * v, r: 0 })
+        a.box(730, 266, 14, 118, { fill: c.sci, alpha: 0.6 * v, r: 0 })
+        a.text('단열재', 690, 325, { size: 22, align: 'center', color: c.sci, alpha: v })
+        a.text('아껴 써요', 690, 440, { size: 24, align: 'center', alpha: v })
+      }
+    },
+  }
+
+  // 9. 산과 염기
+  S['es56-acidbase'] = {
+    len: 10,
+    steps: [
+      [0, '산성 용액은 <b>푸른색</b> 리트머스 종이를 붉게 해요.'],
+      [3.5, '염기성 용액은 <b>붉은색</b> 리트머스 종이를 푸르게 해요.'],
+      [6.5, '페놀프탈레인 용액은 염기성 용액에서만 <b>붉게</b> 변해요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const ph = k(7.2, 8)
+      // 산성
+      beaker(a, 110, 150, 180, 210, 0.72, c.rule, 1, 0.5)
+      a.text('식초 (산성)', 200, 400, { size: 24, align: 'center' })
+      a.text('푸른색 리트머스 종이', 200, 55, { size: 22, align: 'center', color: c.math })
+      const p1 = k(1, 2.4)
+      a.box(160, 80, 26, 130, { fill: c.math, alpha: 0.85, r: 2 })
+      a.box(160, 210, 26, 80, { fill: p1 > 0.5 ? c.red : c.math, alpha: 0.85, r: 2 })
+      // 염기성
+      const u = k(3.5, 4)
+      beaker(a, 510, 150, 180, 210, 0.72, ph > 0.5 ? c.red : c.rule, 1, ph > 0.5 ? 0.35 : 0.5)
+      a.text('비눗물 (염기성)', 600, 400, { size: 24, align: 'center' })
+      a.text('붉은색 리트머스 종이', 600, 55, { size: 22, align: 'center', color: c.red, alpha: u })
+      const p2 = k(4.5, 5.9)
+      a.box(560, 80, 26, 130, { fill: c.red, alpha: 0.85 * u, r: 2 })
+      a.box(560, 210, 26, 80, { fill: p2 > 0.5 ? c.math : c.red, alpha: 0.85 * u, r: 2 })
+      // 페놀프탈레인
+      const d = k(6.5, 7.2)
+      if (d > 0 && d < 1) {
+        a.dot(250, 110 + 90 * d, { r: 5, color: c.sub })
+        a.dot(650, 110 + 90 * d, { r: 5, color: c.sub })
+      }
+      const v = k(6.5, 7)
+      a.text('페놀프탈레인: 그대로', 200, 445, { size: 22, align: 'center', color: c.sub, alpha: v })
+      a.text('페놀프탈레인: 붉게', 600, 445, { size: 22, align: 'center', color: c.red, alpha: v })
+    },
+  }
+
+  // 10. 속력
+  S['es56-speed'] = {
+    len: 10,
+    steps: [
+      [0, '킥보드는 150 m를 30초, 롤러스케이트는 210 m를 35초에 갔어요.'],
+      [4, '<b>속력 = 이동 거리 ÷ 걸린 시간</b>으로 비교해요.'],
+      [7, '킥보드 5 m/s, 롤러스케이트 <b>6 m/s</b> → 롤러스케이트가 더 빨라요.'],
+    ],
+    draw(a) {
+      const { c, k, lin } = a
+      const X = (m) => 70 + m * (570 / 210)
+      const sec = 35 * lin(0.4, 3.6)
+      const kick = Math.min(5 * sec, 150)
+      const roll = Math.min(6 * sec, 210)
+      a.text(`지난 시간 ${Math.floor(sec)}초`, 760, 50, { size: 24, align: 'right', color: c.sub })
+      a.text('킥보드', 70, 105, { size: 24, color: c.amber })
+      a.text('롤러스케이트', 70, 215, { size: 24, color: c.math })
+      a.line(70, 150, 640, 150, { color: c.rule, width: 3 })
+      a.line(70, 260, 640, 260, { color: c.rule, width: 3 })
+      for (let m = 0; m <= 210; m += 30) {
+        a.line(X(m), 254, X(m), 266, { color: c.sub, width: 2 })
+        a.text(String(m), X(m), 290, { size: 22, align: 'center', color: c.sub })
+      }
+      a.text('(m)', 700, 290, { size: 22, color: c.sub, align: 'center' })
+      a.dot(X(kick), 150, { r: 12, color: c.amber })
+      a.dot(X(roll), 260, { r: 12, color: c.math })
+      a.text('30초에 150 m', X(150), 185, { size: 22, align: 'center', color: c.amber, alpha: sec >= 30 ? 1 : 0 })
+      a.text('35초에 210 m', X(210), 225, { size: 22, align: 'center', color: c.math, alpha: sec >= 35 ? 1 : 0 })
+      a.text('속력 = 이동 거리 ÷ 걸린 시간', 400, 360, { size: 28, align: 'center', alpha: k(4, 4.6) })
+      const v = k(7, 7.6)
+      a.text('150 ÷ 30 = 5 m/s', 230, 435, { size: 26, align: 'center', color: c.amber, alpha: v })
+      a.text('210 ÷ 35 = 6 m/s', 570, 435, { size: 26, align: 'center', color: c.math, alpha: v })
+      a.box(450, 410, 240, 50, { stroke: c.green, width: 3, alpha: k(7.8, 8.3) })
+    },
+  }
+
+  // 11. 식물의 구조와 기능
+  S['es56-plant'] = {
+    len: 10,
+    steps: [
+      [0, '<b>뿌리</b>가 땅속의 물을 흡수해요.'],
+      [3, '물은 <b>줄기</b>를 따라 잎까지 올라가요.'],
+      [5.8, '잎은 빛을 받아 녹말을 만들고(광합성), 물은 기공으로 나가요(증산 작용).'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      a.box(40, 330, 400, 130, { fill: c.amber, alpha: 0.22, r: 0 })
+      a.line(40, 330, 440, 330, { color: c.ink, width: 2 })
+      const roots = [
+        [
+          [300, 330],
+          [270, 380],
+          [230, 420],
+        ],
+        [
+          [300, 330],
+          [300, 390],
+          [295, 445],
+        ],
+        [
+          [300, 330],
+          [335, 375],
+          [370, 420],
+        ],
+        [
+          [300, 345],
+          [255, 360],
+          [215, 365],
+        ],
+        [
+          [300, 345],
+          [350, 358],
+          [390, 362],
+        ],
+      ]
+      roots.forEach((r) => a.poly(r, { color: c.sub, width: 3 }))
+      a.line(300, 330, 300, 150, { color: c.green, width: 6 })
+      const leaf = (x0, y0, x1, y1) => {
+        const pts = []
+        for (let i = 0; i <= 20; i++) {
+          const s = i / 20
+          const w = Math.sin(s * Math.PI) * 22
+          const dx = x1 - x0
+          const dy = y1 - y0
+          const L = Math.hypot(dx, dy)
+          pts.push([x0 + dx * s - (dy / L) * w, y0 + dy * s + (dx / L) * w])
+        }
+        for (let i = 20; i >= 0; i--) {
+          const s = i / 20
+          const w = Math.sin(s * Math.PI) * 22
+          const dx = x1 - x0
+          const dy = y1 - y0
+          const L = Math.hypot(dx, dy)
+          pts.push([x0 + dx * s + (dy / L) * w, y0 + dy * s - (dx / L) * w])
+        }
+        a.fillPoly(pts, c.green, 0.55)
+      }
+      leaf(300, 210, 190, 170)
+      leaf(300, 165, 410, 125)
+      // 물 이동
+      const p1 = k(0.4, 2.8)
+      roots.forEach((r, i) => {
+        const [x2, y2] = r[r.length - 1]
+        a.dot(x2 + (300 - x2) * p1, y2 + (335 - y2) * p1, { r: 5, color: c.math, alpha: t < 3.4 ? 1 : 0 })
+      })
+      const p2 = k(3, 5.2)
+      if (t >= 3) for (let i = 0; i < 4; i++) a.dot(300, 320 - 140 * p2 + i * 22, { r: 5, color: c.math, alpha: p2 > 0 ? 1 : 0 })
+      a.text('뿌리: 물 흡수 · 지지', 470, 400, { size: 24, alpha: k(0.6, 1.2) })
+      a.text('줄기: 물이 이동하는 길', 470, 270, { size: 24, alpha: k(3, 3.6) })
+      // 잎
+      const v = k(5.8, 6.4)
+      sun(a, 680, 70, 26, v)
+      a.arrow(650, 95, 430, 135, { color: c.amber, width: 3, alpha: v, head: 10 })
+      a.text('잎: 광합성 · 증산 작용', 470, 200, { size: 24, alpha: v })
+      a.text('녹말', 360, 146, { size: 22, color: c.ink, align: 'center', alpha: k(6.6, 7.2) })
+      const w = k(7.2, 8.4)
+      a.arrow(185, 160, 140, 110, { color: c.math, width: 3, dash: [6, 5], p: w, head: 9 })
+      a.text('수증기', 110, 85, { size: 22, color: c.math, align: 'center', alpha: w })
+    },
+  }
+
+  // 12. 지구의 자전
+  S['es56-earth'] = {
+    len: 10,
+    steps: [
+      [0, '지구는 하루에 한 바퀴 <b>서쪽 → 동쪽</b>으로 자전해요.'],
+      [3.5, '햇빛을 받는 쪽은 낮, 반대쪽은 밤이에요.'],
+      [6.5, '그래서 남쪽 하늘의 태양은 <b>동쪽 → 서쪽</b>으로 움직여 보여요.'],
+    ],
+    draw(a) {
+      const { c, k, t } = a
+      const ex = 290
+      const ey = 260
+      const R = 100
+      sun(a, 60, 260, 22)
+      a.dot(ex, ey, { r: R, color: c.paper2 })
+      const u = k(3.5, 4.1)
+      // 밤 쪽(오른쪽 반)
+      const night = []
+      for (let i = 0; i <= 30; i++) {
+        const q = -Math.PI / 2 + (i / 30) * Math.PI
+        night.push([ex + R * Math.cos(q), ey + R * Math.sin(q)])
+      }
+      a.fillPoly(night, c.ink, 0.35 * u)
+      a.ring(ex, ey, R, { color: c.ink, width: 3 })
+      a.text('낮', ex - 50, ey, { size: 26, align: 'center', alpha: u })
+      a.text('밤', ex + 50, ey, { size: 26, align: 'center', alpha: u })
+      // 북극 위에서 보면 시계 반대 방향
+      const arc = []
+      for (let i = 0; i <= 30; i++) {
+        const q = -0.35 - (i / 30) * 2.4
+        arc.push([ex + (R + 28) * Math.cos(q), ey + (R + 28) * Math.sin(q)])
+      }
+      a.poly(arc, { color: c.sci, width: 4 })
+      const [x1, y1] = arc[arc.length - 2]
+      const [x2, y2] = arc[arc.length - 1]
+      a.arrow(x1, y1, x2, y2, { color: c.sci, width: 4, head: 14 })
+      a.text('자전: 서 → 동', ex, 92, { size: 24, align: 'center', color: c.sci })
+      const q0 = Math.PI / 2 - Math.max(0, t - 0.4) * 0.9
+      a.dot(ex + R * Math.cos(q0), ey + R * Math.sin(q0), { r: 8, color: c.red })
+      a.text('북극 위에서 본 지구', ex, 420, { size: 22, align: 'center', color: c.sub })
+      // 남쪽 하늘
+      const v = k(6.5, 7)
+      a.text('남쪽 하늘', 610, 120, { size: 26, align: 'center', alpha: v })
+      a.line(470, 400, 750, 400, { color: c.ink, width: 3, alpha: v })
+      a.text('동', 485, 430, { size: 24, align: 'center', alpha: v })
+      a.text('남', 610, 430, { size: 24, align: 'center', alpha: v })
+      a.text('서', 735, 430, { size: 24, align: 'center', alpha: v })
+      const path = []
+      for (let i = 0; i <= 40; i++) {
+        const q = Math.PI - (i / 40) * Math.PI
+        path.push([610 + 125 * Math.cos(q), 400 - 200 * Math.sin(q)])
+      }
+      a.poly(path, { color: c.sub, width: 2, dash: [6, 6], alpha: v })
+      if (v > 0) {
+        const s = k(7, 9.5)
+        const q = Math.PI - s * Math.PI
+        const sx = 610 + 125 * Math.cos(q)
+        const sy = 400 - 200 * Math.sin(q)
+        a.dot(sx, sy - 0, { r: 16, color: c.amber, alpha: v })
+        a.arrow(560, 250, 660, 250, { color: c.amber, width: 3, alpha: k(8, 8.6), head: 10 })
+      }
+    },
+  }
+
+  // 13. 계절: 태양 고도와 그림자, 빛이 닿는 넓이
+  S['es56-season'] = {
+    len: 10,
+    steps: [
+      [0, '여름에는 태양의 남중 고도가 높아 그림자가 짧아요.'],
+      [3.5, '겨울에는 남중 고도가 낮아 그림자가 길어요.'],
+      [6.5, '고도가 높을수록 같은 빛이 <b>좁은 곳에 모여</b> 기온이 높아요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const H = 70
+      const BW = 40
+      const panel = (sx, deg, title, sh, en, al, ty) => {
+        if (al <= 0) return
+        const r = (deg * Math.PI) / 180
+        const dx = Math.cos(r)
+        const dy = Math.sin(r)
+        const tip = sx + H / Math.tan(r)
+        const foot = BW / dy
+        // 빛 띠(폭 BW): 그림자 끝에서 태양 쪽으로
+        const L = ty
+        const p1 = [tip - dx * L, 400 - dy * L]
+        const p2 = [tip + foot - dx * L, 400 - dy * L]
+        a.fillPoly([p1, p2, [tip + foot, 400], [tip, 400]], c.amber, 0.25 * al)
+        a.line(p1[0], p1[1], tip, 400, { color: c.amber, width: 2, alpha: al })
+        a.line(p2[0], p2[1], tip + foot, 400, { color: c.amber, width: 2, alpha: al })
+        sun(a, p1[0] - dx * 34 + 12, p1[1] - dy * 34, 18, al)
+        // 막대와 그림자
+        a.line(sx, 400, sx, 400 - H, { color: c.ink, width: 5, alpha: al })
+        a.line(sx, 400, tip, 400, { color: c.ink, width: 8, alpha: al })
+        const ang = []
+        for (let i = 0; i <= 12; i++) {
+          const q = Math.PI + (i / 12) * r
+          ang.push([tip + 34 * Math.cos(q), 400 + 34 * Math.sin(q)])
+        }
+        a.poly(ang, { color: c.red, width: 2, alpha: al })
+        a.text(title, (sx + tip) / 2 + 40, 40, { size: 24, align: 'center', alpha: al })
+        a.text(sh, (sx + tip) / 2 + 40, 440, { size: 22, align: 'center', alpha: al })
+        const ev = k(6.5, 7.2)
+        a.hl(tip, 404, foot, 10, ev, c.red)
+        a.text(en, (sx + tip) / 2 + 40, 470, { size: 22, align: 'center', color: c.red, alpha: ev * al })
+      }
+      a.line(30, 400, 380, 400, { color: c.sub, width: 2 })
+      panel(160, 76, '여름: 남중 고도 약 76°', '그림자 짧음', '빛이 좁게 모임', 1, 290)
+      const u = k(3.5, 4.1)
+      a.line(420, 400, 770, 400, { color: c.sub, width: 2, alpha: u })
+      panel(500, 29, '겨울: 남중 고도 약 29°', '그림자 김', '빛이 넓게 퍼짐', u, 200)
+    },
+  }
+
+  // 14. 연소
+  S['es56-burn'] = {
+    len: 10,
+    steps: [
+      [0, '<b>탈 물질 · 산소 · 발화점 이상의 온도</b>가 모두 있어야 타요.'],
+      [3.5, '집기병을 덮으면 산소가 부족해져 촛불이 꺼져요.'],
+      [6.5, '탄 뒤에는 <b>물</b>과 <b>이산화 탄소</b>가 생겨요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const names = ['탈 물질', '산소', '발화점 이상의 온도']
+      const xs = rowXs(a, names, 22, 34, 220)
+      xs.forEach(([x, w], i) => {
+        chip(a, x, 60, names[i], { size: 22, stroke: c.sci, alpha: k(0.3 + i * 0.6, 0.8 + i * 0.6) })
+        if (i < 2) a.text('+', x + w + 17, 60, { size: 24, align: 'center', color: c.sub, alpha: k(0.8 + i * 0.6, 1.2 + i * 0.6) })
+      })
+      // 초
+      a.box(195, 320, 50, 120, { fill: c.paper2, r: 3 })
+      a.box(195, 320, 50, 120, { stroke: c.ink, width: 2, r: 3 })
+      a.line(220, 320, 220, 306, { color: c.ink, width: 3 })
+      const out = k(4.8, 6)
+      flame(a, 220, 300, 1 - out)
+      // 집기병
+      const j = k(3.5, 4.4)
+      if (j > 0) {
+        const top = 120 + 60 * j
+        a.box(140, top, 160, 440 - top, { stroke: c.ink, width: 3, r: 14, alpha: j })
+      }
+      a.text('산소 부족 → 꺼짐', 220, 140, { size: 22, align: 'center', color: c.red, alpha: k(6, 6.4) })
+      // 생기는 물질
+      const v = k(6.5, 7)
+      const red = k(7.2, 7.8)
+      a.box(450, 140, 34, 90, { fill: red > 0.5 ? c.red : c.math, alpha: 0.85 * v, r: 3 })
+      a.text('물', 510, 160, { size: 26, color: c.math, alpha: v })
+      a.text('염화 코발트 종이 붉게', 510, 205, { size: 22, alpha: v })
+      const cl = k(7.8, 8.8)
+      beaker(a, 450, 290, 50, 90, 0.75, c.sub, v, 0.06 + 0.45 * cl)
+      a.text('이산화 탄소', 520, 315, { size: 26, color: c.sub, alpha: v })
+      a.text('석회수가 뿌옇게', 520, 360, { size: 22, alpha: v })
+    },
+  }
+
+  // 15. 전기 회로와 전자석
+  S['es56-elec'] = {
+    len: 11,
+    steps: [
+      [0, '전구가 전지의 + 극과 − 극에 끊김 없이 이어져야 불이 켜져요.'],
+      [3.5, '전지 2개를 <b>직렬연결</b>하면 1개일 때보다 전구가 밝아요.'],
+      [7, '<b>전자석</b>은 전기가 흐를 때만 자석이 되어 클립을 붙여요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const cell = (x, y, al) => {
+        a.box(x, y - 17, 70, 34, { fill: c.paper2, r: 4, alpha: al })
+        a.box(x, y - 17, 70, 34, { stroke: c.ink, width: 2, r: 4, alpha: al })
+        a.box(x + 70, y - 7, 7, 14, { fill: c.ink, r: 1, alpha: al })
+        a.text('−', x + 14, y, { size: 22, align: 'center', alpha: al })
+        a.text('+', x + 56, y, { size: 22, align: 'center', alpha: al })
+      }
+      const bulb = (x, y, lit, al) => {
+        a.dot(x, y, { r: 22, color: c.amber, alpha: (0.15 + 0.7 * lit) * al })
+        a.ring(x, y, 22, { color: c.ink, width: 2, alpha: al })
+        const n = 8
+        const len = 6 + 18 * lit
+        for (let i = 0; i < n; i++) {
+          const q = Math.PI + (i / (n - 1)) * Math.PI
+          a.line(x + 28 * Math.cos(q), y + 28 * Math.sin(q), x + (28 + len) * Math.cos(q), y + (28 + len) * Math.sin(q), {
+            color: c.amber,
+            width: 3,
+            alpha: lit * al,
+          })
+        }
+      }
+      // 전지 1개 회로
+      const on = k(0.6, 1.4)
+      a.poly(
+        [
+          [165, 220],
+          [80, 220],
+          [80, 95],
+          [178, 95],
+        ],
+        { color: c.ink, width: 3 },
+      )
+      a.poly(
+        [
+          [242, 220],
+          [320, 220],
+          [320, 95],
+          [222, 95],
+        ],
+        { color: c.ink, width: 3 },
+      )
+      cell(165, 220, 1)
+      bulb(200, 95, 0.45 * on, 1)
+      a.text('전지 1개', 200, 265, { size: 24, align: 'center' })
+      // 전지 2개 직렬연결
+      const u = k(3.5, 4.1)
+      a.poly(
+        [
+          [505, 220],
+          [450, 220],
+          [450, 95],
+          [578, 95],
+        ],
+        { color: c.ink, width: 3, alpha: u },
+      )
+      a.poly(
+        [
+          [659, 220],
+          [740, 220],
+          [740, 95],
+          [622, 95],
+        ],
+        { color: c.ink, width: 3, alpha: u },
+      )
+      cell(505, 220, u)
+      cell(582, 220, u)
+      bulb(600, 95, k(4.2, 5) * u, u)
+      a.text('전지 2개 직렬연결: 더 밝음', 600, 265, { size: 24, align: 'center', color: c.green, alpha: k(4.6, 5.2) })
+      // 전자석
+      const v = k(7, 7.5)
+      if (v <= 0) return
+      a.box(220, 362, 320, 16, { fill: c.sub, r: 3, alpha: v })
+      a.box(210, 350, 12, 40, { fill: c.sub, r: 2, alpha: v })
+      for (let x = 260; x <= 500; x += 14) a.line(x, 352, x + 8, 388, { color: c.amber, width: 3, alpha: v })
+      a.poly(
+        [
+          [260, 388],
+          [260, 450],
+          [345, 450],
+        ],
+        { color: c.amber, width: 2, alpha: v },
+      )
+      a.poly(
+        [
+          [508, 388],
+          [508, 450],
+          [422, 450],
+        ],
+        { color: c.amber, width: 2, alpha: v },
+      )
+      cell(345, 450, v)
+      a.text('쇠못 + 에나멜선', 380, 322, { size: 22, align: 'center', color: c.sub, alpha: v })
+      const cl = k(7.8, 8.8)
+      for (let i = 0; i < 4; i++) {
+        const tx = 560 + i * 22
+        const ty = 370 + (1 - cl) * 70 + (i % 2) * 14
+        a.ring(tx, ty, 9, { color: c.math, width: 3, alpha: v })
+      }
+      a.text('클립이 붙어요', 670, 330, { size: 22, align: 'center', color: c.math, alpha: cl })
+    },
+  }
+})()
