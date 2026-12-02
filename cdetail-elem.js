@@ -7430,3 +7430,283 @@ Object.assign(window.CONCEPT_DETAIL, {
     trap: '노년 부양비는 전체 인구가 아니라 15~64세 인구로 나눠요. 14%는 ‘고령 사회’, 20%는 ‘초고령 사회’의 기준이고, ‘고령화 사회’는 7% 이상 14% 미만이에요.',
   },
 })
+
+// eng7 중2 · 중3 영어 문법 개념 자세히 알기
+Object.assign(window.CONCEPT_DETAIL, {
+  'em-objcomp': {
+    blocks: [
+      {
+        h: '목적격 보어의 두 갈래',
+        items: [
+          '<b>5형식</b>: 주어 + 동사 + 목적어 + <b>목적격 보어</b>. 목적격 보어는 목적어가 <b>무엇을 하는지</b>, 또는 <b>어떤 상태인지</b>를 채워 주는 말이에요.',
+          '<b>want · ask · tell · expect · allow</b> + 목적어 + <b>to부정사</b>: 목적어가 할 일을 나타내요. My mom told me <b>to clean</b> my room. (방을 치우는 사람은 나)',
+          '<b>make · keep · find</b> + 목적어 + <b>형용사</b>: 목적어의 상태를 나타내요. This blanket keeps me <b>warm</b>. (따뜻한 것은 나)',
+          '우리말로는 ‘~하게’라서 부사를 쓰기 쉽지만, 상태는 <b>형용사</b>로 써요. made me <b>happy</b> ○ / made me happily ✕',
+          'call · name · make + 목적어 + <b>명사</b>도 돼요(We named our puppy <b>Coco</b>). to부정사를 부정할 때는 not을 to 앞에 써요. She asked me <b>not to</b> run.',
+        ],
+      },
+      {
+        h: '한눈에 보기',
+        table: {
+          head: ['동사', '목적격 보어', '예문'],
+          rows: [
+            ['want · expect', 'to부정사', 'I want you <b>to join</b> our club.'],
+            ['ask · tell', 'to부정사', 'The doctor told him <b>to rest</b> for a week.'],
+            ['make', '형용사', 'The long walk made us <b>hungry</b>.'],
+            ['keep', '형용사', 'Please keep the room <b>quiet</b>.'],
+            ['find', '형용사', 'I found the book <b>interesting</b>.'],
+            ['call · name', '명사', 'We named our puppy <b>Coco</b>.'],
+          ],
+        },
+      },
+      {
+        h: '예제로 보기',
+        q: '괄호 안에서 어법에 맞는 것을 고르세요. (1) The coach expects us (practice / to practice) every day. (2) The hot soup kept me (warm / warmly). (3) My grandma told me (wear / to wear) a scarf.',
+        steps: [
+          '(1) expect + 목적어 + to부정사 → us가 할 일은 to practice',
+          '(2) keep + 목적어 + 형용사 → me의 상태는 warm (warmly는 부사라서 ✕)',
+          '(3) tell + 목적어 + to부정사 → to wear (to를 빼면 ✕)',
+        ],
+        a: '(1) to practice (2) warm (3) to wear',
+      },
+    ],
+    trap: 'make는 ‘~하게 하다’라는 뜻이라도 목적어 뒤에 to부정사를 쓰지 않아요(made us to bring ✕ → made us bring). let · have도 목적어 뒤에 동사원형을 써요. 우리말이 ‘행복하게’처럼 ‘~하게’로 끝나도 목적격 보어 자리에는 부사가 아니라 형용사(happy)를 써요.',
+  },
+  'em-reflexive': {
+    blocks: [
+      {
+        h: '재귀대명사와 부정대명사',
+        items: [
+          '<b>재귀대명사</b>: myself · yourself · himself · herself · itself / ourselves · yourselves · themselves. 주어와 목적어가 <b>같은 사람(대상)</b>이면 목적어에 써요. He looked at <b>himself</b> in the window.',
+          '‘직접, 스스로’라고 <b>강조</b>할 때도 써요. 강조로 쓴 재귀대명사는 빼도 문장이 돼요. I painted this picture <b>myself</b>. → I painted this picture. (○)',
+          '굳어진 표현: <b>enjoy oneself</b>(즐겁게 보내다), <b>help oneself to</b>(마음껏 먹다), <b>by oneself</b>(혼자서). 이때 재귀대명사는 빼면 문장이 안 돼요.',
+          '<b>one</b>: 앞에 나온 명사와 <b>같은 종류의 다른 하나</b>예요. 바로 그 물건이면 <b>it</b>을 써요. My pen is broken, so I need a new <b>one</b>. / I found my pen. <b>It</b> was under the desk.',
+          '정해진 수 중에서 하나씩 가리킬 때, 둘이면 <b>one ~ the other</b>, 셋이면 <b>one ~ another ~ the other</b>예요. 수가 정해지지 않은 여럿 중 일부와 다른 일부는 <b>some ~ others</b>예요.',
+        ],
+      },
+      {
+        h: '한눈에 보기',
+        table: {
+          head: ['상황', '쓰는 말', '예문'],
+          rows: [
+            ['같은 종류의 아무 하나', 'one', 'This cup is dirty. Can I have a clean <b>one</b>?'],
+            ['둘 중 하나 / 남은 하나', 'one ~ the other', 'I have two dogs. <b>One</b> is white, and <b>the other</b> is brown.'],
+            [
+              '셋 중 하나 / 또 하나 / 남은 하나',
+              'one ~ another ~ the other',
+              'Ben has three hobbies. <b>One</b> is cooking, <b>another</b> is hiking, and <b>the other</b> is drawing.',
+            ],
+            ['정해진 여럿 중 남은 전부', 'the others', 'Of the five students, <b>one</b> was late, and <b>the others</b> came on time.'],
+            [
+              '정해지지 않은 여럿 중 일부 / 다른 일부',
+              'some ~ others',
+              '<b>Some</b> students walk to school, and <b>others</b> take the bus.',
+            ],
+          ],
+        },
+      },
+      {
+        h: '예제로 보기',
+        q: '빈칸에 알맞은 말을 쓰세요. (1) Junho fell off his bike and hurt ______. (2) My old phone stopped working. I need a new ______. (3) There are two bags on the bench. One is mine, and ______ is my sister’s.',
+        steps: [
+          '(1) 다친 사람이 주어 Junho 자신이에요 → himself (him이면 다른 사람이 돼요)',
+          '(2) 고장 난 바로 그 휴대폰이 아니라 같은 종류의 새것 → one (it이면 고장 난 그 휴대폰)',
+          '(3) 가방은 둘, 하나를 One으로 말했으니 남은 하나 → the other',
+        ],
+        a: '(1) himself (2) one (3) the other',
+      },
+    ],
+    trap: '마지막 남은 하나는 the other예요. another는 ‘아직 더 남은 것 중 또 하나’라서 둘 중 나머지 하나에 쓰면 틀려요. enjoy oneself · help oneself처럼 굳어진 표현의 재귀대명사는 강조가 아니라서 뺄 수 없어요.',
+  },
+  'em-tagexcl': {
+    blocks: [
+      {
+        h: '부가의문문과 감탄문 만들기',
+        items: [
+          '<b>부가의문문</b>: 말끝에 붙여 ‘그렇지?’, ‘그렇지 않니?’ 하고 확인하는 짧은 물음이에요. 앞이 <b>긍정이면 부정</b>, <b>부정이면 긍정</b>으로 붙이고, 부정은 줄임말(isn’t, don’t)로 써요.',
+          '동사는 앞 문장에 맞춰요. <b>be동사</b> → be동사, <b>조동사</b>(can · will) → 같은 조동사, <b>일반동사</b> → <b>do · does · did</b>(시제와 주어에 맞게). 주어는 <b>대명사</b>로 바꿔요(Tom → he, my parents → they).',
+          '<b>What 감탄문</b>: What + (a/an) + 형용사 + <b>명사</b> + 주어 + 동사! 셀 수 있는 명사 하나면 a/an을 쓰고, 복수 명사나 셀 수 없는 명사면 a/an 없이 써요.',
+          '<b>How 감탄문</b>: How + <b>형용사/부사</b> + 주어 + 동사! 형용사 · 부사 바로 뒤에 명사 없이 주어 + 동사가 와요.',
+          '감탄문 끝의 주어 + 동사는 빼기도 해요. What a cute puppy (it is)!',
+        ],
+      },
+      {
+        h: '한눈에 보기',
+        table: {
+          head: ['앞 문장', '살펴볼 것', '바꾼 문장'],
+          rows: [
+            ['Sam is tired.', 'be동사 · 긍정', 'Sam is tired, <b>isn’t he</b>?'],
+            ['You can’t ride a horse.', '조동사 · 부정', 'You can’t ride a horse, <b>can you</b>?'],
+            ['Your parents went to Jeju.', '일반동사 과거 · 긍정', 'Your parents went to Jeju, <b>didn’t they</b>?'],
+            ['Emma doesn’t eat meat.', '일반동사 현재 · 부정', 'Emma doesn’t eat meat, <b>does she</b>?'],
+            ['It is a very tall tower.', '형용사 뒤에 명사(tower)', '<b>What a tall tower</b> it is!'],
+            ['The tea is very hot.', '형용사(hot)만', '<b>How hot</b> the tea is!'],
+          ],
+        },
+      },
+      {
+        h: '예제로 보기',
+        q: '빈칸에 알맞은 말을 쓰세요. (1) Your sister will come tomorrow, ______? (2) Jake and Ben didn’t finish the race, ______? (3) ______ an old castle it is! (4) ______ fast he runs!',
+        steps: [
+          '(1) 조동사 will이 있는 긍정문 → 부정 won’t, Your sister → she',
+          '(2) didn’t(일반동사 과거)가 있는 부정문 → 긍정 did, Jake and Ben → they',
+          '(3) 형용사 old 뒤에 명사 castle이 있어요 → What (an은 이미 있어요)',
+          '(4) fast는 부사이고 바로 뒤에 명사 없이 he runs가 와요 → How',
+        ],
+        a: '(1) won’t she (2) did they (3) What (4) How',
+      },
+    ],
+    trap: '일반동사 문장에 isn’t를 붙이면 틀려요(He likes it, isn’t he? ✕ → doesn’t he?). 주어는 꼭 대명사로 바꿔요(Tom is kind, isn’t Tom? ✕ → isn’t he?). 감탄문에서 a는 셀 수 있는 명사 하나 앞에만 써요(What a beautiful flowers ✕).',
+  },
+  'em-what': {
+    blocks: [
+      {
+        h: '관계대명사 what',
+        items: [
+          '<b>what</b> = <b>the thing(s) which[that]</b>, ‘~하는 것’이에요. 선행사(the thing)를 이미 품고 있어서 what 앞에는 꾸밈을 받는 명사가 없어요.',
+          'what이 이끄는 말 덩어리는 문장에서 주어 · 목적어 · 보어가 돼요. <b>What</b> he said was true.(주어) / I like <b>what</b> you made.(목적어) / This is <b>what</b> I wanted.(보어)',
+          'what 뒤의 문장에는 주어나 목적어가 <b>빠져</b> 있어요. I like what you made. → made의 목적어가 없어요.',
+          '앞에 명사(선행사)가 있으면 what이 아니라 <b>which · that</b>을 써요. 뒤가 빠진 것 없는 <b>완전한 문장</b>이면 접속사 <b>that</b>이에요(I think <b>that</b> he is honest.).',
+        ],
+      },
+      {
+        h: '빈칸 앞 · 뒤로 고르기',
+        table: {
+          head: ['빈칸 앞 · 뒤', '쓸 말', '예문'],
+          rows: [
+            ['앞에 명사 없음 + 뒤에 빠진 것 있음', 'what', 'Show me <b>what</b> you bought.'],
+            ['앞에 명사 있음 + 뒤에 빠진 것 있음', 'which · that', 'Show me the bag <b>which</b> you bought.'],
+            ['앞에 명사 없음 + 뒤가 완전한 문장', '접속사 that', 'I think <b>that</b> you made a good choice.'],
+            ['문장 맨 앞 ‘~하는 것은’', 'what', '<b>What</b> I need now is a glass of water.'],
+          ],
+        },
+      },
+      {
+        h: '예제로 보기',
+        q: '빈칸에 what · which · that 중 알맞은 것을 쓰세요. (1) ______ she told me was a secret. (2) This is the cake ______ my dad baked. (3) I believe ______ our team will win the game.',
+        steps: [
+          '(1) 앞에 명사가 없고, told me 뒤에 ‘무엇을’(목적어)이 빠져 있어요 → What(그녀가 나에게 말한 것)',
+          '(2) 앞에 명사 the cake가 있고 baked의 목적어가 빠져 있어요 → which 또는 that (what ✕)',
+          '(3) our team will win the game은 빠진 것 없는 완전한 문장 → 접속사 that',
+        ],
+        a: '(1) What (2) which 또는 that (3) that',
+      },
+    ],
+    trap: 'what 안에 이미 the thing이 들어 있어서 앞에 명사를 또 쓰면 틀려요(the photo what he took ✕ → which[that]). 반대로 앞에 명사가 없는데 that을 쓰면 안 돼요(That I want is sleep ✕ → What). what을 ‘~하는 것’으로 읽어 말이 되면 관계대명사, ‘무엇, 무슨 ~, 몇 ~’으로 읽히면 의문사예요(I asked him what time the movie started. → 몇 시).',
+  },
+  'em-perfect2': {
+    blocks: [
+      {
+        h: '과거완료와 현재완료진행',
+        items: [
+          '<b>과거완료 had + p.p.</b>: 과거의 어느 때(기준)보다 <b>더 먼저</b> 일어난 일을 나타내요. When we got to the theater, the movie <b>had</b> already <b>started</b>. (도착보다 영화 시작이 먼저)',
+          '과거완료를 쓰려면 기준이 되는 <b>과거의 때</b>(got, found, lost 같은 과거 동사)가 있어야 해요. 기준이 지금이면 현재완료(have p.p.)를 써요.',
+          '<b>현재완료진행 have/has been + -ing</b>: 과거에 시작해 <b>지금도 하고 있는</b> 동작이에요. I <b>have been reading</b> this book since Monday. (월요일부터 지금까지 읽는 중)',
+          '<b>for + 기간</b>(for two hours, for three days), <b>since + 시작 시점</b>(since 9 a.m., since last year)과 자주 함께 써요.',
+          'know · like · have(가지다) 같은 <b>상태 동사</b>는 진행형으로 쓰지 않고 현재완료로 써요. I <b>have known</b> him for five years. (have been knowing ✕)',
+        ],
+      },
+      {
+        h: '기준 시점으로 고르기',
+        table: {
+          head: ['형태', '기준 시점', '예문'],
+          rows: [
+            ['과거완료 had p.p.', '과거의 어느 때', 'Jun said that he <b>had finished</b> his homework.'],
+            ['과거 시제', '과거의 그때', 'I <b>lost</b> my key yesterday.'],
+            ['현재완료 have p.p.', '지금', 'I <b>have lost</b> my key. (그래서 지금도 없음)'],
+            ['현재완료진행 have been -ing', '지금 (아직 하는 중)', 'She <b>has been studying</b> for three hours.'],
+          ],
+        },
+      },
+      {
+        h: '예제로 보기',
+        q: '괄호 안에서 알맞은 것을 고르세요. (1) By the time the police came, the thief (has run / had run) away. (2) We (have been waiting / had been waiting) for the bus for 30 minutes, and it still hasn’t come. (3) I (have been knowing / have known) Minji since we were five.',
+        steps: [
+          '(1) 기준은 과거(came), 도둑이 달아난 것은 그보다 먼저 → had run',
+          '(2) 30분 전부터 지금까지 기다리는 중(still hasn’t come) → 기준이 지금이라 have been waiting',
+          '(3) know는 상태 동사라 진행형으로 쓰지 않아요 → have known',
+        ],
+        a: '(1) had run (2) have been waiting (3) have known',
+      },
+    ],
+    trap: '기준이 지금이면 have, 과거면 had예요. for 뒤에는 기간(for 20 minutes), since 뒤에는 시작 시점(since 2 p.m.)이 와요(since 20 minutes ✕). yesterday · last week · ~ ago처럼 지난 때를 콕 집는 말은 현재완료와 함께 쓰지 않아요.',
+  },
+  'em-sothat': {
+    blocks: [
+      {
+        h: '네 가지 모양',
+        items: [
+          '<b>so + 형용사/부사 + that + 주어 + 동사</b>: ‘너무 ~해서 …하다’(결과). He was <b>so</b> hungry <b>that</b> he ate two bowls of rice. a + 형용사 + 명사 앞에서는 so 대신 <b>such</b>를 써요(She is <b>such</b> a kind girl <b>that</b> everyone likes her.).',
+          '<b>too + 형용사/부사 + to + 동사원형</b>: ‘너무 ~해서 …할 수 없다’. 이미 ‘할 수 없다’는 뜻이 들어 있어서 not을 쓰지 않아요. = so ~ that + 주어 + <b>can’t</b>(과거면 couldn’t)',
+          '<b>형용사/부사 + enough to + 동사원형</b>: ‘…할 만큼 충분히 ~하다’. enough는 형용사 · 부사 <b>뒤</b>에 와요(old enough ○, enough old ✕). = so ~ that + 주어 + <b>can</b>(과거면 could)',
+          '<b>so that + 주어 + can/will</b>: ‘~하도록, ~하기 위해서’(목적). Turn off the TV <b>so that</b> your brother <b>can</b> sleep.',
+          '구별: so와 that 사이에 형용사 · 부사가 끼어 있으면 <b>결과</b>(너무 ~해서), so that이 붙어 있으면 <b>목적</b>(~하도록)이에요.',
+        ],
+      },
+      {
+        h: '한눈에 보기',
+        table: {
+          head: ['형태', '뜻', '예문'],
+          rows: [
+            ['so ~ that …', '너무 ~해서 …하다', 'The movie was <b>so</b> funny <b>that</b> we laughed a lot.'],
+            ['too ~ to …', '너무 ~해서 …할 수 없다', 'The coffee is <b>too</b> hot <b>for me to drink</b> now.'],
+            ['= so ~ that + can’t', '(같은 뜻)', 'The coffee is <b>so</b> hot <b>that</b> I <b>can’t</b> drink it now.'],
+            ['~ enough to …', '…할 만큼 충분히 ~하다', 'She is tall <b>enough to reach</b> the top shelf.'],
+            ['= so ~ that + can', '(같은 뜻)', 'She is <b>so</b> tall <b>that</b> she <b>can</b> reach the top shelf.'],
+            ['so that + 주어 + can', '~하도록, ~하기 위해서', 'I saved money <b>so that</b> I <b>could</b> buy a new bike.'],
+          ],
+        },
+      },
+      {
+        h: '예제로 보기',
+        q: '(1) (2)는 두 문장의 뜻이 같도록 빈칸을 채우고, (3)은 우리말로 옮기세요. (1) The question was too hard for me to answer. = The question was ______ hard ______ I ______ answer it. (2) This bag is light enough for a child to carry. = This bag is so light that a child ______ carry it. (3) We spoke quietly so that we wouldn’t wake the baby.',
+        steps: [
+          '(1) too ~ to는 ‘너무 ~해서 못 한다’ → so ~ that + 주어 + can’t. 앞 문장이 과거(was)라 couldn’t. that 뒤는 문장이라 목적어 it을 써요.',
+          '(2) enough to는 ‘~할 수 있을 만큼’ → so ~ that + 주어 + can. 현재(is)라 can',
+          '(3) so that이 붙어 있고 뒤에 주어 + wouldn’t → 목적 ‘~하지 않도록’',
+        ],
+        a: '(1) so, that, couldn’t (2) can (3) 우리는 아기를 깨우지 않도록 조용히 말했다.',
+      },
+    ],
+    trap: 'too ~ to를 so ~ that으로 바꿀 때 can’t(couldn’t)를 빠뜨리면 뜻이 거꾸로 돼요. 반대로 too ~ to 문장에는 주어와 같은 목적어를 다시 쓰지 않아요(too hot to drink it ✕). enough는 형용사 · 부사 뒤에 와요(enough old ✕ → old enough). so와 that이 떨어져 있으면 결과, 붙어 있으면 목적이에요.',
+  },
+  'em-itcleft': {
+    blocks: [
+      {
+        h: '가주어 it과 강조 구문',
+        items: [
+          '<b>가주어 it</b>: to부정사나 that절이 주어로 길어지면 주어 자리에 <b>It</b>을 두고 진짜 주어를 뒤로 보내요. To ride a bike is fun. → <b>It</b> is fun <b>to ride a bike</b>. 이 It은 ‘그것’이라고 옮기지 않아요.',
+          'that절도 같아요. That he passed the test is surprising. → <b>It</b> is surprising <b>that he passed the test</b>.',
+          '<b>강조 구문</b>: <b>It is[was] + 강조할 말 + that + 나머지</b>. 주어 · 목적어 · 때 · 곳을 ‘바로 ~’라고 강조해요. Minho broke the window. → <b>It was</b> Minho <b>that</b> broke the window.',
+          '<b>구별법</b>: It is[was]와 that을 지우고 강조한 말을 제자리에 돌려놓아 <b>문장이 되면 강조 구문</b>, 안 되면 가주어 구문이에요. It was a bike that Tom bought. → Tom bought a bike (○ 강조 구문)',
+          '강조 구문의 is · was는 원래 문장의 시제에 맞춰요(broke → It was). 강조한 말은 that 뒤에 다시 쓰지 않아요. 사람을 강조할 때는 that 대신 who도 써요.',
+        ],
+      },
+      {
+        h: 'It is[was]와 that을 지워 보기',
+        table: {
+          head: ['문장', '지우거나 살펴보면', '쓰임'],
+          rows: [
+            ['It was <b>in the park</b> that I lost my cap.', 'in the park I lost my cap → 문장 ○', '강조 구문'],
+            ['It was <b>my uncle</b> that gave me this watch.', 'my uncle gave me this watch → 문장 ○', '강조 구문'],
+            ['It is <b>strange</b> that he is so quiet today.', 'strange he is so quiet today → 문장 ✕', '가주어 (진짜 주어 = that절)'],
+            ['It is <b>important</b> to drink enough water.', '뒤에 to부정사가 있어요', '가주어 (진짜 주어 = to drink …)'],
+            ['It is on the shelf.', '뒤에 to부정사 · that절이 없고 ‘그것’', '대명사 it'],
+          ],
+        },
+      },
+      {
+        h: '예제로 보기',
+        q: '(1)~(3)이 가주어 구문인지 강조 구문인지 쓰고, (4)는 my sister를 강조하는 문장으로 바꾸세요. (1) It is a good idea to wear a helmet. (2) It was at the zoo that we saw a baby panda. (3) It is true that Dana moved to Canada. (4) My sister made this cake.',
+        steps: [
+          '(1) 뒤의 to wear a helmet이 진짜 주어예요 → 가주어 구문',
+          '(2) It was, that을 지우면 at the zoo we saw a baby panda → 문장이 돼요 → 강조 구문',
+          '(3) It is, that을 지우면 true Dana moved to Canada → 문장이 안 돼요 → 가주어 구문(진짜 주어 = that절)',
+          '(4) made가 과거라 It was, 강조할 my sister를 그 뒤에, 나머지를 that 뒤에 써요.',
+        ],
+        a: '(1) 가주어 (2) 강조 구문 (3) 가주어 (4) It was my sister that[who] made this cake.',
+      },
+    ],
+    trap: 'It is ~ that 모양만 보고 강조 구문이라고 하면 틀려요. It is 뒤에 true · strange · a pity 같은 말이 있고 지웠을 때 문장이 안 되면 가주어 구문이에요. 강조한 말을 that 뒤에 또 쓰지 않아요(It was in the park that I lost my cap there ✕). kind · nice처럼 사람의 성격을 말하는 형용사 뒤에는 for가 아니라 of를 써요(It is kind of you to say so).',
+  },
+})

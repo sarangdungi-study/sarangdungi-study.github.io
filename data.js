@@ -3434,8 +3434,8 @@ window.CONCEPTS = {
     grade: '중3',
     name: '가주어 it과 강조 구문 It is ~ that',
     summary:
-      '주어가 길면 <b>It</b>을 주어 자리에 두고 진짜 주어(to부정사 · that절)를 뒤로 보내요(<b>It</b> is fun <b>to learn</b> new things). 문장의 한 부분을 강조할 때는 <b>It is[was] + 강조할 말 + that + 나머지</b>로 써요(<b>It was</b> Mina <b>that</b> called you). 강조 구문은 It is[was]와 that을 빼도 완전한 문장이 남지만, 가주어 구문은 남지 않아요.',
-    easy: 'It이 뒤에 나오는 긴 주어(to ~, that ~)를 대신하면 가주어예요. It is[was]와 that을 지워도 문장이 되면 그 사이에 낀 말을 ‘바로 그것’이라고 강조한 구문이에요.',
+      '주어가 길면 <b>It</b>을 주어 자리에 두고 진짜 주어(to부정사 · that절)를 뒤로 보내요(<b>It</b> is fun <b>to learn</b> new things). 문장의 한 부분을 강조할 때는 <b>It is[was] + 강조할 말 + that + 나머지</b>로 써요(<b>It was</b> Mina <b>that</b> called you). 강조 구문은 It is[was]와 that을 빼고 강조한 말을 제자리에 돌려놓으면 완전한 문장이 되지만, 가주어 구문은 되지 않아요.',
+    easy: 'It이 뒤에 나오는 긴 주어(to ~, that ~)를 대신하면 가주어예요. It is[was]와 that을 지우고 그 사이에 낀 말을 제자리에 돌려놓아 문장이 되면 그 말을 ‘바로 그것’이라고 강조한 구문이에요.',
   },
 }
 

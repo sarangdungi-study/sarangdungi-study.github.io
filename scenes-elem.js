@@ -12782,3 +12782,691 @@
     },
   }
 })()
+
+// eng7 중2 · 중3 영어 문법 개념 장면: 문장 조각 · 짝 잇는 선 · 시간선 · 막대로 눈에 보이게
+;(function () {
+  const S = (window.SCENES = window.SCENES || {})
+  const tw = (a, s, size = 26, weight = 800) => a.width(s, { size, weight })
+  // 상자 낱말: x 왼쪽, y 가운데, 너비 돌려줌
+  function chip(a, x, y, s, o = {}) {
+    const size = o.size || 26
+    const pad = o.pad ?? 14
+    const w = o.w || tw(a, s, size, o.weight || 800) + pad * 2
+    const h = o.h || size + 24
+    const al = o.alpha ?? 1
+    if (al <= 0.001) return w
+    a.box(x, y - h / 2, w, h, { fill: o.fill || a.c.paper2, r: 10, alpha: al })
+    if (o.hi) a.box(x, y - h / 2, w, h, { fill: o.hi, r: 10, alpha: 0.3 * al })
+    a.box(x, y - h / 2, w, h, { stroke: o.stroke || a.c.ink, width: o.bw || 2, r: 10, alpha: al, dash: o.dash })
+    a.text(s, x + w / 2, y, { size, weight: o.weight || 800, align: 'center', color: o.color || a.c.ink, alpha: al })
+    return w
+  }
+  const chipC = (a, cx, y, s, o = {}) => {
+    const w = tw(a, s, o.size || 26, o.weight || 800) + (o.pad ?? 14) * 2
+    chip(a, cx - w / 2, y, s, o)
+    return [cx - w / 2, w]
+  }
+  // 상자 낱말 한 줄을 가운데 맞춰 놓을 자리 [x, w] 목록
+  function rowXs(a, list, size, gap = 12, cx = 400, pad = 14) {
+    const ws = list.map((s) => tw(a, s, size) + pad * 2)
+    const total = ws.reduce((p, q) => p + q, 0) + gap * (list.length - 1)
+    let x = cx - total / 2
+    return ws.map((w) => {
+      const r = [x, w]
+      x += w + gap
+      return r
+    })
+  }
+  // 색을 나눈 문장 한 줄: parts = [[글, 색]]. o.left 있으면 왼쪽 맞춤. 조각마다 [x, w]
+  function segs(a, parts, cx, y, o = {}) {
+    const size = o.size || 26
+    const weight = o.weight || 800
+    const ws = parts.map(([s]) => a.width(s, { size, weight }))
+    const total = ws.reduce((p, q) => p + q, 0)
+    let x = o.left ?? cx - total / 2
+    return parts.map(([s, col], i) => {
+      a.text(s, x, y, { size, weight, color: col || a.c.ink, alpha: o.alpha ?? 1 })
+      const r = [x, ws[i]]
+      x += ws[i]
+      return r
+    })
+  }
+  // 두 줄 카드: 제목(굵게) + 아랫줄
+  function card(a, x, y, w, h, title, sub, o = {}) {
+    const al = o.alpha ?? 1
+    if (al <= 0.001) return
+    a.box(x, y, w, h, { fill: a.c.paper2, r: 12, alpha: al })
+    if (o.hi) a.box(x, y, w, h, { fill: o.hi, r: 12, alpha: 0.25 * al })
+    a.box(x, y, w, h, { stroke: o.stroke || a.c.ink, width: o.bw || 2, r: 12, alpha: al })
+    const cx = x + w / 2
+    if (sub) {
+      a.text(title, cx, y + h / 2 - 16, { size: o.size || 26, weight: 900, align: 'center', color: o.color || a.c.ink, alpha: al })
+      a.text(sub, cx, y + h / 2 + 18, { size: o.sub || 22, weight: 700, align: 'center', color: a.c.sub, alpha: al })
+    } else a.text(title, cx, y + h / 2, { size: o.size || 26, weight: 900, align: 'center', color: o.color || a.c.ink, alpha: al })
+  }
+  const mid = (p) => p[0] + p[1] / 2
+  // 아직 안 보일 때는 점도 찍지 않는 화살표
+  function arr(a, x1, y1, x2, y2, o = {}) {
+    if ((o.p ?? 1) <= 0.01 || (o.alpha ?? 1) <= 0.01) return
+    a.arrow(x1, y1, x2, y2, o)
+  }
+
+  // 아래로 내려갔다 옆으로 가서 올라오는 연결선(목적어 ← 보어 같은 짝)
+  function link(a, x1, x2, y, d, o = {}) {
+    const p = o.p ?? 1
+    if (p <= 0.01) return
+    const up = o.up ? -1 : 1
+    a.poly(
+      [
+        [x1, y],
+        [x1, y + d * up],
+        [x2, y + d * up],
+      ],
+      { color: o.color, width: 3, p: Math.min(1, p * 1.5) },
+    )
+    if (p > 0.98) arr(a, x2, y + d * up, x2, y + 2 * up, { color: o.color, width: 3 })
+  }
+  // 상자 낱말 한 줄 + 위 이름표
+  function chipRow(a, words, y, o) {
+    const ps = rowXs(a, words, o.size || 28, o.gap ?? 14)
+    words.forEach((w, i) => {
+      chip(a, ps[i][0], y, w, { size: o.size || 28, hi: o.hi && o.hi[i], alpha: o.alpha ? o.alpha(i) : 1 })
+      const lb = o.labels && o.labels[i]
+      if (lb)
+        a.text(lb, mid(ps[i]), y - 50, {
+          size: 22,
+          weight: 800,
+          align: 'center',
+          color: (o.hi && o.hi[i]) || a.c.sub,
+          alpha: o.lalpha ?? 1,
+        })
+    })
+    return ps
+  }
+
+  // ───── 중2 영어
+  S['em-objcomp'] = {
+    len: 11,
+    steps: [
+      [0, '<b>tell · want · ask</b> + 목적어 + <b>to부정사</b>: 목적어가 할 일'],
+      [4, '<b>make · keep · find</b> + 목적어 + <b>형용사</b>: 목적어의 상태'],
+      [8, '‘~하게’로 옮겨도 부사가 아니라 <b>형용사</b>를 써요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const hi = [null, c.math, c.amber, c.green, null]
+      const lb = ['주어', '동사', '목적어', '목적격 보어', '']
+      const pa = chipRow(a, ['My mom', 'told', 'me', 'to clean', 'my room.'], 105, {
+        hi,
+        labels: lb,
+        alpha: (i) => k(0.2 + i * 0.35, 0.6 + i * 0.35),
+        lalpha: k(2, 2.5),
+      })
+      const l1 = k(2.4, 3.4)
+      link(a, mid(pa[3]), mid(pa[2]), 133, 26, { color: c.green, p: l1 })
+      a.text('치우는 사람 = me', (mid(pa[2]) + mid(pa[3])) / 2, 185, {
+        size: 22,
+        weight: 800,
+        align: 'center',
+        color: c.green,
+        alpha: k(3, 3.5),
+      })
+
+      const pb = chipRow(a, ['This blanket', 'keeps', 'me', 'warm.'], 290, {
+        hi,
+        labels: lb,
+        alpha: (i) => k(4.2 + i * 0.35, 4.6 + i * 0.35),
+        lalpha: k(5.8, 6.3),
+      })
+      const l2 = k(6.2, 7.2)
+      link(a, mid(pb[3]), mid(pb[2]), 318, 26, { color: c.green, p: l2 })
+      a.text('따뜻한 것 = me', (mid(pb[2]) + mid(pb[3])) / 2, 370, {
+        size: 22,
+        weight: 800,
+        align: 'center',
+        color: c.green,
+        alpha: k(6.8, 7.3),
+      })
+
+      const na = k(8.2, 8.7)
+      if (na > 0.001) {
+        const p = segs(
+          a,
+          [
+            ['keeps me ', c.sub],
+            ['warmly', c.red],
+            ['  ✕', c.red],
+          ],
+          230,
+          435,
+          { size: 28, alpha: na },
+        )
+        if (na > 0.5) a.strike(p[1][0], 435, p[1][1], k(8.6, 9.1))
+        segs(
+          a,
+          [
+            ['keeps me ', c.sub],
+            ['warm', c.green],
+            ['  ○', c.green],
+          ],
+          570,
+          435,
+          { size: 28, alpha: k(9.2, 9.7) },
+        )
+      }
+    },
+  }
+
+  S['em-reflexive'] = {
+    len: 11,
+    steps: [
+      [0, '주어와 목적어가 <b>같은 사람</b>이면 <b>-self</b>를 써요.'],
+      [3.5, '둘 중 하나는 <b>one</b>, 남은 하나는 <b>the other</b>예요.'],
+      [7, '셋이면 <b>one · another · the other</b>예요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const pa = chipRow(a, ['Junho', 'hurt', 'himself.'], 62, {
+        hi: [c.amber, null, c.amber],
+        alpha: (i) => k(0.2 + i * 0.4, 0.6 + i * 0.4),
+      })
+      link(a, mid(pa[2]), mid(pa[0]), 90, 24, { color: c.amber, p: k(1.6, 2.6) })
+      a.text('같은 사람', (mid(pa[0]) + mid(pa[2])) / 2, 138, {
+        size: 22,
+        weight: 800,
+        align: 'center',
+        color: c.amber,
+        alpha: k(2.4, 2.9),
+      })
+
+      const sq = (x, col, al) => {
+        if (al <= 0.001) return
+        a.box(x - 36, 210, 72, 72, { fill: col, r: 14, alpha: 0.35 * al })
+        a.box(x - 36, 210, 72, 72, { stroke: c.ink, width: 2, r: 14, alpha: al })
+      }
+      const g2 = k(3.7, 4.2)
+      a.text('둘일 때', 220, 180, { size: 24, weight: 900, align: 'center', color: c.ink, alpha: g2 })
+      ;[
+        [150, 'one', c.eng, 4],
+        [290, 'the other', c.math, 5],
+      ].forEach(([x, s, col, t0]) => {
+        sq(x, col, k(t0, t0 + 0.5))
+        a.text(s, x, 312, { size: 24, weight: 900, align: 'center', color: col, alpha: k(t0 + 0.3, t0 + 0.8) })
+      })
+      a.line(400, 170, 400, 330, { color: c.rule, width: 2, alpha: k(6.8, 7.2) })
+      const g3 = k(7.2, 7.7)
+      a.text('셋일 때', 590, 180, { size: 24, weight: 900, align: 'center', color: c.ink, alpha: g3 })
+      ;[
+        [475, 'one', c.eng, 7.4],
+        [590, 'another', c.amber, 7.9],
+        [705, 'the other', c.math, 8.4],
+      ].forEach(([x, s, col, t0]) => {
+        sq(x, col, k(t0, t0 + 0.5))
+        a.text(s, x, 312, { size: 24, weight: 900, align: 'center', color: col, alpha: k(t0 + 0.3, t0 + 0.8) })
+      })
+      segs(
+        a,
+        [
+          ['another', c.amber],
+          [' = 또 하나 (아직 더 남아 있음)', null],
+        ],
+        400,
+        390,
+        { size: 26, alpha: k(9, 9.5) },
+      )
+      segs(
+        a,
+        [
+          ['the other', c.math],
+          [' = 마지막 남은 하나', null],
+        ],
+        400,
+        440,
+        { size: 26, alpha: k(9.5, 10) },
+      )
+    },
+  }
+
+  S['em-tagexcl'] = {
+    len: 11,
+    steps: [
+      [0, '앞이 <b>긍정</b>이면 부정으로, likes는 <b>doesn’t</b>로 받아요.'],
+      [4, '앞이 <b>부정</b>이면 긍정으로, can’t는 <b>can</b>으로 받아요.'],
+      [7.5, '형용사 뒤에 명사가 붙으면 <b>What</b>, 아니면 <b>How</b>예요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const r1 = k(0.2, 0.8)
+      if (r1 > 0.001) {
+        const p = segs(
+          a,
+          [
+            ['Mina ', null],
+            ['likes', c.eng],
+            [' cats, ', null],
+            ['doesn’t she', c.red],
+            ['?', null],
+          ],
+          400,
+          85,
+          { size: 30, alpha: r1 },
+        )
+        const lp = k(1.2, 2.2)
+        link(a, mid(p[1]), mid(p[3]), 64, 22, { color: c.eng, p: lp, up: true })
+        a.text('긍정 · 일반동사', mid(p[1]), 130, { size: 22, weight: 800, align: 'center', color: c.eng, alpha: k(2, 2.5) })
+        a.text('부정 · does + she', mid(p[3]), 130, { size: 22, weight: 800, align: 'center', color: c.red, alpha: k(2.5, 3) })
+      }
+      const r2 = k(4.2, 4.8)
+      if (r2 > 0.001) {
+        const p = segs(
+          a,
+          [
+            ['You ', null],
+            ['can’t', c.red],
+            [' swim, ', null],
+            ['can you', c.eng],
+            ['?', null],
+          ],
+          400,
+          225,
+          { size: 30, alpha: r2 },
+        )
+        link(a, mid(p[1]), mid(p[3]), 204, 22, { color: c.red, p: k(5.2, 6.2), up: true })
+        a.text('부정 · 조동사', mid(p[1]), 270, { size: 22, weight: 800, align: 'center', color: c.red, alpha: k(6, 6.5) })
+        a.text('긍정 · can + you', mid(p[3]), 270, { size: 22, weight: 800, align: 'center', color: c.eng, alpha: k(6.5, 7) })
+      }
+      a.line(40, 312, 760, 312, { color: c.rule, width: 2, alpha: k(7.4, 7.8) })
+      const e1 = k(7.7, 8.2)
+      if (e1 > 0.001) {
+        const p = segs(
+          a,
+          [
+            ['What', c.eng],
+            [' a ', null],
+            ['tall tree', c.amber],
+            [' it is!', null],
+          ],
+          0,
+          360,
+          { size: 28, alpha: e1, left: 60 },
+        )
+        a.hl(p[2][0], 374, p[2][1], 6, k(8.2, 8.8), c.amber)
+        a.text('tall 뒤에 명사 tree', 470, 360, { size: 22, weight: 800, color: c.amber, alpha: k(8.6, 9.1) })
+      }
+      const e2 = k(9, 9.5)
+      if (e2 > 0.001) {
+        const p = segs(
+          a,
+          [
+            ['How', c.eng],
+            [' ', null],
+            ['tall', c.amber],
+            [' the tree is!', null],
+          ],
+          0,
+          430,
+          { size: 28, alpha: e2, left: 60 },
+        )
+        a.hl(p[2][0], 444, p[2][1], 6, k(9.4, 10), c.amber)
+        a.text('tall 뒤에 바로 주어 · 동사', 470, 430, { size: 22, weight: 800, color: c.amber, alpha: k(9.8, 10.3) })
+      }
+    },
+  }
+
+  // ───── 중3 영어
+  S['em-what'] = {
+    len: 11,
+    steps: [
+      [0, '<b>what</b> = <b>the thing which</b>, ‘~하는 것’이에요.'],
+      [4, 'what 앞에는 명사가 없고, 뒤에는 주어나 목적어가 <b>빠져</b> 있어요.'],
+      [7.5, '앞에 명사가 있으면 what이 아니라 <b>which · that</b>이에요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const pa = chipRow(a, ['I like', 'the thing', 'which', 'you made.'], 60, {
+        hi: [null, c.amber, c.amber, null],
+        alpha: (i) => k(0.2 + i * 0.35, 0.6 + i * 0.35),
+      })
+      const br = k(1.8, 2.4)
+      if (br > 0.001) {
+        const x1 = pa[1][0],
+          x2 = pa[2][0] + pa[2][1]
+        a.poly(
+          [
+            [x1, 96],
+            [x1, 106],
+            [x2, 106],
+            [x2, 96],
+          ],
+          { color: c.amber, width: 3, alpha: br },
+        )
+        arr(a, (x1 + x2) / 2, 108, (x1 + x2) / 2, 138, { color: c.amber, width: 3, p: k(2.2, 2.8) })
+        chipC(a, (x1 + x2) / 2, 168, 'what', { size: 28, hi: c.eng, alpha: k(2.8, 3.3) })
+      }
+      const r2 = k(4.2, 4.8)
+      if (r2 > 0.001) {
+        const p = segs(
+          a,
+          [
+            ['I like ', null],
+            ['what', c.eng],
+            [' you made ', null],
+            ['____', c.red],
+            ['.', null],
+          ],
+          400,
+          270,
+          { size: 30, alpha: r2 },
+        )
+        a.text('앞에 명사 없음', mid(p[1]), 228, { size: 22, weight: 800, align: 'center', color: c.eng, alpha: k(5.2, 5.7) })
+        a.text('목적어 빠짐', mid(p[3]), 312, { size: 22, weight: 800, align: 'center', color: c.red, alpha: k(6, 6.5) })
+      }
+      const r3 = k(7.7, 8.2)
+      if (r3 > 0.001) {
+        segs(
+          a,
+          [
+            ['the cake ', c.amber],
+            ['which', c.eng],
+            [' you made', null],
+            ['  ○', c.green],
+          ],
+          400,
+          385,
+          { size: 28, alpha: r3 },
+        )
+        const p = segs(
+          a,
+          [
+            ['the cake ', c.amber],
+            ['what', c.red],
+            [' you made', null],
+            ['  ✕', c.red],
+          ],
+          400,
+          440,
+          { size: 28, alpha: k(8.6, 9.1) },
+        )
+        a.strike(p[1][0], 440, p[1][1], k(9.2, 9.7))
+      }
+    },
+  }
+
+  S['em-perfect2'] = {
+    len: 12,
+    steps: [
+      [0, '과거의 때(arrived)보다 <b>더 먼저</b> 일어난 일은 <b>had + p.p.</b>'],
+      [4.5, '전에 시작해 <b>지금도 하는 중</b>이면 <b>have been + -ing</b>'],
+      [8.5, 'for 뒤에는 <b>기간</b>, since 뒤에는 <b>시작 시점</b>이 와요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      // 위: 과거완료
+      const t1 = k(0, 0.6)
+      arr(a, 50, 110, 750, 110, { color: c.ink, width: 2, alpha: t1, p: t1 })
+      const pts = [
+        [200, '버스 떠남', 'had left', c.eng, 0.8],
+        [430, '내가 도착', 'arrived', c.amber, 1.6],
+        [680, '지금', '', c.sub, 0.4],
+      ]
+      pts.forEach(([x, top, bot, col, t0]) => {
+        const al = k(t0, t0 + 0.5)
+        a.dot(x, 110, { r: 8, color: col, alpha: al })
+        a.text(top, x, 72, { size: 22, weight: 800, align: 'center', color: col === c.sub ? c.sub : c.ink, alpha: al })
+        if (bot) a.text(bot, x, 148, { size: 24, weight: 900, align: 'center', color: col, alpha: k(t0 + 1, t0 + 1.5) })
+      })
+      a.text('← 더 먼저', 315, 148, { size: 22, weight: 800, align: 'center', color: c.eng, alpha: k(2.6, 3.2) })
+      segs(
+        a,
+        [
+          ['When I ', null],
+          ['arrived', c.amber],
+          [', the bus ', null],
+          ['had left', c.eng],
+          ['.', null],
+        ],
+        400,
+        200,
+        { size: 28, alpha: k(3.2, 3.8) },
+      )
+
+      // 아래: 현재완료진행
+      const t2 = k(4.5, 5)
+      arr(a, 50, 320, 750, 320, { color: c.ink, width: 2, alpha: t2, p: t2 })
+      a.dot(200, 320, { r: 8, color: c.green, alpha: k(4.8, 5.2) })
+      a.text('2 p.m. 시작', 200, 282, { size: 22, weight: 800, align: 'center', alpha: k(4.8, 5.2) })
+      a.dot(600, 320, { r: 8, color: c.sub, alpha: k(5, 5.4) })
+      a.text('지금 5 p.m.', 600, 282, { size: 22, weight: 800, align: 'center', color: c.sub, alpha: k(5, 5.4) })
+      const bar = k(5.4, 6.8)
+      if (bar > 0.001) a.line(200, 320, 200 + 400 * bar, 320, { color: c.green, width: 9 })
+      const go = k(6.8, 7.4)
+      if (go > 0.001) a.line(600, 320, 600 + 90 * go, 320, { color: c.green, width: 9, dash: [10, 8] })
+      a.text('계속 중', 700, 355, { size: 22, weight: 800, align: 'center', color: c.green, alpha: k(7, 7.5) })
+      segs(
+        a,
+        [
+          ['It ', null],
+          ['has been raining', c.green],
+          [' for three hours', c.eng],
+          ['.', null],
+        ],
+        400,
+        420,
+        { size: 28, alpha: k(7.2, 7.8) },
+      )
+
+      const f = k(8.7, 9.2)
+      if (f > 0.001) {
+        a.poly(
+          [
+            [200, 345],
+            [200, 355],
+            [600, 355],
+            [600, 345],
+          ],
+          { color: c.eng, width: 2, alpha: f },
+        )
+        a.text('기간 3시간', 400, 380, { size: 22, weight: 800, align: 'center', color: c.eng, alpha: f })
+      }
+      segs(
+        a,
+        [
+          ['= It ', null],
+          ['has been raining', c.green],
+          [' since 2 p.m.', c.amber],
+        ],
+        400,
+        465,
+        { size: 28, alpha: k(9.6, 10.1) },
+      )
+    },
+  }
+
+  S['em-sothat'] = {
+    len: 12,
+    steps: [
+      [0, '<b>too ~ to</b>: 너무 ~해서 <b>못 한다</b> = so ~ that + can’t'],
+      [4.5, '<b>~ enough to</b>: …할 <b>만큼 충분히</b> ~하다 = so ~ that + can'],
+      [8.5, '<b>so that</b> + 주어 + can: <b>~하도록</b>(목적)이에요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      // 막대: 무게가 한계를 넘음
+      const gauge = (y, title, lim, limTxt, to, col, t0) => {
+        const al = k(t0, t0 + 0.5)
+        if (al <= 0.001) return
+        a.text(title, 50, y - 32, { size: 22, weight: 800, color: c.ink, alpha: al })
+        a.box(50, y - 16, 270, 32, { stroke: c.ink, width: 2, r: 8, alpha: al })
+        const f = k(t0 + 0.4, t0 + 1.8)
+        const end = 50 + (to - 50) * f
+        if (f > 0.001) {
+          a.box(52, y - 14, Math.min(end, lim) - 52, 28, { fill: c.amber, r: 6, alpha: 0.6 })
+          if (end > lim) a.box(lim, y - 14, end - lim, 28, { fill: col, r: 6, alpha: 0.7 })
+        }
+        a.line(lim, y - 30, lim, y + 30, { color: c.ink, width: 3, dash: [6, 5], alpha: al })
+        a.text(limTxt, lim, y + 50, { size: 22, weight: 800, align: 'center', color: c.ink, alpha: al })
+      }
+      gauge(100, '상자 무게', 200, '들 수 있는 한계', 312, c.red, 0.3)
+      const a1 = k(1.8, 2.3)
+      segs(
+        a,
+        [
+          ['too', c.red],
+          [' heavy ', null],
+          ['to lift', c.eng],
+        ],
+        0,
+        70,
+        { size: 28, alpha: a1, left: 360 },
+      )
+      a.text('너무 무거워서 들 수 없다', 360, 112, { size: 22, weight: 700, color: c.sub, alpha: k(2.4, 2.9) })
+      segs(
+        a,
+        [
+          ['= so heavy that I ', null],
+          ['can’t', c.red],
+          [' lift it', null],
+        ],
+        0,
+        152,
+        { size: 24, alpha: k(3, 3.5), left: 360 },
+      )
+
+      gauge(280, '키', 230, '선반 높이', 300, c.green, 4.7)
+      const a2 = k(6.2, 6.7)
+      segs(
+        a,
+        [
+          ['tall ', null],
+          ['enough to', c.green],
+          [' reach it', null],
+        ],
+        0,
+        250,
+        { size: 28, alpha: a2, left: 360 },
+      )
+      a.text('닿을 만큼 충분히 키가 크다', 360, 292, { size: 22, weight: 700, color: c.sub, alpha: k(6.8, 7.3) })
+      segs(
+        a,
+        [
+          ['= so tall that she ', null],
+          ['can', c.green],
+          [' reach it', null],
+        ],
+        0,
+        332,
+        { size: 24, alpha: k(7.4, 7.9), left: 360 },
+      )
+
+      a.line(40, 375, 760, 375, { color: c.rule, width: 2, alpha: k(8.5, 8.9) })
+      segs(
+        a,
+        [
+          ['Turn off the TV ', null],
+          ['so that', c.eng],
+          [' Jun ', null],
+          ['can', c.green],
+          [' sleep.', null],
+        ],
+        400,
+        412,
+        { size: 28, alpha: k(8.8, 9.3) },
+      )
+      a.text('준이가 잘 수 있도록 TV를 꺼요. (목적)', 400, 456, {
+        size: 22,
+        weight: 800,
+        align: 'center',
+        color: c.eng,
+        alpha: k(9.6, 10.1),
+      })
+    },
+  }
+
+  S['em-itcleft'] = {
+    len: 12,
+    steps: [
+      [0, '긴 주어를 뒤로 보내고 그 자리에 <b>가주어 It</b>을 둬요.'],
+      [4.5, '강조 구문: <b>It was + 강조할 말 + that</b> + 나머지'],
+      [8.5, 'It was와 that을 지우고 강조한 말을 제자리에 두어 <b>문장이 되면</b> 강조 구문이에요.'],
+    ],
+    draw(a) {
+      const { c, k } = a
+      const s1 = k(0.2, 0.8)
+      let p1 = null
+      if (s1 > 0.001)
+        p1 = segs(
+          a,
+          [
+            ['To ride a bike', c.eng],
+            [' is fun.', c.sub],
+          ],
+          400,
+          45,
+          { size: 26, alpha: s1 },
+        )
+      const s2 = k(1.8, 2.4)
+      if (s2 > 0.001) {
+        const p2 = segs(
+          a,
+          [
+            ['It', c.amber],
+            [' is fun ', null],
+            ['to ride a bike', c.eng],
+            ['.', null],
+          ],
+          400,
+          118,
+          { size: 30, alpha: s2 },
+        )
+        arr(a, mid(p1[0]), 64, mid(p2[2]) - 20, 98, { color: c.eng, width: 3, p: k(1.4, 2.2) })
+        a.text('가주어', mid(p2[0]), 160, { size: 22, weight: 800, align: 'center', color: c.amber, alpha: k(2.8, 3.3) })
+        a.text('진짜 주어', mid(p2[2]), 160, { size: 22, weight: 800, align: 'center', color: c.eng, alpha: k(3.2, 3.7) })
+      }
+      const hi = [null, c.amber, c.eng, null]
+      const pc = chipRow(a, ['It was', 'Minho', 'that', 'broke the window.'], 258, { hi, alpha: (i) => k(4.7 + i * 0.4, 5.1 + i * 0.4) })
+      a.text('강조할 말', mid(pc[1]), 213, { size: 22, weight: 800, align: 'center', color: c.amber, alpha: k(6.6, 7.1) })
+      const del = k(8.7, 9.3)
+      if (del > 0.001) {
+        a.strike(pc[0][0] + 10, 258, pc[0][1] - 20, del)
+        a.strike(pc[2][0] + 10, 258, pc[2][1] - 20, del)
+      }
+      segs(
+        a,
+        [
+          ['Minho broke the window.', null],
+          ['  ○ 강조 구문', c.green],
+        ],
+        400,
+        325,
+        { size: 26, alpha: k(9.3, 9.8) },
+      )
+      const g = k(9.9, 10.4)
+      if (g > 0.001) {
+        const p = segs(
+          a,
+          [
+            ['It is', c.sub],
+            [' strange ', null],
+            ['that', c.sub],
+            [' he is late.', null],
+          ],
+          400,
+          395,
+          { size: 26, alpha: g },
+        )
+        a.strike(p[0][0], 395, p[0][1], k(10.3, 10.7))
+        a.strike(p[2][0], 395, p[2][1], k(10.3, 10.7))
+        segs(
+          a,
+          [
+            ['strange he is late.', null],
+            ['  ✕ 가주어 구문', c.red],
+          ],
+          400,
+          450,
+          { size: 26, alpha: k(10.8, 11.3) },
+        )
+      }
+    },
+  }
+})()
