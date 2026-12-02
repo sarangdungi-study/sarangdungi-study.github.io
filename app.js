@@ -86,11 +86,21 @@
     if (subject === 'math') return ['고2·3']
     return ['고1', '고2·3']
   }
+  // 개념이 원래 학년 말고도 그 학년 문제에서 쓰이면 그 학년 개념 지도에도 보이게
+  let USED_GRADES = null
+  function usedGrades(id) {
+    if (!USED_GRADES) {
+      USED_GRADES = {}
+      for (const p of PROBLEMS)
+        for (const k of [].concat(p.concepts || []))
+          for (const g of gradesOf(p)) if (/^중/.test(g)) (USED_GRADES[k] = USED_GRADES[k] || new Set()).add(g)
+    }
+    return [...(USED_GRADES[id] || [])]
+  }
   function gradesOfConcept(id) {
     const c = C(id)
-    if (c.grade) return [].concat(c.grade)
-    if (c.unit === 'mid') return [MID_CONCEPT_GRADE[id] || '중1']
-    return gradesOfUnit(c.subject, c.unit)
+    const own = c.grade ? [].concat(c.grade) : c.unit === 'mid' ? [MID_CONCEPT_GRADE[id] || '중1'] : gradesOfUnit(c.subject, c.unit)
+    return [...new Set([...own, ...usedGrades(id)])]
   }
   const myGradeKey = () => `grade:${(Store.user() || {}).name || ''}`
   function loadGrade() {
@@ -1110,8 +1120,9 @@
         okSubj(p.subject) &&
         inGrade(gradesOf(p)) &&
         !p.set &&
-        strip(p.body).length < 90 &&
-        !/<table|class="passage"/.test(p.body),
+        !/<table/.test(p.body) &&
+        // 짧은 문제 + 지문이 있는 객관식(지문 450자 아래, 카드 안에서 스크롤)
+        (/class="passage"/.test(p.body) ? p.type === 'choice' && strip(p.body).length < 450 : strip(p.body).length < 90),
     ).map((p) => ({
       t: 'quiz',
       id: p.id,
@@ -1164,13 +1175,14 @@
       link = `<a href="#/c/${po.id}">개념 자세히 →</a>`
     } else if (po.t === 'quiz') {
       const p = P(po.id)
+      const read = /class="passage"/.test(p.body)
       media =
         p.type === 'choice'
-          ? `<div class="ig-quiz"><div class="ig-q">${p.body}</div><div class="ig-ch">${p.choices
+          ? `<div class="ig-quiz${read ? ' read' : ''}"><div class="ig-q">${p.body}</div><div class="ig-ch">${p.choices
               .map((ch, i) => `<button type="button" data-a="${i + 1}" data-ok="${p.answer}">${'①②③④⑤'[i]} ${ch}</button>`)
               .join('')}</div><div class="ig-res"></div></div>`
           : `<div class="ig-quiz"><div class="ig-q">${p.body}</div><button type="button" class="ig-reveal" data-ans="${String(p.answer).replace('-', '−')}">머릿속으로 풀고, 정답 보기</button><div class="ig-res"></div></div>`
-      cap = `<b>오늘의 퀴즈</b> ${p.type === 'choice' ? '보기를 눌러 바로 확인해요.' : '연습장에 풀어 보고 정답을 확인해요.'} ${tag(pUnit(p))} #퀴즈`
+      cap = `<b>${read ? '지문 퀴즈' : '오늘의 퀴즈'}</b> ${read ? '짧은 글을 읽고 보기를 눌러 확인해요.' : p.type === 'choice' ? '보기를 눌러 바로 확인해요.' : '연습장에 풀어 보고 정답을 확인해요.'} ${tag(pUnit(p))} #퀴즈`
       link = `<a href="#/p/${p.id}">풀이까지 보기 →</a>`
     } else if (po.t === 'his') {
       const e = HISTORY_EVENTS[po.i]

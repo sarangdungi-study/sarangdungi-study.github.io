@@ -3250,6 +3250,15 @@ a.icon-btn {
   font-weight: 700;
   line-height: 1.6;
 }
+.ig-quiz.read .ig-q {
+  font-size: 16px;
+  font-weight: 600;
+}
+.ig-quiz.read .passage {
+  max-height: 300px;
+  overflow-y: auto;
+  font-weight: 400;
+}
 .ig-ch {
   display: grid;
   gap: 8px;
