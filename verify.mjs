@@ -14294,6 +14294,278 @@ const checks = {
       },
     }
   })(),
+  // soc2g (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // 계산이 들어간 사회② 지리 문제: 표의 숫자로 보기마다 참 · 거짓을 직접 따져 선택지 번호를 돌려준다.
+    const L = 'ㄱㄴㄷㄹ'
+    const pick = (id, truth) => {
+      const want = truth
+        .map((t, i) => (t ? L[i] : null))
+        .filter(Boolean)
+        .join(', ')
+      const p = PROBLEMS.find((x) => x.id === id)
+      return p.choices.indexOf(want) + 1
+    }
+    const near = (a, b) => Math.abs(a - b) < 1e-9
+    return {
+      // GIS 입지
+      so2g4: () => {
+        const s = { A: [3, 200, 2400, 0], B: [12, 150, 3100, 0], C: [4, 600, 2800, 0], D: [2, 300, 1200, 0], E: [5, 250, 3500, 1] }
+        const ok = (k, bus = 500, flood = true) => {
+          const [g, b, n, f] = s[k]
+          return g <= 10 && b <= bus && n >= 2000 && (!flood || !f)
+        }
+        const all = Object.keys(s).filter((k) => ok(k))
+        const before = new Set(all)
+        const wide = Object.keys(s)
+          .filter((k) => ok(k, 1000))
+          .filter((k) => !before.has(k))
+        return pick('so2g4', [all.join() === 'A', ok('E', 500, false), wide.join() === 'C,D', true]) // ㄹ: GIS 중첩 분석(사실)
+      },
+      // 갑국 해역: 영해 ≤12, EEZ ≤200
+      so2g6: () => {
+        const d = { A: 5, B: 15, C: 120, D: 230 }
+        const sea = (x) => x <= 12,
+          eez = (x) => x > 12 && x <= 200
+        return pick('so2g6', [sea(d.A), eez(d.B) && eez(d.C), sea(d.B), eez(d.D)])
+      },
+      // 주간 인구 지수
+      so2g17: () => {
+        const r = { 가: [36, 12], 나: [40, 50], 다: [30, 20] }
+        const idx = Object.fromEntries(Object.entries(r).map(([k, [a, b]]) => [k, (a / b) * 100]))
+        const top = Object.entries(idx).sort((a, b) => b[1] - a[1])[0][0]
+        return pick('so2g17', [top === '가', idx.나 < 100, near(idx.다, 200), top === '나'])
+      },
+      // 영남 · 호남 (ㄱ, ㄷ은 사실 판단: A 영남, B 호남 평야)
+      so2g24: () => {
+        const A = { pop: 25, mfg: 30, rice: 23 },
+          B = { pop: 10, mfg: 12, rice: 38 }
+        const isYeongnamA = A.pop > B.pop && A.mfg > B.mfg && B.rice > A.rice
+        return pick('so2g24', [isYeongnamA, A.mfg / A.pop > B.mfg / B.pop, B.rice > A.rice, A.mfg > 2 * B.mfg])
+      },
+      // 남북 비교 (남한 = 100)
+      so2g29: () => {
+        const S = { area: 100, pop: 100, elec: 100, coal: 100 },
+          Nk = { area: 120, pop: 50, elec: 5, coal: 1500 }
+        const dS = S.pop / S.area,
+          dN = Nk.pop / Nk.area
+        return pick('so2g29', [dN < dS / 2, near(Nk.elec / Nk.pop, S.elec / S.pop / 10), S.coal > Nk.coal, near(Nk.pop, 2 * S.pop)])
+      },
+      // 신재생 입지 (ㄹ: 조력은 날씨 영향을 거의 받지 않음 → 거짓)
+      so2g35: () => {
+        const t = { A: [7.5, 2000, 1], B: [3.0, 2700, null], C: [4.0, 2100, 8], D: [3.5, 1900, 2] }
+        const best = (i) =>
+          Object.entries(t)
+            .filter(([, v]) => v[i] !== null)
+            .sort((a, b) => b[1][i] - a[1][i])[0][0]
+        return pick('so2g35', [best(0) === 'A', best(1) === 'B', best(2) === 'C', false])
+      },
+      // 푸드 마일리지
+      so2g36: () => {
+        const A = [
+          [0.5, 8000, '소고기'],
+          [1, 6000, '밀가루'],
+          [2, 200, '채소'],
+        ]
+        const B = [
+          [1, 150, '돼지고기'],
+          [3, 100, '쌀'],
+          [0.4, 3000, '바나나'],
+        ]
+        const fm = (r) => r[0] * r[1],
+          sum = (m) => m.reduce((s, r) => s + fm(r), 0)
+        const topA = [...A].sort((a, b) => fm(b) - fm(a))[0][2]
+        const B2 = B.map((r) => (r[2] === '바나나' ? [0.4, 250, '과일'] : r))
+        const all = [...A, ...B]
+        const heavy = [...all].sort((a, b) => b[0] - a[0])[0],
+          big = [...all].sort((a, b) => fm(b) - fm(a))[0]
+        return pick('so2g36', [sum(A) > 6 * sum(B), topA === '소고기', sum(B2) < 1000, heavy === big])
+      },
+    }
+  })(),
+  // soc2s (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // 사회② soc2s 검산: 표 · 조건을 코드로 직접 계산하고, 선택지를 하나씩 판정해 번호를 돌려준다
+    const chs = (id) => PROBLEMS.find((p) => p.id === id).choices
+    const L = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ']
+    // 〈보기〉 참거짓으로 맞는 선택지가 꼭 하나인지 확인하고 번호를 돌려줌
+    const bogi = (id, truth) => {
+      const want = L.filter((_, i) => truth[i]).join(', ')
+      const hits = chs(id)
+        .map((c, i) => (c === want ? i + 1 : 0))
+        .filter(Boolean)
+      if (hits.length !== 1) throw new Error(id + ' 맞는 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    // 선택지마다 [들어 있는 말, 참거짓] 규칙을 붙여 참인 선택지가 꼭 하나인지 확인
+    const judge = (id, rules) => {
+      const t = chs(id).map((c) => {
+        const m = rules.filter(([s]) => c.includes(s))
+        if (m.length !== 1) throw new Error(id + ' 규칙 ' + m.length + '개: ' + c)
+        return m[0][1]
+      })
+      if (t.filter(Boolean).length !== 1) throw new Error(id + ' 참 ' + t.filter(Boolean).length + '개')
+      return t.indexOf(true) + 1
+    }
+    const only = (id, s) => {
+      const hits = chs(id)
+        .map((c, i) => (c === s ? i + 1 : 0))
+        .filter(Boolean)
+      if (hits.length !== 1) throw new Error(id + ' ' + s + ' ' + hits.length + '개')
+      return hits[0]
+    }
+    // 표에서 수요량 = 공급량인 칸 (하나여야 함)
+    const eq = (P, D, S) => {
+      const k = P.map((_, i) => i).filter((i) => D[i] === S[i])
+      if (k.length !== 1) throw new Error('균형 ' + k.length + '개')
+      return { p: P[k[0]], q: D[k[0]] }
+    }
+    // 가장 작은 정수 x: x >= frac * total (이상), 과반수는 x > total/2
+    const atLeast = (num, den, total) => Math.ceil((total * num) / den - 1e-9)
+    const majority = (total) => Math.floor(total / 2) + 1
+    return {
+      so2s6: () => {
+        const T = 300
+        const pmPropose = atLeast(1, 3, T) // 국무총리 발의
+        const pmPass = majority(T) // 국무총리 의결
+        const prPropose = majority(T) // 대통령 발의
+        const prPass = atLeast(2, 3, T) // 대통령 의결(재적 기준)
+        return bogi('so2s6', [100 >= pmPropose, 181 >= prPass, 151 >= pmPass, 120 >= prPropose])
+      },
+      so2s11: () => {
+        const B = { A: 40000, B: 35000, C: 20000, D: 30000 }
+        const oc = (x) =>
+          Math.max(
+            ...Object.keys(B)
+              .filter((k) => k !== x)
+              .map((k) => B[k]),
+          )
+        const best = Object.keys(B).reduce((a, b) => (B[a] >= B[b] ? a : b)) // 매몰 비용 빼고 편익 비교
+        return bogi('so2s11', [
+          oc('A') === 35000,
+          ['B', 'C', 'D'].every((k) => oc(k) === 40000),
+          oc('C') === B.A + B.B + B.D && oc('C') === 105000,
+          best === 'B',
+        ])
+      },
+      so2s12: () => {
+        const age = ['20', '30', '40', '50', '60', '70']
+        const inc = [2400, 4000, 5200, 5000, 1800, 600]
+        const con = [2000, 3500, 4600, 3800, 2600, 2000]
+        const gap = inc.map((x, i) => x - con[i])
+        const argmax = (a) => a.indexOf(Math.max(...a))
+        const from60 = gap.every((g, i) => (i >= 4 ? g < 0 : g > 0))
+        return bogi('so2s12', [age[argmax(inc)] === '50', age[argmax(gap)] === '50', from60, -gap[4] > -gap[5]])
+      },
+      so2s16: () => {
+        const P = [1000, 1500, 2000, 2500, 3000]
+        const D = [90, 80, 70, 60, 50]
+        const S = [50, 60, 70, 80, 90]
+        const S2 = S.map((x) => x - 20)
+        const e1 = eq(P, D, S)
+        const e2 = eq(P, D, S2)
+        const i2000 = P.indexOf(2000)
+        return bogi('so2s16', [e1.p === 2000 && e1.q === 70, D[i2000] - S2[i2000] === 20, e2.p === 2500 && e2.q === 60, e2.q > e1.q])
+      },
+      so2s17: () => {
+        // 수요·공급 변화 → 가격·거래량 부호 (0 = 알 수 없음)
+        const eff = { D: [1, 1], S: [-1, 1] } // 증가했을 때 [가격, 거래량]
+        const shift = (side, dir) => eff[side].map((x) => x * dir)
+        const ga = shift('S', -1) // (가) 수확량 감소 = 공급 감소
+        const na = shift('D', 1) // (나) 선호 증가 = 수요 증가
+        const da = shift('D', -1) // (다) 대체재 가격 하락 = 수요 감소
+        const both = ga.map((x, i) => (x === na[i] ? x : 0))
+        return bogi('so2s17', [
+          ga[0] === 1 && ga[1] === -1,
+          na[0] === 1 && na[1] === 1,
+          da[0] === 1, // ㄷ은 '수요 증가, 가격 상승'이라고 함
+          both[0] === 1 && both[1] === 0,
+        ])
+      },
+      so2s18: () => {
+        const P = [600, 700, 800, 900, 1000]
+        const D = [75, 65, 55, 45, 35].map((x) => x + 10)
+        const S = [35, 45, 55, 65, 75].map((x) => x + 10)
+        const e = eq(P, D, S)
+        return only('so2s18', `${e.p}원, ${e.q}개`)
+      },
+      so2s21: () => {
+        const a = 1400,
+          b = 1250
+        const wonUp = b < a
+        const usd1 = 2800000 / a,
+          usd2 = 2800000 / b
+        return judge('so2s21', [
+          ['원화의 가치가 떨어졌다', !wonUp],
+          ['여행을 가는', b > a],
+          ['280만 원', usd1 === 2000 && usd2 === 2240 && usd2 > usd1],
+          ['달러로 빌린 돈', b > a],
+          ['원자재를 달러로 수입', b > a],
+        ])
+      },
+      so2s22: () => ((130 - 125) / 125) * 100,
+      so2s23: () => {
+        const y = [
+          { pop: 2000, non: 800, un: 60 },
+          { pop: 2000, non: 900, un: 55 },
+        ]
+        const ea = y.map((r) => r.pop - r.non)
+        const rate = y.map((r, i) => (r.un / ea[i]) * 100)
+        return bogi('so2s23', [
+          ea[0] === 1200,
+          rate[1] < rate[0],
+          ea[1] - y[1].un === 1045,
+          Math.abs(rate[0] - 5) < 1e-9 && Math.abs(rate[1] - 5) < 1e-9,
+        ])
+      },
+      so2s24: () => {
+        // 달러가 들어오면 달러 공급 증가 → 환율 하락(-1), 나가면 달러 수요 증가 → 환율 상승(+1)
+        const ev = { 관광: 'in', 수출: 'in', 유학: 'out', 투자: 'in' }
+        const side = (k) => (ev[k] === 'in' ? '공급' : '수요')
+        const rate = (k) => (ev[k] === 'in' ? -1 : 1)
+        const claim = [
+          ['관광', '공급', -1],
+          ['수출', '공급', 1],
+          ['유학', '수요', 1],
+          ['투자', '수요', 1],
+        ]
+        return bogi(
+          'so2s24',
+          claim.map(([k, s, r]) => side(k) === s && rate(k) === r),
+        )
+      },
+      so2s30: () => {
+        const rows = [
+          ['(가)', 10, 3, 2, 0],
+          ['(나)', 12, 1, 2, 1],
+          ['(다)', 8, 0, 7, 0],
+          ['(라)', 9, 2, 4, 0],
+        ]
+        for (const r of rows) if (r[1] + r[2] + r[3] !== 15) throw new Error('합 15 아님 ' + r[0])
+        const pass = rows
+          .filter((r) => r[1] >= 9 && r[4] === 0)
+          .map((r) => r[0])
+          .join(', ')
+        return only('so2s30', pass)
+      },
+      so2s33: () => {
+        const year = { 7: 1980, 14: 2004, 20: 2021 }
+        return year[20] - year[14]
+      },
+      so2s35: () => {
+        const c = { A: [15, 65, 20], B: [25, 65, 10], C: [12, 70, 18] }
+        for (const k in c) if (c[k][0] + c[k][1] + c[k][2] !== 100) throw new Error('합 100 아님 ' + k)
+        const stage = (x) => (x >= 20 ? '초고령' : x >= 14 ? '고령' : x >= 7 ? '고령화' : '')
+        const ob = (k) => (c[k][2] / c[k][1]) * 100
+        return bogi('so2s35', [
+          stage(c.A[2]) === '초고령',
+          Math.abs(ob('A') / ob('B') - 2) < 1e-9,
+          stage(c.C[2]) === '고령',
+          ob('C') > ob('A'),
+        ])
+      },
+    }
+  })(),
 }
 
 let bad = 0
