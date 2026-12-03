@@ -15122,6 +15122,136 @@ const checks = {
           .filter((w) => /^[a-z]+$/.test(w) && w[0] === 'b').length,
     }
   })(),
+  // ek12 (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // ek12 배치 검산: 지문 · 선택지를 PROBLEMS에서 읽어 한글을 자음 · 모음 · 받침으로 나누어 직접 세거나 맞춰 본다.
+    const ekChs = (id) => PROBLEMS.find((p) => p.id === id).choices
+    const ekPassage = (id) => {
+      const m = PROBLEMS.find((p) => p.id === id).body.match(/class="passage">([\s\S]*?)<\/div>/)
+      return m[1].replace(/<br>/g, '\n').replace(/<[^>]+>/g, '')
+    }
+    const EK_CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'
+    const EK_JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'
+    const EK_JONG = [
+      '',
+      'ㄱ',
+      'ㄲ',
+      'ㄳ',
+      'ㄴ',
+      'ㄵ',
+      'ㄶ',
+      'ㄷ',
+      'ㄹ',
+      'ㄺ',
+      'ㄻ',
+      'ㄼ',
+      'ㄽ',
+      'ㄾ',
+      'ㄿ',
+      'ㅀ',
+      'ㅁ',
+      'ㅂ',
+      'ㅄ',
+      'ㅅ',
+      'ㅆ',
+      'ㅇ',
+      'ㅈ',
+      'ㅊ',
+      'ㅋ',
+      'ㅌ',
+      'ㅍ',
+      'ㅎ',
+    ]
+    const ekSplit = (ch) => {
+      const c = ch.charCodeAt(0) - 0xac00
+      if (c < 0 || c > 11171) return null
+      return { cho: EK_CHO[Math.floor(c / 588)], jung: EK_JUNG[Math.floor((c % 588) / 28)], jong: EK_JONG[c % 28] }
+    }
+    const ekSyl = (s) => [...s].map(ekSplit).filter(Boolean)
+    const ekPick = (id, pred) => {
+      const hits = ekChs(id)
+        .map((c, i) => (pred(c) ? i + 1 : 0))
+        .filter(Boolean)
+      if (hits.length !== 1) throw new Error(id + ' 맞는 선택지 ' + hits.length + '개')
+      return hits[0]
+    }
+    const ekBogi = (id, truth) => {
+      const want = ['ㄱ', 'ㄴ', 'ㄷ'].filter((_, i) => truth[i]).join(', ')
+      return ekPick(id, (c) => c === want)
+    }
+    return {
+      // 끝말잇기: 마지막 낱말의 끝 글자로 시작하는 선택지
+      e1kn2: () => {
+        const words = ekPassage('e1kn2')
+          .split('→')
+          .map((w) => w.trim())
+          .filter((w) => !w.startsWith('('))
+        const last = words[words.length - 1].slice(-1)
+        return ekPick('e1kn2', (c) => c[0] === last)
+      },
+      // 첫 글자가 '고'가 아닌 선택지
+      e1kn6: () => ekPick('e1kn6', (c) => c[0] !== '고'),
+      // 첫 글자의 첫 자음이 ㄲ
+      e1kn8: () => ekPick('e1kn8', (c) => ekSplit(c[0]).cho === 'ㄲ'),
+      // 카드 글자로 만들 수 없는 낱말(카드 한 장은 한 번만)
+      e1kn11: () => {
+        const cards = [...ekPassage('e1kn11').matchAll(/\[(.)\]/g)].map((m) => m[1])
+        const canMake = (w) => {
+          const left = [...cards]
+          for (const ch of w) {
+            const k = left.indexOf(ch)
+            if (k < 0) return false
+            left.splice(k, 1)
+          }
+          return true
+        }
+        return ekPick('e1kn11', (c) => !canMake(c))
+      },
+      // 시에서 두 번 이상 나오는 말
+      e1kn12: () => {
+        const t = ekPassage('e1kn12')
+        return ekPick('e1kn12', (c) => t.split(c).length - 1 >= 2)
+      },
+      // 모음 ㅗ가 든 글자 수
+      e1kn14: () => ekSyl(ekPassage('e1kn14')).filter((s) => s.jung === 'ㅗ').length,
+      // '달'과 첫 자음 · 받침은 같고 모음만 다른 낱말
+      e1kn20: () => {
+        const d = ekSplit('달')
+        return ekPick('e1kn20', (c) => {
+          const s = ekSplit(c)
+          return c.length === 1 && s.cho === d.cho && s.jong === d.jong && s.jung !== d.jung
+        })
+      },
+      // '꽃'을 나누어 〈보기〉 참거짓 판정
+      e1kn24: () => {
+        const s = ekSplit('꽃')
+        return ekBogi('e1kn24', [s.cho === 'ㄱ', s.jung === 'ㅗ', s.jong === 'ㅊ'])
+      },
+      // 첫 자음이나 받침에 ㅁ이 든 글자 수
+      e1kn30: () => ekSyl(ekPassage('e1kn30')).filter((s) => s.cho === 'ㅁ' || s.jong === 'ㅁ').length,
+      // 끝말잇기 빈칸 두 곳: ㉠은 앞뒤 낱말과, ㉡은 앞 낱말과 이어져야 함
+      e2kn18: () => {
+        const parts = ekPassage('e2kn18')
+          .split('→')
+          .map((w) => w.trim())
+        const before = parts[1]
+        const after = parts[3]
+        return ekPick('e2kn18', (c) => {
+          const m = c.match(/^㉠ (.+), ㉡ (.+)$/)
+          const a = m[1]
+          const b = m[2]
+          return a[0] === before.slice(-1) && a.slice(-1) === after[0] && b[0] === after.slice(-1)
+        })
+      },
+      // 띄어쓰기: 글자는 그대로이고, 낱말 단위(동생과/함께/그네를/탔어요.)로만 띄운 선택지
+      e2kn21: () => {
+        const raw = ekPassage('e2kn21')
+        const words = ['동생과', '함께', '그네를', '탔어요.']
+        if (words.join('') !== raw) throw new Error('지문과 낱말 목록이 다름')
+        return ekPick('e2kn21', (c) => c.replace(/ /g, '') === raw && c === words.join(' '))
+      },
+    }
+  })(),
 }
 
 let bad = 0
