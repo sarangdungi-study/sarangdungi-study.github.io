@@ -15104,6 +15104,24 @@ const checks = {
       },
     }
   })(),
+  // ee34 (2026-12-01): 도우미 이름이 겹치지 않게 따로 묶음
+  ...(() => {
+    // ee34 검산: 세기가 답인 문제만 body에서 직접 센다
+    const textOf = (id, cls) => {
+      const b = PROBLEMS.find((p) => p.id === id).body
+      const m = b.split('<div class="' + cls + '">')[1].split('</div>')[0]
+      return m.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ')
+    }
+    return {
+      // 대문자 개수
+      e3en21: () => (textOf('e3en21', 'passage').match(/[A-Z]/g) || []).length,
+      // 〈보기〉에서 b로 시작하는 낱말 개수
+      e4en20: () =>
+        textOf('e4en20', 'bogi')
+          .split(/\s+/)
+          .filter((w) => /^[a-z]+$/.test(w) && w[0] === 'b').length,
+    }
+  })(),
 }
 
 let bad = 0
